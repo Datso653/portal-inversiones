@@ -47,7 +47,7 @@ export function renderReportes({ id }) {
     h("textarea", { id: "resumen-texto", class: "control", rows: 8, readonly: true }));
 
   return h("div", { class: "vista-reportes" },
-    cabeceraVista({ titulo: t("reportes.titulo"), bajada: t("reportes.bajada") }),
+    cabeceraVista({ seccion: "reportes", titulo: t("reportes.titulo"), bajada: t("reportes.bajada") }),
     h("div", { class: "barra-reportes" },
       selector,
       boton(t("reportes.copiar"), {

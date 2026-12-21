@@ -2,8 +2,9 @@
 import { estado } from "./estado.js";
 import { ES } from "./textos/es.js";
 import { EN } from "./textos/en.js";
+import { PORTADA_ES, PORTADA_EN } from "./textos/portada.js";
 
-const DICCIONARIOS = { es: ES, en: EN };
+const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES }, en: { ...EN, ...PORTADA_EN } };
 const avisadas = new Set();
 
 /** t("clave", {param: valor}) → texto en el idioma activo. Los {param} se reemplazan. */

@@ -84,7 +84,7 @@ export function graficoLineas(host, cfg) {
 
   function dibujar() {
     const W = host.clientWidth;
-    if (!W) return;
+    if (W < 240) return; // todavía sin lugar: se dibuja cuando el contenedor toma su ancho
     const angosto = W < 560;
     const H = cfg.altura || (angosto ? 270 : 360);
     const n = cfg.fechas.length;

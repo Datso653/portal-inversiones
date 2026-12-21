@@ -8,7 +8,8 @@ import { parsearHash, irA } from "./ruteo.js";
 import { puedeVista, puedeVerCliente, inicioDe } from "./roles.js";
 import { liberarGraficos } from "./graficos.js";
 import { toast } from "./overlay.js";
-import { dibujarEncabezado, dibujarMenu, dibujarPie } from "./encabezado.js";
+import { dibujarEncabezado, dibujarMenu, dibujarPie, iniciarMarco } from "./encabezado.js";
+import { renderInicio } from "./vistas/inicio.js";
 import { renderIngreso } from "./vistas/ingreso.js";
 import { renderPanel } from "./vistas/panel.js";
 import { renderClientes } from "./vistas/clientes.js";
@@ -20,18 +21,23 @@ import { renderReportes } from "./vistas/reportes.js";
 import { renderFuentes } from "./vistas/fuentes.js";
 
 const VISTAS = {
-  ingreso: renderIngreso, panel: renderPanel, clientes: renderClientes, cliente: renderCliente,
+  inicio: renderInicio, ingreso: renderIngreso, panel: renderPanel, clientes: renderClientes, cliente: renderCliente,
   cruces: renderCruces, limites: renderLimites, usuarios: renderUsuarios, reportes: renderReportes, fuentes: renderFuentes,
 };
 
 const $ = (id) => document.getElementById(id);
-let ruta = { vista: "ingreso", id: null };
+// Estas vistas ocupan toda la pantalla: no llevan menú lateral ni barra.
+const SIN_MARCO = ["inicio", "ingreso"];
+let ruta = { vista: "inicio", id: null };
 
 // ---------- Dibujo ----------
 
 function dibujarCromo() {
-  dibujarEncabezado($("encabezado"));
-  dibujarMenu($("navegacion"), ruta.vista);
+  const conMarco = !SIN_MARCO.includes(ruta.vista);
+  document.body.dataset.modo = conMarco ? "portal" : ruta.vista;
+  $("lateral").hidden = $("encabezado").hidden = !conMarco;
+  dibujarEncabezado($("encabezado"), ruta.vista);
+  dibujarMenu($("lateral"), ruta.vista);
   dibujarPie($("pie"));
 }
 
@@ -60,10 +66,12 @@ function resolverRuta() {
   const pedida = parsearHash(location.hash);
   const usuario = estado.usuario;
 
-  if (pedida.vista === "ingreso") {
+  if (pedida.vista === "inicio") {
+    // la portada es pública: se ve con o sin sesión
+  } else if (pedida.vista === "ingreso") {
     if (usuario) { setUsuario(null); return; } // el cambio de usuario vuelve a llamar a resolverRuta
   } else if (!usuario) {
-    return irA("ingreso");
+    return irA(pedida.vista === "desconocida" ? "inicio" : "ingreso");
   } else if (pedida.vista === "desconocida") {
     return irA(inicioDe(usuario));
   } else if (pedida.vista === "cliente" && !pedida.id) {
@@ -98,6 +106,7 @@ async function iniciar() {
     return mostrarErrorDeCarga(error);
   }
   iniciarUsuarios();
+  iniciarMarco();
 
   suscribir((que) => {
     if (que === "usuario") {
@@ -105,7 +114,7 @@ async function iniciar() {
       return;
     }
     dibujarCromo();
-    dibujarVista(false);
+    if (que !== "tema") dibujarVista(false); // el tema es solo CSS
   });
   window.addEventListener("hashchange", resolverRuta);
   resolverRuta();

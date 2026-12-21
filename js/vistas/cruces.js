@@ -108,7 +108,7 @@ export function renderCruces() {
 
   pintar();
   return h("div", { class: "vista-cruces" },
-    cabeceraVista({ titulo: t("cruces.titulo"), bajada: t("cruces.bajada") }),
+    cabeceraVista({ seccion: "cruces", titulo: t("cruces.titulo"), bajada: t("cruces.bajada") }),
     tarjeta({ id: "cruces-controles" }, h("div", { class: "filtros" }, selCliente, selInd), chkAtipicas, h("p", { class: "nota" }, t("cruces.unidades"))),
     zona);
 }

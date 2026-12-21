@@ -12,7 +12,7 @@ export const PORTADA_ES = {
   "nav.sub.limites": "Reglas de cada perfil",
   "nav.sub.usuarios": "Quién entra y qué ve",
   "nav.sub.reportes": "El resumen del mes",
-  "nav.sub.fuentes": "De dónde sale cada dato",
+  "nav.sub.fuentes": "Origen de cada dato",
   "nav.sub.cartera": "Cuánto rindió y por qué",
 
   // Portada
@@ -74,9 +74,9 @@ export const PORTADA_EN = {
   "nav.sub.clientes": "Every portfolio",
   "nav.sub.cruces": "Portfolio against market",
   "nav.sub.limites": "Rules for each profile",
-  "nav.sub.usuarios": "Who gets in, what they see",
+  "nav.sub.usuarios": "Who can see what",
   "nav.sub.reportes": "The month in one page",
-  "nav.sub.fuentes": "Where each figure comes from",
+  "nav.sub.fuentes": "Origin of every figure",
   "nav.sub.cartera": "What it returned and why",
 
   // Landing

@@ -19,12 +19,15 @@ export const cuando = (dias) => (dias === 0 ? t("parte.hoy") : dias === 1 ? t("p
 
 /** Cambios de la última semana de la grilla: patrimonio, dólar MEP, S&P 500 e inflación (CER). */
 function cambiosSemana(clientes) {
-  const celda = (id, etiqueta, valor, nota) => kpi({ id: `cambio-${id}`, etiqueta, valor: pct(valor, 1, true), tono: valor >= 0 ? "pos" : "neg", nota });
+  // El color solo marca lo que es bueno o malo para la cartera; el dólar y la inflación van neutros.
+  const celda = (id, etiqueta, valor, nota, conTono = true) => kpi({
+    id: `cambio-${id}`, etiqueta, valor: pct(valor, 1, true), nota, tono: conTono ? (valor >= 0 ? "pos" : "neg") : null,
+  });
   return h("div", { class: "grid grid-kpi cambios" },
     celda("aum", t("parte.c_aum"), variacionSemanal(serieAUM(clientes)), t("parte.c_aum_nota")),
-    celda("mep", t("mercado.mep"), variacionSemanal(obtenerMep()), t("parte.c_semana")),
+    celda("mep", t("mercado.mep"), variacionSemanal(obtenerMep()), t("parte.c_semana"), false),
     celda("sp", t("mercado.sp500"), variacionSemanal(serieIndicador("sp500")), t("parte.c_semana")),
-    celda("cer", t("bench.corto.inflacion"), variacionSemanal(obtenerBenchmark("inflacion").ars), t("parte.c_semana")));
+    celda("cer", t("bench.corto.inflacion"), variacionSemanal(obtenerBenchmark("inflacion").ars), t("parte.c_semana"), false));
 }
 
 /** Lista priorizada de cosas para mirar. */

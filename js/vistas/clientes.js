@@ -55,7 +55,7 @@ export function renderClientes() {
 
   actualizar();
   return h("div", { class: "vista-clientes" },
-    cabeceraVista({ titulo: t("clientes.titulo"), bajada: t("clientes.bajada") }),
+    cabeceraVista({ seccion: "clientes", titulo: t("clientes.titulo"), bajada: t("clientes.bajada") }),
     tarjeta({ id: "clientes-lista" },
       h("div", { class: "filtros" }, buscador, filtro, ordenMovil),
       contador, zonaTabla,

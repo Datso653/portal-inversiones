@@ -4,7 +4,7 @@ import { estado } from "../estado.js";
 import { t } from "../i18n.js";
 import { pct, dinero, numero, mesAnio, fecha } from "../formato.js";
 import { obtenerMeta, obtenerFechas, serieCartera, serieBench, rebasear } from "../datos.js";
-import { chipPerfil, kpi, logoMarca } from "../componentes.js";
+import { chipPerfil, kpi, logoReporte } from "../componentes.js";
 import { tabla } from "../tabla.js";
 import { graficoLineas } from "../graficos.js";
 import { hallazgo, hallazgoMes } from "../hallazgo.js";
@@ -43,7 +43,7 @@ export function hojaReporte(c) {
   ];
   return h("article", { class: "hoja", id: "hoja-reporte", "aria-label": t("reportes.hoja_aria", { nombre: c.nombre }) },
     h("header", { class: "hoja-cab" },
-      logoMarca(),
+      logoReporte(),
       h("div", { class: "hoja-titulo" },
         h("strong", {}, t("reportes.reporte_mensual")),
         h("span", {}, mesAnio(obtenerMeta().asof)))),

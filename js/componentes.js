@@ -1,6 +1,7 @@
 // Piezas de interfaz reutilizables: íconos, chips, KPIs, tarjetas, segmentados y campos.
 import { h, s } from "./dom.js";
 import { t } from "./i18n.js";
+import { arteSeccion } from "./arte.js";
 
 const ICONOS = {
   check: "M4 10.5l4 4 8-9",
@@ -13,6 +14,12 @@ const ICONOS = {
   copiar: "M7 7h9v10H7z M4 13V3h9",
   mas: "M10 4v12M4 10h12",
   orden: "M6 8l4-4 4 4M6 12l4 4 4-4",
+  diagonal: "M6 14L14 6 M7.5 6H14v6.5",
+  menu: "M3 5.5h14M3 10h14M3 14.5h14",
+  lado: "M12.5 4.5L7 10l5.5 5.5",
+  luna: "M16.5 11.8A7 7 0 018.2 3.5a7 7 0 108.3 8.3z",
+  sol: "M10 13.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z M10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.2l1.2 1.2M14.6 14.6l1.2 1.2M4.2 15.8l1.2-1.2M14.6 5.4l1.2-1.2",
+  salir: "M8 4H4.5v12H8 M12 6.5l3.5 3.5-3.5 3.5 M15.5 10H8",
   info: "M10 18a8 8 0 100-16 8 8 0 000 16z M10 9v5 M10 6.5v.01",
 };
 
@@ -86,21 +93,33 @@ export function boton(texto, { tono = "secundario", onclick, id, icon, disabled,
 /** Enlace estilo botón hacia otra vista. */
 export const enlace = (texto, ruta, extra = {}) => h("a", { href: `#${ruta}`, ...extra }, texto);
 
-/** Encabezado de vista: título grande, bajada y acciones. */
-export function cabeceraVista({ titulo, bajada, acciones }) {
-  return h("div", { class: "vista-cab" },
-    h("div", {}, h("h1", {}, titulo), bajada ? h("p", { class: "bajada" }, bajada) : null),
+/** Título gigante con el punto ámbar al final (la firma visual de la casa). */
+export const conPunto = (texto) => [texto, h("span", { class: "punto-firma", "aria-hidden": "true" }, ".")];
+
+/** Encabezado de vista: banner con el dibujo de la sección, título grande, bajada y acciones. */
+export function cabeceraVista({ seccion, titulo, bajada, acciones, antes, extra, idArte }) {
+  return h("header", { class: `banner banner-${seccion}` },
+    arteSeccion(seccion, idArte),
+    h("div", { class: "banner-textos" },
+      antes || null,
+      h("h1", { class: titulo.length > 16 ? "largo" : null }, conPunto(titulo)),
+      bajada ? h("p", { class: "bajada" }, bajada) : null,
+      extra || null),
     acciones ? h("div", { class: "vista-acciones" }, acciones) : null);
 }
 
-/** Espacio de logo punteado: el asesor ve dónde va su marca (el portal es de marca blanca). */
-export function logoMarca() {
-  return h("div", { class: "logo-marca" },
-    h("span", { class: "logo-caja", "aria-hidden": "true" }, "TM"),
-    h("span", { class: "logo-textos" },
-      h("strong", {}, t("marca.nombre")),
-      h("span", {}, t("marca.portal"))));
-}
+/** Marca de línea punteada: el asesor ve dónde va su logo (el portal es de marca blanca). */
+export const isotipo = (tam = 40) => s("svg", { class: "isotipo", width: tam, height: tam, viewBox: "0 0 40 40", fill: "none", "aria-hidden": "true", focusable: "false" },
+  s("rect", { x: 3, y: 3, width: 34, height: 34, rx: 7, stroke: "currentColor", "stroke-width": 1.6, "stroke-dasharray": "4.2 3.4" }),
+  s("path", { d: "M10 26l6.5-7 5.5 4.5L30.5 13", stroke: "var(--amber)", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+  s("circle", { cx: 30.5, cy: 13, r: 2.3, fill: "var(--amber)" }));
+
+/** Isotipo + nombre con el punto. */
+export const logoMarca = (tam) => h("span", { class: "logo-marca" }, isotipo(tam), h("span", { class: "logo-nombre" }, conPunto(t("marca.nombre"))));
+
+/** Logo para la hoja del reporte: con el nombre del portal debajo. */
+export const logoReporte = () => h("div", { class: "logo-reporte" }, isotipo(40),
+  h("span", {}, h("strong", {}, t("marca.nombre")), h("span", {}, t("marca.portal"))));
 
 /**
  * Fila de "qué hacer" al estilo del tablero de seguimiento: un punto de color, el título,

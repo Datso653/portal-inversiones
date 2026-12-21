@@ -6,7 +6,7 @@ import { pct, dinero } from "../formato.js";
 import { obtenerCliente, aMoneda, ultimo } from "../datos.js";
 import { puede } from "../roles.js";
 import { hallazgo } from "../hallazgo.js";
-import { kpi, tarjeta, chipPerfil, boton, enlace, icono } from "../componentes.js";
+import { kpi, tarjeta, cabeceraVista, chipPerfil, boton, enlace, icono } from "../componentes.js";
 import { rendNeto, rendSimple, ganancia, aportesNetos } from "../calculos.js";
 import { graficoCliente } from "./cliente-grafico.js";
 import { atribucion, tenencias, composicion, limites, soja, movimientos } from "./cliente-secciones.js";
@@ -18,20 +18,21 @@ function encabezadoCliente(c) {
   const usuario = estado.usuario;
   const esCliente = usuario.rol === "cliente";
   const valorARS = c.valor_ars[ultimo()];
-  return h("div", { class: "ficha-cab" },
-    h("div", { class: "ficha-titulo" },
-      esCliente ? null : h("a", { class: "volver", href: "#clientes" }, icono("atras", 16), t("cliente.volver")),
-      h("h1", {}, esCliente ? t("cliente.mi_cartera") : c.nombre),
-      h("div", { class: "ficha-meta" },
-        esCliente ? h("span", { class: "ficha-nombre" }, c.nombre) : null,
-        chipPerfil(c.perfil))),
-    h("div", { class: "ficha-valor" },
-      h("span", { class: "kpi-etiqueta" }, t("cliente.valor_actual")),
-      h("span", { class: "ficha-monto num", id: "valor-ars" }, dinero(valorARS, "ARS")),
-      h("span", { class: "ficha-monto-sec num", id: "valor-usd" }, dinero(aMoneda(valorARS, ultimo(), "USD"), "USD")),
-      puede(usuario, "armarReportes")
-        ? boton(t("cliente.armar_reporte"), { tono: "primario", id: "armar-reporte", icon: "flecha", onclick: () => { location.hash = `#reportes-${c.id}`; } })
-        : null));
+  const enUSD = estado.moneda === "USD";
+  const monto = (moneda) => dinero(aMoneda(valorARS, ultimo(), moneda), moneda);
+  return cabeceraVista({
+    seccion: "cliente", idArte: c.id,
+    titulo: esCliente ? t("cliente.mi_cartera") : c.nombre,
+    antes: esCliente ? null : h("a", { class: "volver", href: "#clientes" }, icono("atras", 16), t("cliente.volver")),
+    extra: h("div", { class: "ficha-valor" },
+      h("span", { class: "ficha-monto num", id: enUSD ? "valor-usd" : "valor-ars" }, monto(enUSD ? "USD" : "ARS")),
+      h("span", { class: "ficha-monto-sec num", id: enUSD ? "valor-ars" : "valor-usd" }, monto(enUSD ? "ARS" : "USD")),
+      esCliente ? h("span", { class: "ficha-nombre" }, c.nombre) : null,
+      chipPerfil(c.perfil)),
+    acciones: puede(usuario, "armarReportes")
+      ? boton(t("cliente.armar_reporte"), { tono: "primario", id: "armar-reporte", icon: "flecha", onclick: () => { location.hash = `#reportes-${c.id}`; } })
+      : null,
+  });
 }
 
 export function renderCliente({ id }) {

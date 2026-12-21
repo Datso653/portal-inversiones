@@ -51,6 +51,7 @@ export function renderPanel() {
 
   return h("div", { class: "vista-panel" },
     cabeceraVista({
+      seccion: "panel",
       titulo: t("panel.titulo"),
       bajada: t(soloLectura ? "panel.bajada_contador" : "panel.bajada"),
       acciones: soloLectura ? chip(t("comun.solo_lectura"), "neutro") : null,

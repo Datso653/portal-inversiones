@@ -29,7 +29,7 @@ function tablaFuentes() {
 export function renderFuentes() {
   const meta = obtenerMeta();
   return h("div", { class: "vista-fuentes" },
-    cabeceraVista({ titulo: t("fuentes.titulo"), bajada: t("fuentes.bajada") }),
+    cabeceraVista({ seccion: "fuentes", titulo: t("fuentes.titulo"), bajada: t("fuentes.bajada") }),
     tarjeta({ titulo: t("fuentes.real_simulado"), id: "fuentes-nota" },
       h("p", { class: "texto-largo", id: "fuentes-meta" }, loc({ es: meta.nota_es, en: meta.nota_en })),
       h("div", { class: "grid grid-3 tres-origenes" },

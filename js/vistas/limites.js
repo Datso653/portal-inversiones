@@ -43,7 +43,7 @@ export function renderLimites() {
   }));
 
   return h("div", { class: "vista-limites" },
-    cabeceraVista({ titulo: t("limites.titulo"), bajada: t("limites.bajada") }),
+    cabeceraVista({ seccion: "limites", titulo: t("limites.titulo"), bajada: t("limites.bajada") }),
     tarjeta({
       titulo: t("limites.matriz"), id: "limites-matriz",
       nota: excedidos.length ? t("limites.resumen", { n: excedidos.length, clientes: new Set(excedidos.map((x) => x.c.id)).size }) : t("limites.todo_ok"),

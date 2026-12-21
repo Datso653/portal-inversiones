@@ -13,7 +13,7 @@ export function graficoDispersion(host, cfg) {
 
   function dibujar() {
     const W = host.clientWidth;
-    if (!W) return;
+    if (W < 240) return; // todavía sin lugar: se dibuja cuando el contenedor toma su ancho
     const angosto = W < 560;
     const H = angosto ? 300 : 400;
     const px = cfg.x.map((v) => v * 100);

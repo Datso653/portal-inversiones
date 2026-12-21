@@ -2,6 +2,7 @@
 // Quien quiera enterarse de los cambios se suscribe con `suscribir`.
 
 const CLAVE_IDIOMA = "portal-asesor:idioma";
+const CLAVE_TEMA = "portal-asesor:tema";
 
 export const estado = {
   idioma: "es",
@@ -29,6 +30,27 @@ export function cargarPreferencias() {
     /* sin almacenamiento: se queda en español */
   }
   document.documentElement.lang = estado.idioma;
+  const raiz = document.documentElement;
+  let tema = null;
+  try {
+    tema = localStorage.getItem(CLAVE_TEMA);
+  } catch (e) {
+    /* sin almacenamiento: queda el tema por defecto */
+  }
+  if (tema === "dark" || tema === "light") raiz.dataset.theme = tema;
+  else if (!raiz.dataset.theme) raiz.dataset.theme = "dark"; // oscuro por defecto, salvo que el visor pida otro
+}
+
+export const temaActual = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+
+export function setTema(tema) {
+  document.documentElement.dataset.theme = tema;
+  try {
+    localStorage.setItem(CLAVE_TEMA, tema);
+  } catch (e) {
+    /* se recuerda solo mientras dure la sesión */
+  }
+  emitir("tema");
 }
 
 export function setIdioma(idioma) {

@@ -98,6 +98,7 @@ export function renderUsuarios() {
   const usuarios = listarUsuarios();
   return h("div", { class: "vista-usuarios" },
     cabeceraVista({
+      seccion: "usuarios",
       titulo: t("usuarios.titulo"),
       bajada: t(admin ? "usuarios.bajada" : "usuarios.bajada_lectura"),
       acciones: admin

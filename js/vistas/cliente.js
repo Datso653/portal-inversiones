@@ -1,0 +1,84 @@
+// Ficha del cliente (y "Mi cartera" para el rol cliente): el corazón del portal.
+import { h } from "../dom.js";
+import { estado } from "../estado.js";
+import { t } from "../i18n.js";
+import { pct, dinero } from "../formato.js";
+import { obtenerCliente, aMoneda, ultimo } from "../datos.js";
+import { puede } from "../roles.js";
+import { hallazgo } from "../hallazgo.js";
+import { kpi, tarjeta, chipPerfil, boton, enlace, icono } from "../componentes.js";
+import { rendNeto, rendSimple, ganancia, aportesNetos } from "../calculos.js";
+import { graficoCliente } from "./cliente-grafico.js";
+import { atribucion, tenencias, composicion, limites, soja, movimientos } from "./cliente-secciones.js";
+import { rentaFija } from "./cliente-renta-fija.js";
+
+const signoClase = (v) => (v >= 0 ? "pos" : "neg");
+
+function encabezadoCliente(c) {
+  const usuario = estado.usuario;
+  const esCliente = usuario.rol === "cliente";
+  const valorARS = c.valor_ars[ultimo()];
+  return h("div", { class: "ficha-cab" },
+    h("div", { class: "ficha-titulo" },
+      esCliente ? null : h("a", { class: "volver", href: "#clientes" }, icono("atras", 16), t("cliente.volver")),
+      h("h1", {}, esCliente ? t("cliente.mi_cartera") : c.nombre),
+      h("div", { class: "ficha-meta" },
+        esCliente ? h("span", { class: "ficha-nombre" }, c.nombre) : null,
+        chipPerfil(c.perfil))),
+    h("div", { class: "ficha-valor" },
+      h("span", { class: "kpi-etiqueta" }, t("cliente.valor_actual")),
+      h("span", { class: "ficha-monto num", id: "valor-ars" }, dinero(valorARS, "ARS")),
+      h("span", { class: "ficha-monto-sec num", id: "valor-usd" }, dinero(aMoneda(valorARS, ultimo(), "USD"), "USD")),
+      puede(usuario, "armarReportes")
+        ? boton(t("cliente.armar_reporte"), { tono: "primario", id: "armar-reporte", icon: "flecha", onclick: () => { location.hash = `#reportes-${c.id}`; } })
+        : null));
+}
+
+export function renderCliente({ id }) {
+  const c = obtenerCliente(id);
+  const moneda = estado.moneda;
+  const net = rendNeto(c);
+  const otraMoneda = moneda === "ARS" ? "USD" : "ARS";
+  const g = ganancia(c);
+  const ap = aportesNetos(c);
+
+  return h("div", { class: "vista-cliente" },
+    encabezadoCliente(c),
+    tarjeta({ titulo: t("cliente.hallazgo"), id: "cliente-hallazgo", clase: "hallazgo" },
+      h("p", { class: "hallazgo-texto", id: "hallazgo-texto" }, hallazgo(c))),
+    h("div", { class: "grid grid-kpi-5" },
+      kpi({
+        id: "kpi-twr", etiqueta: t("cliente.kpi_twr"), valor: pct(net, 1, true), tono: `grande ${signoClase(net)}`,
+        nota: t("cliente.kpi_twr_nota", { moneda: t(moneda === "USD" ? "moneda.dolares" : "moneda.pesos") }),
+      }),
+      kpi({
+        id: "kpi-simple", etiqueta: t("cliente.kpi_simple"), valor: pct(rendSimple(c), 1, true), tono: signoClase(rendSimple(c)),
+        nota: t("cliente.kpi_simple_nota"),
+      }),
+      kpi({
+        id: "kpi-ganancia", etiqueta: t("cliente.kpi_ganancia"), valor: dinero(g, moneda, { signo: true }), tono: signoClase(g),
+        nota: t("cliente.kpi_ganancia_nota"),
+      }),
+      kpi({
+        id: "kpi-aportes", etiqueta: t("cliente.kpi_aportes"), valor: dinero(ap, moneda, { signo: true }),
+        nota: t("cliente.kpi_aportes_nota"),
+      }),
+      kpi({
+        id: "kpi-otra", etiqueta: t(otraMoneda === "USD" ? "cliente.kpi_usd" : "cliente.kpi_ars"),
+        valor: pct(rendNeto(c, otraMoneda), 1, true), tono: signoClase(rendNeto(c, otraMoneda)),
+        nota: t("cliente.kpi_otra_nota"),
+      })),
+    h("p", { class: "explicacion", id: "explicacion-simple" }, icono("info", 16),
+      h("span", {}, c.movimientos.length ? t("cliente.explica_simple") : t("cliente.explica_sin_flujos"))),
+    graficoCliente(c),
+    atribucion(c),
+    tenencias(c),
+    rentaFija(c, moneda),
+    h("div", { class: "grid grid-2" }, composicion(c), limites(c)),
+    soja(c),
+    movimientos(c),
+    h("div", { class: "cierre-ficha" },
+      puede(estado.usuario, "armarReportes")
+        ? boton(t("cliente.armar_reporte"), { tono: "primario", icon: "flecha", onclick: () => { location.hash = `#reportes-${c.id}`; } })
+        : enlace(t("cliente.volver"), "clientes")));
+}

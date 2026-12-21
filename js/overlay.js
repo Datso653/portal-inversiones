@@ -15,16 +15,17 @@ export function toast(texto, tono = "neutro") {
 const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Abre una ventana modal. `acciones`: [{ texto, tono, onclick(cerrar) }].
+ * Abre una ventana modal. `acciones`: [{ texto, tono, onclick(cerrar) }]. `alCerrar` se llama siempre que se cierra (Esc, fondo, X o botón).
  * Devuelve { cerrar }. Se cierra con Esc, con el fondo o con la X.
  */
-export function abrirModal({ titulo, cuerpo, acciones = [], id = "modal" }) {
+export function abrirModal({ titulo, cuerpo, acciones = [], id = "modal", alCerrar }) {
   const previo = document.activeElement;
   const idTitulo = `${id}-titulo`;
   const cerrar = () => {
     fondo.remove();
     document.removeEventListener("keydown", teclas);
     if (previo && previo.focus) previo.focus();
+    if (alCerrar) alCerrar();
   };
   const teclas = (ev) => {
     if (ev.key === "Escape") return cerrar();

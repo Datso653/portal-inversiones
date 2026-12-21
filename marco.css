@@ -8,6 +8,8 @@
 .tinta-usuarios { --tinta: light-dark(#6B3A8C, #BE96E6); }
 .tinta-reportes { --tinta: light-dark(#17617D, #74BEDC); }
 .tinta-fuentes { --tinta: light-dark(#755308, #E8C96E); }
+.tinta-importar { --tinta: light-dark(#A23E5C, #EE9DB6); }
+.tinta-cuenta { --tinta: light-dark(#1E6B5E, #6FD0BC); }
 
 #app { display: flex; min-height: 100dvh; }
 .cuerpo { flex: 1; display: flex; flex-direction: column; }

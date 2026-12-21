@@ -9,6 +9,7 @@ import { trazo } from "../arte.js";
 import { conPunto, icono, logoMarca } from "../componentes.js";
 import { selectorIdioma } from "../encabezado.js";
 import { graficoLineas } from "../graficos.js";
+import { botonInstalar } from "../pwa.js";
 
 const EJEMPLO = "c02"; // el caso donde un aporte grande infla la cuenta rápida
 const FUENTES = ["BCRA", "INDEC", "ArgentinaDatos", "data912", "Yahoo Finance"];
@@ -26,7 +27,7 @@ function barra() {
     h("a", { class: "lateral-marca", href: "#inicio", "aria-label": t("marca.portal") }, logoMarca(32)),
     h("div", { class: "portada-nav" },
       seccion("portada.nav_producto", "producto"), seccion("portada.nav_quien", "para-quien"), seccion("portada.nav_fuentes", "fuentes-publicas")),
-    h("div", { class: "portada-acciones" }, selectorIdioma(), botonEntrar("entrar-barra")));
+    h("div", { class: "portada-acciones" }, botonInstalar("en-portada"), selectorIdioma(), botonEntrar("entrar-barra")));
 }
 
 /** Fondo de la portada: tres series reales de 2026, en pesos, de punta a punta de la pantalla. */

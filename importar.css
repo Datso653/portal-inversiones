@@ -1,0 +1,31 @@
+/* Portal de inversiones · pantalla Importar. */
+.privado { margin-bottom: 14px; align-items: center; }
+.zona-subida {
+  display: grid; justify-items: center; gap: 8px; padding: 28px 16px; text-align: center; color: var(--text-dim);
+  border: 1.5px dashed var(--border-hi); border-radius: var(--radio); background: var(--amber-suave);
+  transition: border-color .15s, background .15s;
+}
+.zona-subida .icono { color: var(--amber); }
+.zona-subida strong { color: var(--text); font-size: 19px; letter-spacing: -.04em; }
+.zona-subida.arrastrando { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent); }
+.lista-archivos { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.lista-archivos li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 4px 4px 4px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.archivo-nombre { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 220px; }
+.archivo-nombre span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.campos-excel { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; }
+.campos-excel legend { padding: 0 6px; font-size: 14px; color: var(--text-dim); }
+.acciones-importar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.progreso { height: 12px; border-radius: 6px; background: var(--bg-elev-2); overflow: hidden; }
+.progreso span { display: block; height: 100%; border-radius: 6px; background: var(--amber); transition: width .2s ease-out; }
+.lista-errores { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lista-errores li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.lista-errores li:last-child { border-bottom: 0; }
+.lista-errores .chip { white-space: normal; }
+.descarga { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); text-decoration: none; }
+.descarga:hover { border-color: var(--amber); color: var(--text); }
+.descarga .icono { color: var(--amber); margin-top: 2px; }
+.descarga span { display: flex; flex-direction: column; }
+.descarga strong { font-weight: 640; letter-spacing: -.03em; }
+.aviso-importada { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 16px; padding: 12px 16px; border: 1px dashed var(--amber); border-radius: var(--radio); background: var(--amber-suave); font-size: 14px; }
+.aviso-importada .icono { color: var(--amber); }
+@media (max-width: 760px) { .tabla-importadas .acciones-fila .btn { min-height: 44px; } }

@@ -4,7 +4,7 @@ import { estado } from "../estado.js";
 import { t, loc } from "../i18n.js";
 import { pct, puntos, dinero, numero, fecha } from "../formato.js";
 import { obtenerClases, idxDeFecha } from "../datos.js";
-import { badgeOrigen, chip, tarjeta } from "../componentes.js";
+import { badgeOrigen, chip, nombrePerfil, tarjeta } from "../componentes.js";
 import { tabla } from "../tabla.js";
 import { barrasDivergentes, barrasPeso, barraLimite } from "../graficos.js";
 import { montoTxt, rendTenencia, aportesNetos } from "../calculos.js";
@@ -64,7 +64,7 @@ export function composicion(c) {
 
 /** Límites de su perfil: uso contra el tope (o el piso) de cada regla. */
 export function limites(c) {
-  return tarjeta({ titulo: t("cliente.limites"), nota: t("cliente.limites_nota", { perfil: t(`perfil.${c.perfil}`) }), id: "cliente-limites" },
+  return tarjeta({ titulo: t("cliente.limites"), nota: t("cliente.limites_nota", { perfil: nombrePerfil(c.perfil) }), id: "cliente-limites" },
     h("ul", { class: "lista-limites" }, c.limites.map((l) =>
       h("li", { class: l.ok ? "ok" : "excedido" },
         h("div", { class: "limite-cab" },

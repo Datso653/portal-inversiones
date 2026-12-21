@@ -1,6 +1,6 @@
 // Ruteo por hash. Solo ASCII, dígitos y guiones: #panel, #cliente-c02, #reportes-c06.
 
-export const VISTAS = ["inicio", "ingreso", "panel", "clientes", "cliente", "cruces", "limites", "usuarios", "reportes", "fuentes"];
+export const VISTAS = ["inicio", "ingreso", "panel", "clientes", "cliente", "cruces", "limites", "usuarios", "reportes", "fuentes", "importar", "cuenta"];
 
 /** "#cliente-c02" → { vista: "cliente", id: "c02" } */
 export function parsearHash(hash) {

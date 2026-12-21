@@ -1,6 +1,6 @@
 // Piezas de interfaz reutilizables: íconos, chips, KPIs, tarjetas, segmentados y campos.
 import { h, s } from "./dom.js";
-import { t } from "./i18n.js";
+import { t, tieneClave } from "./i18n.js";
 import { arteSeccion } from "./arte.js";
 
 const ICONOS = {
@@ -21,6 +21,11 @@ const ICONOS = {
   sol: "M10 13.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z M10 1.8v1.7M10 16.5v1.7M1.8 10h1.7M16.5 10h1.7M4.2 4.2l1.2 1.2M14.6 14.6l1.2 1.2M4.2 15.8l1.2-1.2M14.6 5.4l1.2-1.2",
   salir: "M8 4H4.5v12H8 M12 6.5l3.5 3.5-3.5 3.5 M15.5 10H8",
   info: "M10 18a8 8 0 100-16 8 8 0 000 16z M10 9v5 M10 6.5v.01",
+  celular: "M6 2.5h8v15H6z M9 15h2",
+  subir: "M10 14V4 M6 8l4-4 4 4 M4 16h12",
+  descargar: "M10 3v10 M6 9l4 4 4-4 M4 16h12",
+  imprimir: "M6 7V3h8v4 M6 14H3.5V8h13v6H14 M6 11h8v6H6z",
+  candado: "M5.5 9h9v8h-9z M7.5 9V6.5a2.5 2.5 0 015 0V9",
 };
 
 /** Ícono de línea en SVG (hereda el color del texto). */
@@ -32,7 +37,10 @@ export function icono(nombre, tam = 18) {
 /** Etiqueta chica de estado. tono: pos | neg | warn | sky | neutro | amber */
 export const chip = (texto, tono = "neutro", extra = {}) => h("span", { class: `chip chip-${tono}`, ...extra }, texto);
 
-export const chipPerfil = (perfil) => chip(t(`perfil.${perfil}`), "sky");
+/** Nombre de un perfil; si es uno que no está en los diccionarios (lo inventó quien importó), se muestra tal cual. */
+export const nombrePerfil = (perfil) => (tieneClave(`perfil.${perfil}`) ? t(`perfil.${perfil}`) : perfil);
+
+export const chipPerfil = (perfil) => chip(nombrePerfil(perfil), "sky");
 
 const TONO_ESTADO = { activo: "pos", invitado: "warn", suspendido: "neg" };
 export const chipEstadoUsuario = (estadoUsuario) => chip(t(`estado.${estadoUsuario}`), TONO_ESTADO[estadoUsuario]);

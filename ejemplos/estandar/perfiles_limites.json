@@ -1,0 +1,87 @@
+{
+ "conservador": [
+  [
+   "renta_variable",
+   "max",
+   0.1
+  ],
+  [
+   "bonos_usd",
+   "max",
+   0.3
+  ],
+  [
+   "liquidez",
+   "min",
+   0.1
+  ]
+ ],
+ "moderado": [
+  [
+   "renta_variable",
+   "max",
+   0.4
+  ],
+  [
+   "bonos_usd",
+   "max",
+   0.4
+  ],
+  [
+   "liquidez",
+   "min",
+   0.05
+  ]
+ ],
+ "agresivo": [
+  [
+   "renta_variable",
+   "max",
+   0.8
+  ],
+  [
+   "bonos_usd",
+   "max",
+   0.4
+  ],
+  [
+   "liquidez",
+   "min",
+   0.03
+  ]
+ ],
+ "dolarizado": [
+  [
+   "renta_variable",
+   "max",
+   0.35
+  ],
+  [
+   "pesos",
+   "max",
+   0.1
+  ],
+  [
+   "liquidez",
+   "min",
+   0.05
+  ]
+ ],
+ "agro": [
+  [
+   "renta_variable",
+   "max",
+   0.2
+  ],
+  [
+   "futuros_nocional",
+   "max",
+   0.65
+  ],
+  [
+   "liquidez",
+   "min",
+   0.2
+  ]
+ ]
+}

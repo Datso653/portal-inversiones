@@ -45,6 +45,8 @@ export function iniciarUsuarios() {
 export const listarUsuarios = () => usuarios;
 export const obtenerUsuario = (id) => usuarios.find((u) => u.id === id) || null;
 export const listarActividad = () => actividad;
+/** Lo que hizo una persona en esta sesión (el registro anota el nombre de quien actuó). */
+export const listarActividadDe = (nombre) => actividad.filter((a) => a.quien === nombre);
 
 /** Usuario del almacén que corresponde a un cliente (rol cliente con esa cartera). */
 export const usuarioDeCliente = (clienteId) =>

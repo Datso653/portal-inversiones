@@ -1,5 +1,5 @@
 // Roles, permisos y secciones visibles. Toda la lógica de "quién ve qué" vive acá.
-import { obtenerClientes } from "./datos.js";
+import { obtenerClientes, obtenerCarterasImportadas, esCarteraImportada } from "./datos.js";
 
 export const ROLES = ["admin", "operador", "contador", "cliente"];
 export const PERMISOS = ["verTodas", "verAsignadas", "editarClientes", "gestionarUsuarios", "armarReportes"];
@@ -14,10 +14,10 @@ export const MATRIZ = {
 
 /** Vistas que puede abrir cada rol. */
 const VISTAS_POR_ROL = {
-  admin: ["panel", "clientes", "cliente", "cruces", "limites", "usuarios", "reportes", "fuentes"],
-  operador: ["panel", "clientes", "cliente", "cruces", "limites", "usuarios", "reportes", "fuentes"],
-  contador: ["panel", "clientes", "cliente", "cruces", "reportes", "fuentes"],
-  cliente: ["cliente", "reportes"],
+  admin: ["panel", "clientes", "cliente", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  operador: ["panel", "clientes", "cliente", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  contador: ["panel", "clientes", "cliente", "cruces", "reportes", "fuentes", "cuenta"],
+  cliente: ["cliente", "reportes", "cuenta"],
 };
 
 export const puede = (usuario, permiso) => !!(usuario && MATRIZ[usuario.rol]?.[permiso]);
@@ -31,7 +31,14 @@ export function clientesVisibles(usuario) {
   return todos.filter((c) => usuario.clientes.includes(c.id));
 }
 
-export const puedeVerCliente = (usuario, id) => clientesVisibles(usuario).some((c) => c.id === id);
+/** Las carteras que el usuario importó en esta sesión (solo las ven quienes ven todas las carteras). */
+export const importadasVisibles = (usuario) => (puede(usuario, "verTodas") ? obtenerCarterasImportadas() : []);
+
+/** Carteras del estudio más las importadas, para los selectores de reportes. */
+export const carterasAccesibles = (usuario) => [...clientesVisibles(usuario), ...importadasVisibles(usuario)];
+
+export const puedeVerCliente = (usuario, id) =>
+  clientesVisibles(usuario).some((c) => c.id === id) || (esCarteraImportada(id) && puede(usuario, "verTodas"));
 
 /** Ruta de inicio según el rol. */
 export function inicioDe(usuario) {
@@ -41,11 +48,12 @@ export function inicioDe(usuario) {
 
 /** Ítems del menú para el rol (el cliente ve "Mi cartera" apuntando a su ficha). */
 export function itemsMenu(usuario) {
-  const base = ["panel", "clientes", "cruces", "limites", "usuarios", "reportes", "fuentes"];
+  const base = ["panel", "clientes", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"];
   if (usuario.rol === "cliente") {
     return [
       { id: "cartera", ruta: `cliente-${usuario.clientes[0]}`, clave: "nav.micartera", activo: "cliente" },
       { id: "reportes", ruta: "reportes", clave: "nav.reportes", activo: "reportes" },
+      { id: "cuenta", ruta: "cuenta", clave: "nav.cuenta", activo: "cuenta" },
     ];
   }
   return base

@@ -8,6 +8,7 @@ import { parsearHash, irA } from "./ruteo.js";
 import { puedeVista, puedeVerCliente, inicioDe } from "./roles.js";
 import { liberarGraficos } from "./graficos.js";
 import { toast } from "./overlay.js";
+import { iniciarPwa } from "./pwa.js";
 import { dibujarEncabezado, dibujarMenu, dibujarPie, iniciarMarco } from "./encabezado.js";
 import { renderInicio } from "./vistas/inicio.js";
 import { renderIngreso } from "./vistas/ingreso.js";
@@ -19,10 +20,12 @@ import { renderLimites } from "./vistas/limites.js";
 import { renderUsuarios } from "./vistas/usuarios.js";
 import { renderReportes } from "./vistas/reportes.js";
 import { renderFuentes } from "./vistas/fuentes.js";
+import { renderImportar } from "./vistas/importar.js";
+import { renderCuenta } from "./vistas/cuenta.js";
 
 const VISTAS = {
   inicio: renderInicio, ingreso: renderIngreso, panel: renderPanel, clientes: renderClientes, cliente: renderCliente,
-  cruces: renderCruces, limites: renderLimites, usuarios: renderUsuarios, reportes: renderReportes, fuentes: renderFuentes,
+  cruces: renderCruces, limites: renderLimites, usuarios: renderUsuarios, reportes: renderReportes, fuentes: renderFuentes, importar: renderImportar, cuenta: renderCuenta,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -59,7 +62,8 @@ function dibujarVista(desdeCero) {
   }
   if (desdeCero) {
     window.scrollTo(0, 0);
-    main.focus({ preventScroll: true });
+    // Sin interacción previa no se mueve el foco: dentro de un iframe (visor de claude.ai) el navegador lo prohíbe y lo reporta como error.
+    if (navigator.userActivation?.hasBeenActive !== false) main.focus({ preventScroll: true });
   } else {
     window.scrollTo(0, scroll);
   }
@@ -112,6 +116,7 @@ async function iniciar() {
   }
   iniciarUsuarios();
   iniciarMarco();
+  iniciarPwa();
 
   suscribir((que) => {
     if (que === "usuario") {

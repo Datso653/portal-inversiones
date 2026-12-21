@@ -7,6 +7,8 @@ import { estado } from "./estado.js";
 import { CATALOGO_BONOS } from "./catalogo-bonos.js";
 
 let D = null; // datos cargados (privado: no se exporta)
+let importadas = []; // carteras que el usuario importó en esta sesión (viven solo en memoria)
+let contadorImportadas = 0;
 
 /** Benchmark de referencia de cada perfil (el que se usa en la diferencia en puntos). */
 export const BENCH_PERFIL = {
@@ -23,11 +25,18 @@ export const BENCH_PERFIL = {
 export async function cargarDatos() {
   const resp = await fetch("datos.json");
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  D = await resp.json();
+  instalarDatos(await resp.json());
+}
+
+/** Deja listos los datos ya leídos. Va aparte de la lectura para poder probarlo sin red. */
+export function instalarDatos(json) {
+  D = json;
   // Pequeña limpieza: algún email generado trae puntos dobles ("hnos..gaitan").
   D.usuarios.forEach((u) => { u.email = u.email.replace(/\.{2,}/g, "."); });
   D.porId = Object.fromEntries(D.clientes.map((c) => [c.id, c]));
   D.idxPorFecha = Object.fromEntries(D.fechas.map((f, i) => [f, i]));
+  importadas = [];
+  contadorImportadas = 0;
 }
 
 // ---------- Lectura (lo que consumen las vistas) ----------
@@ -58,10 +67,65 @@ export const obtenerSerieSoja = () => D.soja_usd_t;
 export const obtenerCatalogoBonos = () => CATALOGO_BONOS;
 export const obtenerLimitesPorPerfil = () => D.perfiles_limites;
 
+// ---------- Cobros y datos impositivos (los agrega el armado de datos a cada cliente) ----------
+
+const lista = (x) => (Array.isArray(x) ? x : []);
+
+/** Cobros del cliente: [{ fecha, tipo: cupon | amortizacion | dividendo, instrumento, nombre, moneda_origen, monto_origen, monto_ars, origen }]. */
+export const obtenerEventos = (c) => lista(c?.eventos);
+
+/** Datos para el resumen del contador. Si el cliente no los trae, devuelve la misma forma, vacía. */
+export function obtenerImpositivo(c) {
+  const i = c?.impositivo || {};
+  return {
+    anio: i.anio ?? null,
+    fecha_valuacion: i.fecha_valuacion ?? null,
+    aviso_es: i.aviso_es || "",
+    aviso_en: i.aviso_en || "",
+    tenencias: lista(i.tenencias),
+    rentas: lista(i.rentas),
+    resultados_venta: lista(i.resultados_venta),
+    resultados_futuros: lista(i.resultados_futuros),
+    totales: i.totales || {},
+  };
+}
+
+// ---------- Carteras importadas por el usuario (solo en memoria: no se guardan en ningún lado) ----------
+
+/**
+ * Registra una cartera calculada a partir de un archivo del usuario. Tiene la forma exacta de un cliente de
+ * datos.json; se identifica como "imp1", "imp2"… (el ruteo solo admite letras y números).
+ * No se suma a la lista de clientes del estudio: el panel y los totales siguen siendo los de la demostración.
+ */
+export function registrarCarteraImportada(cliente, archivo = "") {
+  contadorImportadas += 1;
+  const c = { ...cliente, id: `imp${contadorImportadas}`, id_origen: cliente.id, importada: true, archivo };
+  importadas.push(c);
+  D.porId[c.id] = c;
+  return c;
+}
+
+export const obtenerCarterasImportadas = () => importadas;
+export const esCarteraImportada = (id) => importadas.some((c) => c.id === id);
+
+export function quitarCarteraImportada(id) {
+  importadas = importadas.filter((c) => c.id !== id);
+  delete D.porId[id];
+}
+
 // ---------- Utilidades sobre lo que ya viene calculado ----------
 
 export const ultimo = () => D.fechas.length - 1;
 export const idxDeFecha = (iso) => D.idxPorFecha[iso] ?? 0;
+
+/** Índice de la última fecha de la grilla que no es posterior a `iso` (para fechas que caen entre dos viernes). */
+export function idxDeFechaCercana(iso) {
+  const exacta = D.idxPorFecha[iso];
+  if (exacta !== undefined) return exacta;
+  let i = 0;
+  while (i < D.fechas.length - 1 && D.fechas[i + 1] <= iso) i += 1;
+  return i;
+}
 
 /** Convierte un monto en pesos a la moneda activa usando el MEP de la fecha i. */
 export const aMoneda = (valorARS, i = ultimo(), moneda = estado.moneda) =>

@@ -6,11 +6,12 @@ import { pct, dinero } from "../formato.js";
 import { obtenerCliente, aMoneda, ultimo } from "../datos.js";
 import { puede } from "../roles.js";
 import { hallazgo } from "../hallazgo.js";
-import { kpi, tarjeta, cabeceraVista, chipPerfil, boton, enlace, icono } from "../componentes.js";
+import { kpi, tarjeta, cabeceraVista, chip, chipPerfil, boton, enlace, icono } from "../componentes.js";
 import { rendNeto, rendSimple, ganancia, aportesNetos } from "../calculos.js";
 import { graficoCliente } from "./cliente-grafico.js";
 import { atribucion, tenencias, composicion, limites, soja, movimientos } from "./cliente-secciones.js";
 import { rentaFija } from "./cliente-renta-fija.js";
+import { cobros } from "./cliente-cobros.js";
 
 const signoClase = (v) => (v >= 0 ? "pos" : "neg");
 
@@ -23,12 +24,13 @@ function encabezadoCliente(c) {
   return cabeceraVista({
     seccion: "cliente", idArte: c.id,
     titulo: esCliente ? t("cliente.mi_cartera") : c.nombre,
-    antes: esCliente ? null : h("a", { class: "volver", href: "#clientes" }, icono("atras", 16), t("cliente.volver")),
+    antes: esCliente ? null : h("a", { class: "volver", href: c.importada ? "#importar" : "#clientes" }, icono("atras", 16), t(c.importada ? "importar.volver" : "cliente.volver")),
     extra: h("div", { class: "ficha-valor" },
       h("span", { class: "ficha-monto num", id: enUSD ? "valor-usd" : "valor-ars" }, monto(enUSD ? "USD" : "ARS")),
       h("span", { class: "ficha-monto-sec num", id: enUSD ? "valor-ars" : "valor-usd" }, monto(enUSD ? "ARS" : "USD")),
       esCliente ? h("span", { class: "ficha-nombre" }, c.nombre) : null,
-      chipPerfil(c.perfil)),
+      chipPerfil(c.perfil),
+      c.importada ? chip(t("importar.carteras_aviso"), "amber", { id: "chip-importada" }) : null),
     acciones: puede(usuario, "armarReportes")
       ? boton(t("cliente.armar_reporte"), { tono: "primario", id: "armar-reporte", icon: "flecha", onclick: () => { location.hash = `#reportes-${c.id}`; } })
       : null,
@@ -45,6 +47,7 @@ export function renderCliente({ id }) {
 
   return h("div", { class: "vista-cliente" },
     encabezadoCliente(c),
+    c.importada ? h("p", { class: "aviso-importada", id: "aviso-importada" }, icono("info", 16), t("importar.ficha_aviso")) : null,
     tarjeta({ titulo: t("cliente.hallazgo"), id: "cliente-hallazgo", clase: "hallazgo" },
       h("p", { class: "hallazgo-texto", id: "hallazgo-texto" }, hallazgo(c))),
     h("div", { class: "grid grid-kpi-5" },
@@ -75,6 +78,7 @@ export function renderCliente({ id }) {
     atribucion(c),
     tenencias(c),
     rentaFija(c, moneda),
+    cobros(c),
     h("div", { class: "grid grid-2" }, composicion(c), limites(c)),
     soja(c),
     movimientos(c),

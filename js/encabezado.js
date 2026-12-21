@@ -8,6 +8,7 @@ import { itemsMenu, inicioDe } from "./roles.js";
 import { irA } from "./ruteo.js";
 import { icono, logoMarca, segmentado } from "./componentes.js";
 import { iconoSeccion, seccionDeVista, tintaSeccion } from "./secciones.js";
+import { botonInstalar } from "./pwa.js";
 
 const PANTALLA_ANGOSTA = matchMedia("(max-width: 900px)");
 let menuAbierto = !PANTALLA_ANGOSTA.matches;
@@ -74,6 +75,7 @@ export function dibujarMenu(raiz, vista) {
   conservarFoco(raiz, () => montar(raiz,
     h("a", { class: "lateral-marca", href: `#${inicioDe(usuario)}`, "aria-label": t("marca.portal") }, logoMarca(34)),
     h("nav", { "aria-label": t("marca.portal") }, h("ul", { class: "menu" }, itemsMenu(usuario).map((it) => itemMenu(it, activa)))),
+    botonInstalar("en-menu"),
     h("div", { class: "lateral-pie" },
       h("span", { class: "en-linea", "aria-hidden": "true" }),
       h("span", { class: "item-textos" },

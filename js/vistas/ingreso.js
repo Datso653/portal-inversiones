@@ -8,16 +8,24 @@ import { irA } from "../ruteo.js";
 import { obtenerUsuario, usuarioDeCliente, registrar } from "../usuarios-store.js";
 import { icono, logoMarca } from "../componentes.js";
 import { selectorIdioma } from "../encabezado.js";
+import { tieneDobleFactor, verificarSegundoFactor } from "../seguridad/doble-factor.js";
+import { pedirCodigo } from "./segundo-factor.js";
 
 /** Convierte un registro del almacén en usuario de sesión. */
 const sesionDe = (u) => ({ id: u.id, nombre: u.nombre, rol: u.rol, clientes: u.clientes });
 
-/** Intenta entrar; si el usuario está suspendido, muestra el motivo. */
-function entrar(u, aviso) {
+/** Si el usuario activó el doble factor, pide el código; devuelve si puede seguir. */
+const superaSegundoFactor = async (u) => !tieneDobleFactor(u.id)
+  || Boolean(await pedirCodigo({ verificar: async (codigo) => (await verificarSegundoFactor(u.id, codigo)).ok }));
+
+/** Intenta entrar; si el usuario está suspendido, muestra el motivo; si tiene doble factor, pide el código. */
+async function entrar(u, aviso) {
+  aviso.textContent = "";
   if (u.estado === "suspendido") {
     aviso.textContent = t("ingreso.suspendido", { nombre: u.nombre });
     return;
   }
+  if (!(await superaSegundoFactor(u))) return;
   setUsuario(sesionDe(u));
   registrar("act.ingreso", { nombre: u.nombre });
   irA(inicioDe(sesionDe(u)));

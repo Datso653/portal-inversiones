@@ -207,7 +207,7 @@ textarea.control { padding: 10px 12px; font-size: 14px; }
 }
 
 /* ---------- Pantallas angostas ---------- */
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .tarjeta { padding: 16px; }
   .solo-movil { display: flex; }
   /* Patrón stack: cada fila de la tabla es una tarjeta con las etiquetas a la izquierda */

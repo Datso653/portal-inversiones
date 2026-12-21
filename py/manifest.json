@@ -1,0 +1,101 @@
+{
+  "nota": "Generado por herramientas/sincronizar_motor.py. Lista los .py que el navegador carga en Pyodide.",
+  "version_motor": "0.2.0",
+  "archivos": [
+    {
+      "ruta": "motor/__init__.py",
+      "bytes": 1926,
+      "sha": "2004c75eab5998cb"
+    },
+    {
+      "ruta": "motor/atribucion.py",
+      "bytes": 2077,
+      "sha": "f5de829e3b555c9b"
+    },
+    {
+      "ruta": "motor/benchmarks.py",
+      "bytes": 6142,
+      "sha": "39fe638788dcf0ec"
+    },
+    {
+      "ruta": "motor/cartera.py",
+      "bytes": 3723,
+      "sha": "5f1d2e6912a6085d"
+    },
+    {
+      "ruta": "motor/cliente.py",
+      "bytes": 13275,
+      "sha": "b2edcad92b009af2"
+    },
+    {
+      "ruta": "motor/datos_mercado.py",
+      "bytes": 1562,
+      "sha": "52108d008b6a9a20"
+    },
+    {
+      "ruta": "motor/estado_de_cuenta.py",
+      "bytes": 6656,
+      "sha": "6a17d97f8c1d2756"
+    },
+    {
+      "ruta": "motor/eventos.py",
+      "bytes": 10007,
+      "sha": "b11ee5b3d9405c69"
+    },
+    {
+      "ruta": "motor/importar.py",
+      "bytes": 18141,
+      "sha": "0b3e536c54ff999c"
+    },
+    {
+      "ruta": "motor/impositivo.py",
+      "bytes": 10203,
+      "sha": "707abd2d7b3a9082"
+    },
+    {
+      "ruta": "motor/libro.py",
+      "bytes": 11740,
+      "sha": "750f31cfefcba23b"
+    },
+    {
+      "ruta": "motor/limites.py",
+      "bytes": 1804,
+      "sha": "a97eaa6211ae9a1b"
+    },
+    {
+      "ruta": "motor/mensajes.py",
+      "bytes": 5250,
+      "sha": "a297043e4ca8109c"
+    },
+    {
+      "ruta": "motor/modelo.py",
+      "bytes": 3580,
+      "sha": "4b2416599c5c0eae"
+    },
+    {
+      "ruta": "motor/precios.py",
+      "bytes": 3606,
+      "sha": "9695c2a7ef6c4a3e"
+    },
+    {
+      "ruta": "motor/twr.py",
+      "bytes": 1931,
+      "sha": "135efbcb9a88cad8"
+    },
+    {
+      "ruta": "motor/valuacion.py",
+      "bytes": 1783,
+      "sha": "4a9688a55c89322b"
+    },
+    {
+      "ruta": "motor/xlsx_simple.py",
+      "bytes": 2995,
+      "sha": "27dce76b7d8787db"
+    },
+    {
+      "ruta": "puente.py",
+      "bytes": 21228,
+      "sha": "82a557920703e0c5"
+    }
+  ]
+}

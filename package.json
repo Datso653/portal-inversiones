@@ -1,0 +1,7 @@
+{
+  "name": "portal-inversiones-demo",
+  "private": true,
+  "type": "module",
+  "description": "Demostración sin build. Este archivo solo existe para que `node --test` trate los .js como módulos.",
+  "scripts": { "test": "node --test" }
+}

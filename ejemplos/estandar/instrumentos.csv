@@ -1,0 +1,15 @@
+ticker,nombre,clase,moneda,tipo,fuente_precio
+FCI_ARS,FCI money market pesos,liquidez,ARS,fci,simulado
+FCI_USD,FCI renta dólar T+1,liquidez,USD,fci,simulado
+LECAP,LECAP / BONCAP tasa fija,bonos_ars,ARS,bono,aprox
+BONCER,Boncer (ajusta por CER),bonos_ars,ARS,bono,aprox
+GD35,Global 2035 (GD35),bonos_usd,USD,bono,data912:bonds/GD35D
+ON_USD,ON corporativa energía USD 2031,bonos_usd,USD,on,simulado
+SPY,CEDEAR SPY (S&P 500),acciones_ext,USD,cedear,pizarra:etf_spy
+GGAL,GGAL · Grupo Galicia,acciones_arg,ARS,accion,data912:stocks/GGAL
+YPFD,YPFD · YPF,acciones_arg,ARS,accion,data912:stocks/YPFD
+PAMP,PAMP · Pampa Energía,acciones_arg,ARS,accion,data912:stocks/PAMP
+BMA,BMA · Banco Macro,acciones_arg,ARS,accion,data912:stocks/BMA
+CEPU,CEPU · Central Puerto,acciones_arg,ARS,accion,data912:stocks/CEPU
+TXAR,TXAR · Ternium Argentina,acciones_arg,ARS,accion,data912:stocks/TXAR
+SOJA,"Soja (futuro, proxy CBOT)",futuros,USD,futuro,yahoo:ZS=F

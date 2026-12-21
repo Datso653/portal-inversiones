@@ -110,6 +110,24 @@ const DIBUJOS = {
       s("path", { class: `arte-linea ${k === 2 ? "fuerte" : "media"}`, d: trazo(obtenerCliente(["c04", "c03", "c02"][k]).twr_ars, { x0: 20, x1: 150, y0: 88, y1: 150, min: 95, max: 132 }) }),
       s("path", { class: "renglon", d: "M20 176H150M20 190H150M20 204H110" })))),
 
+  // Dos hojas con renglones que se vuelven la curva de una cartera.
+  importar: () => lienzo(
+    [[-8, 70, 56], [5, 214, 92]].map(([giro, x, y]) => s("g", { transform: `translate(${x} ${y}) rotate(${giro} 70 90)` },
+      s("rect", { class: "hoja-arte", width: 140, height: 182, rx: 3 }),
+      s("path", { class: "renglon fuerte", d: "M16 28H76" }),
+      s("path", { class: "renglon", d: "M16 50H124M16 66H110M16 82H124M16 98H96M16 114H124M16 130H104" }))),
+    s("path", { class: "arte-hilo", d: "M372 178Q420 178 470 150" }),
+    lineas([{ valores: obtenerCliente("c03").twr_ars, clase: "fuerte" }], { x0: 480, x1: 730, y0: 72, y1: 226 }),
+    tiza(380, 150, "Python", -5, 28)),
+
+  // Seis dígitos y la vuelta de 30 segundos del código de la app autenticadora.
+  cuenta: () => lienzo(
+    [4, 8, 2, 9, 1, 6].map((digito, k) => s("g", { transform: `translate(${200 + k * 80} ${72 + (k % 2) * 14})` },
+      s("rect", { class: "placa", width: 64, height: 86, rx: 7 }), tiza(14, 62, String(digito), 0, 52))),
+    s("path", { class: "arte-linea fuerte", d: "M214 214A120 120 0 0 0 646 214" }),
+    s("circle", { class: "arte-punta fuerte", cx: 646, cy: 214, r: 7 }),
+    tiza(430, 258, "30 s", -3, 30)),
+
   // Las fuentes, y todas llegan al mismo punto.
   fuentes: () => {
     const lista = [["BCRA", 392, 58], ["INDEC", 556, 50], ["ArgentinaDatos", 452, 112], ["data912", 470, 214], ["Yahoo Finance", 500, 270]];

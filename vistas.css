@@ -131,7 +131,7 @@ a.tarea:hover { border-color: var(--text-mute); color: var(--text); }
 .tiene { color: var(--pos); display: inline-flex; }
 .no-tiene { color: var(--text-mute); }
 .tabla-matriz td:not(.principal), .tabla-matriz th:not(:first-child) { text-align: center; }
-@media (max-width: 760px) { .tabla-matriz td:not(.principal) { text-align: left; } }
+@media screen and (max-width: 760px) { .tabla-matriz td:not(.principal) { text-align: left; } }
 
 /* ---------- Reportes ---------- */
 .barra-reportes { display: grid; grid-template-columns: minmax(0, 360px) auto; justify-content: start; gap: 12px; align-items: end; margin-bottom: 8px; }
@@ -157,7 +157,15 @@ a.tarea:hover { border-color: var(--text-mute); color: var(--text); }
 .hoja .kpi-valor { font-size: 20px; }
 .hoja h3 { font-size: 16px; margin: 18px 0 8px; }
 .hoja-legal { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-dim); }
-@media (max-width: 760px) { .hoja { padding: 20px 16px; aspect-ratio: auto; } }
+@media screen and (max-width: 760px) { .hoja { padding: 20px 16px; aspect-ratio: auto; } }
+
+.barra-reportes { grid-template-columns: minmax(0, 360px) auto; }
+.barra-reportes > .btn { align-self: end; }
+.segmentado.hojas { margin: 4px 0 6px; }
+.total-hoja { display: flex; justify-content: space-between; gap: 16px; margin: 8px 0 0; padding: 8px 12px; border-top: 2px solid var(--text); font-size: 15px; }
+.hoja-contador .tabla td, .hoja-contador .tabla th { padding-left: 8px; padding-right: 8px; }
+.hoja-contador h3 { break-after: avoid; }
+.tabla-cobros .dif { align-items: flex-end; }
 
 /* ---------- Fuentes ---------- */
 .texto-largo { max-width: 72ch; }
@@ -172,4 +180,14 @@ a.tarea:hover { border-color: var(--text-mute); color: var(--text); }
 .dif .sub { font-family: var(--sans); }
 .tareas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); }
 #cruces-controles .check { margin-bottom: 4px; }
-@media (max-width: 760px) { .cambios { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cambios .kpi-valor { font-size: 22px; } }
+@media screen and (max-width: 760px) { .cambios { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cambios .kpi-valor { font-size: 22px; } }
+
+/* ---------- Instalar app ---------- */
+.btn-instalar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-hi); border-radius: 999px; background: transparent; color: var(--text); font-size: 14px; font-weight: 600; letter-spacing: -.02em; cursor: pointer; }
+.btn-instalar:hover { border-color: var(--amber); }
+.btn-instalar .icono { color: var(--amber); }
+.btn-instalar.en-menu { margin: 0 12px 12px; }
+.instrucciones-instalar { display: grid; gap: 4px; }
+.instrucciones-instalar ol { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 6px; }
+.instrucciones-instalar h3 { margin: 14px 0 6px; }
+@media (max-width: 700px) { .portada-barra .btn-instalar span { display: none; } .portada-barra .btn-instalar { padding: 0 11px; } }

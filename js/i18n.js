@@ -3,8 +3,12 @@ import { estado } from "./estado.js";
 import { ES } from "./textos/es.js";
 import { EN } from "./textos/en.js";
 import { PORTADA_ES, PORTADA_EN } from "./textos/portada.js";
+import { PWA_ES, PWA_EN } from "./textos/pwa.js";
+import { IMPORTAR_ES, IMPORTAR_EN } from "./textos/importar.js";
+import { CUENTA_ES, CUENTA_EN } from "./textos/cuenta.js";
+import { COBROS_ES, COBROS_EN } from "./textos/cobros.js";
 
-const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES }, en: { ...EN, ...PORTADA_EN } };
+const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES }, en: { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN } };
 const avisadas = new Set();
 
 /** t("clave", {param: valor}) → texto en el idioma activo. Los {param} se reemplazan. */
@@ -22,6 +26,9 @@ export function t(clave, params) {
   }
   return texto;
 }
+
+/** ¿Existe esta clave? (para textos que pueden no estar traducidos, como un perfil que inventó el usuario). */
+export const tieneClave = (clave) => DICCIONARIOS[estado.idioma][clave] !== undefined;
 
 /** Elige la versión del idioma activo de un par [es, en] o de un objeto {es, en}. */
 export function loc(par) {

@@ -42,7 +42,7 @@ export function rendBench(id, moneda = estado.moneda, desde = 0) {
   return s[s.length - 1] / s[desde] - 1;
 }
 
-export const benchDe = (c) => BENCH_PERFIL[c.perfil];
+export const benchDe = (c) => BENCH_PERFIL[c.perfil] || "inflacion"; // un perfil que el usuario inventó compara contra la inflación
 
 /** Diferencia (en fracción) entre el rendimiento neto y el del benchmark de su perfil. */
 export const difVsBench = (c, moneda = estado.moneda) => rendNeto(c, moneda) - rendBench(benchDe(c), moneda);

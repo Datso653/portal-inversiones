@@ -36,8 +36,13 @@ function dibujarCromo() {
   const conMarco = !SIN_MARCO.includes(ruta.vista);
   document.body.dataset.modo = conMarco ? "portal" : ruta.vista;
   $("lateral").hidden = $("encabezado").hidden = !conMarco;
-  dibujarEncabezado($("encabezado"), ruta.vista);
-  dibujarMenu($("lateral"), ruta.vista);
+  if (conMarco) { // en la portada puede haber un usuario con sesión: igual va sin marco
+    dibujarEncabezado($("encabezado"), ruta.vista);
+    dibujarMenu($("lateral"), ruta.vista);
+  } else {
+    montar($("encabezado")); // se vacían para no dejar controles repetidos escondidos
+    montar($("lateral"));
+  }
   dibujarPie($("pie"));
 }
 

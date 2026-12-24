@@ -1,0 +1,15 @@
+/* Mi Pizarra: La Pizarra adentro del portal. */
+.tinta-pizarra { --tinta: light-dark(#A8481A, #ED913F); }
+.vista-pizarra { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.pizarra-cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.pizarra-cab h1 { font-size: clamp(36px, 4.4vw, 58px); font-weight: 600; line-height: 1; letter-spacing: -.055em; }
+.pizarra-cab .nota { max-width: 70ch; margin-top: 6px; }
+.pizarra-cab .btn { white-space: nowrap; }
+body[data-modo="portal"] .vista > .vista-pizarra > div.pizarra-secciones { max-width: 100%; overflow-x: auto; width: fit-content; }
+.pizarra-marco { display: block; width: 100%; height: max(620px, calc(100dvh - 250px)); border: 1px solid var(--border); border-radius: var(--radio); background: #0B0C0D; }
+.pizarra-nota { display: flex; align-items: flex-start; gap: 6px; max-width: 90ch; }
+.pizarra-nota .icono { flex: none; margin-top: 3px; }
+@media (max-width: 640px) { .pizarra-marco { height: 72dvh; } .pizarra-cab .btn { width: 100%; justify-content: center; } }
+.vista-pizarra > * { min-width: 0; }
+.pizarra-secciones .seg-btn { flex: none; white-space: nowrap; }
+.pizarra-cab { margin-top: 6px; }

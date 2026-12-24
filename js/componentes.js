@@ -140,6 +140,11 @@ export const logoMarca = (tam) => {
   return h("span", { class: "logo-marca" }, isotipo(tam), h("span", { class: "logo-nombre" }, conPunto(t("marca.nombre"))));
 };
 
+/** «Powered by La Pizarra», con enlace. La marca lo puede apagar (`powered: false`). */
+export const poweredBy = (clase = "") => (obtenerMarca().powered === false ? null
+  : h("a", { class: `powered ${clase}`.trim(), href: "https://lapizarra.ar", target: "_blank", rel: "noopener" },
+    h("span", {}, "Powered by"), h("strong", { class: "powered-marca" }, "La Pizarra")));
+
 /** Logo grande para el título de la portada (el alto lo pone el CSS). */
 export const logoTitulo = () => h("span", { class: "logo-titulo" }, imagenLogo(null, obtenerMarca().nombre));
 

@@ -4,10 +4,13 @@ import { t } from "./i18n.js";
 import { pct, puntos } from "./formato.js";
 import { ultimo } from "./datos.js";
 import { chip, chipPerfil } from "./componentes.js";
+import { obtenerMarca } from "./marca.js";
 import { montoTxt, rendNeto, difVsBench, benchDe, estadoCliente } from "./calculos.js";
 import { tabla, ordenar } from "./tabla.js";
 
 const signoClase = (v) => (v >= 0 ? "pos" : "neg");
+/** Adónde lleva cada cliente de la lista: su ficha completa o, si la marca lo pide, la ficha simple. */
+const destino = (c) => `#${obtenerMarca().abrirCliente === "ficha" ? "ficha" : "cliente"}-${c.id}`;
 const ORDEN_ESTADO = { limite: 0, bajo: 1, ok: 2 };
 
 export function chipEstadoCliente(c) {
@@ -22,7 +25,7 @@ export function columnasClientes() {
     {
       id: "nombre", etiqueta: t("col.cliente"), principal: true, ordenable: true,
       valor: (c) => c.nombre.toLowerCase(),
-      render: (c) => h("a", { href: `#cliente-${c.id}` }, c.nombre),
+      render: (c) => [h("a", { href: destino(c) }, c.nombre), c.destacado ? chip(t("clientes.caso_real"), "sky", { class: "chip chip-sky chip-caso" }) : null],
     },
     {
       id: "perfil", etiqueta: t("col.perfil"), ordenable: true,
@@ -54,10 +57,10 @@ export function columnasClientes() {
 /** Tabla lista para insertar. `orden` = { col, dir }; `onOrden(colId)` cambia el criterio. */
 export function tablaClientes({ clientes, orden, onOrden, vacio }) {
   const columnas = columnasClientes();
-  return tabla({
-    columnas, filas: ordenar(clientes, columnas, orden), orden, onOrden, vacio,
-    filaHref: (c) => `#cliente-${c.id}`, caption: t("col.cliente"),
-  });
+  const ordenados = ordenar(clientes, columnas, orden);
+  // Los destacados (un caso real que trajo la firma) van siempre primero; después los demás, en el orden elegido.
+  const filas = [...ordenados.filter((c) => c.destacado), ...ordenados.filter((c) => !c.destacado)];
+  return tabla({ columnas, filas, orden, onOrden, vacio, filaHref: destino, caption: t("col.cliente") });
 }
 
 /** Opciones del selector de orden que se ve en pantallas angostas. */

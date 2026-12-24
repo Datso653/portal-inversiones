@@ -121,7 +121,7 @@ async function iniciar() {
   cargarPreferencias(marca.id);
   montar($("vista"), h("p", { class: "cargando", role: "status" }, t("app.cargando")));
   try {
-    await cargarDatos();
+    await cargarDatos(marca);
   } catch (error) {
     return mostrarErrorDeCarga(error);
   }

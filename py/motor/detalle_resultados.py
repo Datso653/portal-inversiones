@@ -52,6 +52,7 @@ class MesPlanilla:
     tc_inicio: float | None = None   # dólar del comienzo del mes (cierre del mes anterior)
     tc_fin: float | None = None      # dólar del cierre del mes
     fecha_fin: str | None = None     # día de cierre que se usó, si no es fin de mes
+    fecha_inicio: str | None = None  # día del alta, si la cuenta abrió en este mes
     twr_ars: float | None = None     # rendimiento por cuotaparte (semana a semana), si se conoce
     twr_usd: float | None = None
 
@@ -73,6 +74,7 @@ def calcular_mes(mes: MesPlanilla, ajuste: float = 0.0) -> dict:
     ingresos = mes.ingresos + max(ajuste, 0.0)
     egresos = mes.egresos + max(-ajuste, 0.0)
     fila = {"periodo": mes.periodo, "fecha_fin": mes.fecha_fin, "ajuste": round(ajuste),
+            **({"fecha_inicio": mes.fecha_inicio} if mes.fecha_inicio else {}),
             "ars": _montos(mes.inicial, ingresos, egresos, mes.final, 0),
             "tc_inicio": mes.tc_inicio, "tc_fin": mes.tc_fin, "var_tc": None, "usd": None}
     if mes.twr_ars is not None:
@@ -111,12 +113,20 @@ def totales(filas: list[dict], moneda: str) -> dict | None:
 
 
 def avisos_de_saltos(filas: list[dict]) -> list[dict]:
-    """Meses que se mueven más del umbral en las dos monedas: no lo explica el dólar, falta un movimiento."""
+    """Meses que se mueven más del umbral en las dos monedas y para el mismo lado: no lo explica el dólar,
+    falta un movimiento. (En una devaluación los pesos suben y los dólares bajan: eso no es un salto.)"""
     avisos = []
     for i, f in enumerate(filas):
         r_ars = f["ars"]["rend"]
         r_usd = f["usd"]["rend"] if f["usd"] else None
-        if r_ars is None or abs(r_ars) <= UMBRAL_SALTO or (r_usd is not None and abs(r_usd) <= UMBRAL_SALTO):
+        if r_ars is None or abs(r_ars) <= UMBRAL_SALTO:
+            continue
+        if r_usd is not None and (abs(r_usd) <= UMBRAL_SALTO or (r_usd > 0) != (r_ars > 0)):
+            continue
+        # Con la cuotaparte semanal (valuada con las tenencias) se sabe si el salto es de mercado: si ella
+        # también lo muestra, la cartera de verdad se movió y no falta ningún movimiento.
+        twr = f["ars"].get("twr")
+        if twr is not None and abs(r_ars - twr) < UMBRAL_SALTO / 3:
             continue
         otros = [g["ars"]["rend"] for j, g in enumerate(filas) if j != i and g["ars"]["rend"] is not None]
         tipico = median(otros) if otros else 0.0
@@ -406,7 +416,8 @@ def meses_desde_historia(fechas: list[str], valor: list[float], aportes: list[fl
                          dolar: list[float], anio: int, cuota_ars: list[float] | None = None,
                          cuota_usd: list[float] | None = None) -> list[MesPlanilla]:
     """Arma los meses de un año a partir de series semanales (todas alineadas con `fechas`).
-    El cierre de cada mes es la última fecha disponible de ese mes; los meses sin cartera se saltean."""
+    El cierre de cada mes es la última fecha disponible de ese mes; los meses sin cartera se saltean.
+    El mes del alta se mide desde el alta: inicial = la tenencia ese día (con el primer depósito adentro)."""
     cierres: dict[str, int] = {}
     for i, f in enumerate(fechas):
         cierres[f[:7]] = i
@@ -414,13 +425,56 @@ def meses_desde_historia(fechas: list[str], valor: list[float], aportes: list[fl
     for m in range(1, 13):
         periodo = f"{anio:04d}-{m:02d}"
         anterior = f"{anio - 1:04d}-12" if m == 1 else f"{anio:04d}-{m - 1:02d}"
-        if periodo not in cierres or anterior not in cierres:
+        if periodo not in cierres:
             continue
-        i0, i1 = cierres[anterior], cierres[periodo]
+        alta = anterior not in cierres and fechas[0][:7] == periodo
+        if anterior not in cierres and not alta:
+            continue
+        i0, i1 = (0, cierres[periodo]) if alta else (cierres[anterior], cierres[periodo])
+        if i1 == i0:
+            continue
         if not valor[i1]:
             continue
         twr = lambda cuota: cuota[i1] / cuota[i0] - 1 if cuota and cuota[i0] else None  # noqa: E731
         meses.append(MesPlanilla(periodo=periodo, inicial=valor[i0] or 0.0, ingresos=sum(aportes[i0 + 1:i1 + 1]),
                                  egresos=sum(retiros[i0 + 1:i1 + 1]), final=valor[i1], tc_inicio=dolar[i0], tc_fin=dolar[i1],
-                                 fecha_fin=fechas[i1], twr_ars=twr(cuota_ars), twr_usd=twr(cuota_usd)))
+                                 fecha_fin=fechas[i1], twr_ars=twr(cuota_ars), twr_usd=twr(cuota_usd),
+                                 fecha_inicio=fechas[0] if alta else None))
     return meses
+
+
+# ---------------------------------------------------------------------------------------------
+# Verificación contra la planilla, desde la terminal:  python -m motor.detalle_resultados <planilla.xlsx>
+# ---------------------------------------------------------------------------------------------
+
+def comparar_con_planilla(origen) -> list[dict]:
+    """Mes a mes y en cada moneda, el rendimiento que dice la planilla contra el que da la cuenta del motor
+    (con la fórmula de la planilla). No devuelve nombres: solo hoja, moneda, período y números."""
+    filas = []
+    for nombre, celdas in leer_xlsx(origen).items():
+        hoja = leer_hoja(celdas)
+        if not hoja or not hoja["meses"]:
+            continue
+        calculo = calcular_anio(hoja["meses"])
+        for moneda in ("ars", "usd"):
+            de_la_planilla = hoja[f"rend_{moneda}"]
+            if not de_la_planilla or not calculo["totales"][moneda]:
+                continue
+            for f, valor in zip(calculo["meses"], de_la_planilla["meses"]):
+                filas.append({"hoja": nombre, "moneda": moneda, "periodo": f["periodo"], "planilla": valor, "motor": f[moneda]["rend"]})
+            filas.append({"hoja": nombre, "moneda": moneda, "periodo": "año", "planilla": de_la_planilla["encadenado"],
+                          "motor": calculo["totales"][moneda]["rend"]})
+    return filas
+
+
+if __name__ == "__main__":
+    import sys
+
+    filas = comparar_con_planilla(sys.argv[1])
+    iguales = 0
+    for f in filas:
+        igual = not _distinto(f["planilla"], f["motor"], ESCALA_REND)
+        iguales += igual
+        p = "—" if f["planilla"] is None else f"{f['planilla'] * 100:+.4f} %"
+        print(f"{'✓' if igual else '✗'} {f['hoja'][-4:]} {f['moneda'].upper()} {f['periodo']:>8}  planilla {p:>12}  motor {f['motor'] * 100:+.4f} %")
+    print(f"\n{iguales} de {len(filas)} iguales (diferencia menor a 0,0001 puntos)")

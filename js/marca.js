@@ -7,10 +7,14 @@
 // `portada`: { titulo: "logo" } pone el logo en lugar del nombre escrito; { estilo: "marca" } suma
 // la estética de la firma a la apertura (lavado del color, títulos y botones con su tipografía).
 // `planilla` (solo marcas locales): { json, xlsx, archivo } — la ficha abre esa planilla «Detalle de resultados».
+// `clientes` (solo marcas locales): archivo { clientes, usuarios } que se suma adelante de los simulados.
+// `powered`: false saca el «Powered by La Pizarra» (por defecto se muestra).
+// `inicio`: la sección donde arranca el asesor (por defecto, el panel).
+// `abrirCliente`: "ficha" hace que la lista de clientes abra la ficha simple (por defecto, la ficha completa).
 const NEUTRA = {
   id: null, nombre: "Tu marca", nombreCorto: "Portal", logo: null, logoOscuro: null, logoIncluyeNombre: false,
   colorPrimario: null, colorAcento: null, colores: null, tipografiaTitulos: null, tema: "dark", secciones: null,
-  portada: null, planilla: null,
+  portada: null, planilla: null, clientes: null, powered: true, inicio: null, abrirCliente: null,
 };
 
 let marca = NEUTRA;
@@ -41,6 +45,7 @@ export async function cargarMarca() {
   if (local) ["logo", "logoOscuro"].forEach((k) => { if (marca[k]) marca[k] = carpeta + marca[k]; });
   if (local && marca.planilla) marca.planilla = { ...marca.planilla, json: carpeta + marca.planilla.json, xlsx: carpeta + marca.planilla.xlsx };
   else marca.planilla = null; // una planilla con datos reales solo se abre desde la carpeta local
+  marca.clientes = local && marca.clientes ? carpeta + marca.clientes : null; // ídem para clientes reales
   aplicar(marca);
   return marca;
 }

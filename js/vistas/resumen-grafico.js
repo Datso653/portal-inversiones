@@ -1,11 +1,11 @@
 // "Cómo fue": pestañas Rendimiento (base 100, con comparadores) y Cuánto vale (con ingresos y retiros).
 import { h, montar } from "../dom.js";
 import { t } from "../i18n.js";
-import { pct, dinero, numero } from "../formato.js";
+import { pct, dinero, numero, mesCorto } from "../formato.js";
 import { segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas, leyendaMarcas } from "../graficos.js";
 import { base100 } from "../historia.js";
-import { opcionesComparacion, MAX_FONDOS } from "./resumen-series.js";
+import { opcionesComparacion, rendSerie, MAX_FONDOS } from "./resumen-series.js";
 
 const MAX_MARCAS = 30;
 const COLOR_FIJO = { sp500: "var(--c-sp500)", promedio: "var(--c-promedio)", mixta_usd: "var(--c-mixta-usd)", mixta_ars: "var(--c-mixta-ars)" };
@@ -72,9 +72,10 @@ export function graficoResumen({ estadoVista, onCambio }) {
   function dibujarChips(modelo, opciones, series) {
     const propio = base100(modelo.hc.cuota[modelo.moneda], modelo.i0, modelo.i1);
     const lleno = opciones.filter((o) => o.esFondo && estadoVista.comparar.has(o.id)).length >= MAX_FONDOS;
-    const referencia = (color, texto, valores, extra) => h(extra ? "button" : "span", { class: "foto-chip con-color", style: { "--color": color }, ...extra },
+    const referencia = (color, texto, valores, extra, desde = null) => h(extra ? "button" : "span", { class: "foto-chip con-color", style: { "--color": color }, ...extra },
       h("span", { class: "punto", "aria-hidden": "true" }), texto,
-      valores ? h("strong", { class: "num" }, variacion(valores[valores.length - 1])) : null);
+      valores ? h("strong", { class: "num" }, pct(rendSerie(valores), 1, true)) : null,
+      valores && desde ? h("small", { class: "chip-desde" }, t("foto.desde_fondo", { fecha: `${mesCorto(desde)} ${desde.slice(2, 4)}` })) : null);
     montar(chips,
       referencia("var(--c-cartera)", t("foto.cartera"), propio, null),
       opciones.map((o) => {
@@ -85,9 +86,9 @@ export function graficoResumen({ estadoVista, onCambio }) {
           disabled: !o.serie || (o.esFondo && lleno && !marcada),
           title: !o.serie ? t("foto.sin_datos_periodo") : o.esFondo && lleno && !marcada ? t("foto.max_fondos") : null,
           onclick: () => alternar(o, opciones),
-        });
+        }, o.desde);
       }));
-    faltan.hidden = !opciones.some((o) => !o.serie);
+    faltan.hidden = !opciones.some((o) => o.desde && estadoVista.comparar.has(o.id));
   }
 
   function actualizar(modelo) {

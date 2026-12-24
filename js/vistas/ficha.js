@@ -9,7 +9,7 @@ import { obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
 import { rangoPredefinido } from "../historia.js";
 import { clientesVisibles } from "../roles.js";
 import { irA } from "../ruteo.js";
-import { boton, cabeceraVista, kpi, nombrePerfil, segmentado, tarjeta } from "../componentes.js";
+import { boton, cabeceraVista, kpi, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas } from "../graficos.js";
 import { tabla } from "../tabla.js";
 import { calculadora, fichaDePortal, finDeMes, grillaAnual, movimientosDelAnio, valoresCuota } from "../ficha.js";
@@ -231,7 +231,7 @@ function pie(ficha, moneda) {
       ficha.origen === "planilla" && simple !== null && simple !== undefined
         ? h("p", {}, t("ficha.como_simple", { anio: anio.anio, simple: pct(simple, 1, true), rend: pct(anio.totales[clave].rend, 1, true) }))
         : null),
-    h("p", { class: "ficha-legal" }, t("ficha.legal")));
+    h("p", { class: "ficha-legal" }, t("ficha.legal")), poweredBy("en-ficha"));
 }
 
 // ---------- Vista ----------

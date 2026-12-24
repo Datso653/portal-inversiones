@@ -26,10 +26,34 @@ export const BENCH_PERFIL = {
 // ---------- Carga ----------
 
 /** Trae datos.json (archivo propio, ruta relativa) y lo deja listo para consultar. */
-export async function cargarDatos() {
+export async function cargarDatos(marca = {}) {
   const resp = await fetch("datos.json");
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  instalarDatos(await resp.json());
+  const json = await resp.json();
+  if (marca.clientes) await sumarClientesDeLaMarca(json, marca.clientes);
+  instalarDatos(json);
+}
+
+/**
+ * Una marca local puede traer sus propios clientes (por ejemplo, un caso real que mandó la firma):
+ * van adelante de los simulados, con sus usuarios, y su valor se suma al total administrado.
+ */
+async function sumarClientesDeLaMarca(json, ruta) {
+  try {
+    const resp = await fetch(ruta);
+    if (!resp.ok) return;
+    const extra = await resp.json();
+    // Van marcados como destacados: la lista los muestra primero y con su etiqueta.
+    const nuevos = (extra.clientes || []).filter((c) => !json.clientes.some((x) => x.id === c.id)).map((c) => ({ ...c, destacado: true }));
+    json.clientes = [...nuevos, ...json.clientes];
+    json.usuarios = [...(extra.usuarios || []), ...json.usuarios];
+    if (extra.clases) json.clases = Array.isArray(json.clases) ? [...json.clases, ...extra.clases] : { ...json.clases, ...extra.clases };
+    for (const c of nuevos) {
+      if (c.valor_ars?.length === json.aum_ars?.length) json.aum_ars = json.aum_ars.map((v, i) => v + (c.valor_ars[i] || 0));
+    }
+  } catch (e) {
+    /* sin la carpeta local quedan solo los simulados */
+  }
 }
 
 /** Deja listos los datos ya leídos. Va aparte de la lectura para poder probarlo sin red. */

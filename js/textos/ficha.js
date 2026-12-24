@@ -2,6 +2,7 @@
 export const FICHA_ES = {
   "nav.ficha": "Ficha",
   "nav.sub.ficha": "Como la de un fondo",
+  "clientes.caso_real": "Caso real",
 
   "ficha.bajada": "Perfil {perfil} · cliente desde {alta} · dólar {dolar}",
   "ficha.subir": "Subir planilla",
@@ -121,6 +122,7 @@ export const FICHA_ES = {
 export const FICHA_EN = {
   "nav.ficha": "Factsheet",
   "nav.sub.ficha": "Like a fund's",
+  "clientes.caso_real": "Real case",
 
   "ficha.bajada": "{perfil} profile · client since {alta} · {dolar} dollar",
   "ficha.subir": "Upload spreadsheet",

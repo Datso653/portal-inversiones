@@ -2,8 +2,10 @@
 // Sin DOM ni datos globales: todo entra por parámetro (se prueba en Node).
 //
 // Una ficha: { nombre, alta, dolar, origen, fechas, cuota:{ARS,USD}, valor:{ARS,USD}, anios, tenencias }
-//   fechas/cuota: la serie de la cuotaparte (semanal en el portal; un punto por cierre de mes en la planilla).
 //   anios: el detalle de resultados del motor (inicial, ingresos, egresos y final de cada mes), del más nuevo al más viejo.
+//   fechas/cuota: la cuotaparte armada con la fórmula de la planilla del asesor, mes a mes:
+//     rendimiento del mes = (final − ingresos + egresos) ÷ inicial − 1, encadenado desde 100.
+//   Así la ficha da exactamente lo mismo que el Excel (el motor lo verifica contra la planilla).
 
 const MONEDAS = { ARS: "ars", USD: "usd" };
 
@@ -54,9 +56,11 @@ export function valoresCuota(fechas, cuota) {
     return k;
   };
   const fila = (clave, i) => (i < 0 || i === n ? null : { clave, fecha: fechas[i], valor: cuota[i], variacion: cuota[n] / cuota[i] - 1 });
+  const mes = ultimoAntesDe(`${hoy.slice(0, 7)}-01`);
   return {
     hoy: { fecha: hoy, valor: cuota[n] },
-    filas: [fila("anterior", n - 1), fila("mes", ultimoAntesDe(`${hoy.slice(0, 7)}-01`)), fila("anio", ultimoAntesDe(`${hoy.slice(0, 4)}-01-01`))]
+    // Con datos mensuales el dato anterior es el cierre del mes: no se repite.
+    filas: [n - 1 === mes ? null : fila("anterior", n - 1), fila("mes", mes), fila("anio", ultimoAntesDe(`${hoy.slice(0, 4)}-01-01`))]
       .filter(Boolean),
   };
 }
@@ -75,12 +79,32 @@ export function calculadora(fechas, cuota, desde, hasta) {
 
 // ---------- Armado desde el portal o desde la planilla ----------
 
-/** Ficha de un cliente del portal: su historia semanal y el detalle mes a mes que trae el dato. */
+/**
+ * La cuotaparte mes a mes con la fórmula de la planilla: un punto al empezar (el alta o el cierre anterior
+ * al primer mes) y uno en cada cierre de mes. También la tenencia del último cierre.
+ */
+export function serieMensual(anios) {
+  const meses = [...anios].reverse().flatMap((a) => a.meses);
+  const primero = meses[0];
+  const [a, m] = primero.periodo.split("-").map(Number);
+  const inicio = primero.fecha_inicio || new Date(Date.UTC(a, m - 1, 0)).toISOString().slice(0, 10);
+  const conDolar = meses.every((x) => x.usd);
+  const encadenar = (clave) => meses.reduce((acc, x) => [...acc, acc[acc.length - 1] * (1 + (x[clave]?.rend ?? 0))], [100]);
+  const ultimo = meses[meses.length - 1];
+  return {
+    alta: inicio, fechas: [inicio, ...meses.map((x) => x.fecha_fin || finDeMes(x.periodo))],
+    cuota: { ARS: encadenar("ars"), USD: conDolar ? encadenar("usd") : null },
+    valor: { ARS: ultimo.ars.final, USD: conDolar ? ultimo.usd.final : null },
+  };
+}
+
+/** Ficha de un cliente del portal: el detalle mes a mes que trae el dato (o, si no lo trae, su historia semanal). */
 export function fichaDePortal(c, hc) {
   const n = hc.fechas.length - 1;
+  const mensual = c.detalle?.anios?.length ? serieMensual(c.detalle.anios) : null;
   return {
     origen: "portal", id: c.id, nombre: c.nombre, perfil: c.perfil, alta: hc.alta || hc.fechas[0], dolar: hc.dolar,
-    fechas: hc.fechas, cuota: hc.cuota, valor: { ARS: hc.valor.ARS[n], USD: hc.valor.USD[n] },
+    ...(mensual || { fechas: hc.fechas, cuota: hc.cuota, valor: { ARS: hc.valor.ARS[n], USD: hc.valor.USD[n] } }),
     anios: c.detalle?.anios || [], tenencias: c.tenencias || [],
     avisos: (c.detalle?.anios || []).flatMap((x) => x.avisos.map((av) => ({ ...av, anio: x.anio }))), revision: [],
   };
@@ -101,19 +125,11 @@ export function nombreDePlanilla(titulo) {
 /** Ficha de una planilla subida: la cuotaparte se arma encadenando los rendimientos de cada mes (base 100). */
 export function fichaDePlanilla(informe, archivo) {
   const anios = informe.anios || [];
-  const meses = [...anios].reverse().flatMap((a) => a.meses);
-  const primero = meses[0];
-  const [a, m] = primero.periodo.split("-").map(Number);
-  const inicio = new Date(Date.UTC(a, m - 1, 0)).toISOString().slice(0, 10);
-  const fechas = [inicio, ...meses.map((x) => finDeMes(x.periodo))];
-  const serie = (moneda) => meses.reduce((acc, x) => [...acc, acc[acc.length - 1] * (1 + (x[moneda]?.rend ?? 0))], [100]);
-  const ultimo = meses[meses.length - 1];
-  const conDolar = meses.every((x) => x.usd);
   const titulo = anios[0]?.titulo ? nombreDePlanilla(anios[0].titulo) : { nombre: archivo, comitente: null };
+  // En la planilla, cada mes cierra el último día del mes (no se usa el día de cierre que trae el motor).
+  const sinCierre = anios.map((x) => ({ ...x, meses: x.meses.map((m) => ({ ...m, fecha_fin: null })) }));
   return {
-    origen: "planilla", id: "planilla", archivo, ...titulo, perfil: null, alta: inicio, dolar: "planilla",
-    fechas, cuota: { ARS: serie("ars"), USD: conDolar ? serie("usd") : null },
-    valor: { ARS: ultimo.ars.final, USD: conDolar ? ultimo.usd.final : null },
+    origen: "planilla", id: "planilla", archivo, ...titulo, perfil: null, dolar: "planilla", ...serieMensual(sinCierre),
     anios, tenencias: [],
     avisos: anios.flatMap((x) => x.avisos.map((av) => ({ ...av, anio: x.anio }))),
     revision: anios.flatMap((x) => (x.revision || []).map((r) => ({ ...r, anio: x.anio }))),

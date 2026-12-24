@@ -6,7 +6,7 @@ import { fecha } from "./formato.js";
 import { obtenerMeta } from "./datos.js";
 import { itemsMenu, inicioDe } from "./roles.js";
 import { irA } from "./ruteo.js";
-import { icono, logoMarca, segmentado } from "./componentes.js";
+import { icono, logoMarca, poweredBy, segmentado } from "./componentes.js";
 import { iconoSeccion, seccionDeVista, tintaSeccion } from "./secciones.js";
 import { botonInstalar } from "./pwa.js";
 
@@ -76,6 +76,7 @@ export function dibujarMenu(raiz, vista) {
     h("a", { class: "lateral-marca", href: `#${inicioDe(usuario)}`, "aria-label": t("marca.portal") }, logoMarca(34)),
     h("nav", { "aria-label": t("marca.portal") }, h("ul", { class: "menu" }, itemsMenu(usuario).map((it) => itemMenu(it, activa)))),
     botonInstalar("en-menu"),
+    poweredBy("en-lateral"),
     h("div", { class: "lateral-pie" },
       h("span", { class: "en-linea", "aria-hidden": "true" }),
       h("span", { class: "item-textos" },
@@ -105,5 +106,5 @@ export function dibujarEncabezado(raiz, vista) {
 }
 
 export function dibujarPie(raiz) {
-  montar(raiz, h("p", {}, t("pie.linea", { fecha: fecha(obtenerMeta().asof) })));
+  montar(raiz, h("p", {}, t("pie.linea", { fecha: fecha(obtenerMeta().asof) })), poweredBy());
 }

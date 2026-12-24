@@ -44,7 +44,8 @@ export const puedeVerCliente = (usuario, id) =>
 /** Ruta de inicio según el rol. */
 export function inicioDe(usuario) {
   if (usuario.rol === "cliente") return `resumen-${usuario.clientes[0]}`;
-  return "panel";
+  const { inicio } = obtenerMarca();
+  return inicio && puedeVista(usuario, inicio) ? inicio : "panel";
 }
 
 /** Ítems del menú para el rol (el cliente ve "Mi cartera" apuntando a su ficha). */

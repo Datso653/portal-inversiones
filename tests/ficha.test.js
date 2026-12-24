@@ -27,8 +27,9 @@ test("la grilla mide cada mes contra el cierre del anterior y el primero desde e
 test("valores de la cuotaparte: dato anterior, cierre del mes y del año anterior", () => {
   const v = valoresCuota(fechas, cuota);
   assert.equal(v.hoy.valor, 107.1408);
-  assert.deepEqual(v.filas.map((f) => [f.clave, f.fecha]), [["anterior", "2026-01-30"], ["mes", "2026-01-30"], ["anio", "2025-12-26"]]);
-  cerca(v.filas[2].variacion, 107.1408 / 104 - 1);
+  // El dato anterior es el mismo cierre del mes: no se repite.
+  assert.deepEqual(v.filas.map((f) => [f.clave, f.fecha]), [["mes", "2026-01-30"], ["anio", "2025-12-26"]]);
+  cerca(v.filas[1].variacion, 107.1408 / 104 - 1);
 });
 
 test("la calculadora lleva cada fecha al último dato que no la pasa", () => {
@@ -106,10 +107,18 @@ test("con el dato del portal: cada cliente trae su detalle y la grilla coincide 
     valor: { ARS: c.historia.valor_ars, USD: c.historia.valor_usd_oficial },
   };
   const f = fichaDePortal(c, hc);
-  assert.deepEqual(f.anios.map((a) => a.anio), ["2026", "2025"]);
+  assert.equal(f.anios[0].anio, "2026");
+  assert.equal(f.anios[f.anios.length - 1].anio, c.alta.slice(0, 4)); // el detalle va desde el alta
   const g = grillaAnual(f.fechas, f.cuota.ARS);
-  const g26 = g.find((x) => x.anio === "2026");
-  // El rendimiento de cada mes de la grilla es el de la cuota que trae el detalle (twr).
-  f.anios[0].meses.forEach((m) => cerca(g26.meses[Number(m.periodo.slice(5)) - 1], m.ars.twr, 1e-6));
+  // La grilla usa la fórmula de la planilla: cada mes y cada año son los del detalle del motor.
+  for (const anio of f.anios) {
+    const fila = g.find((x) => x.anio === anio.anio);
+    anio.meses.forEach((m) => cerca(fila.meses[Number(m.periodo.slice(5)) - 1], m.ars.rend, 1e-6));
+    cerca(fila.ytd, anio.totales.ars.rend, 1e-6);
+  }
   assert.equal(g[0].anio, c.alta.slice(0, 4));
+  assert.equal(f.fechas[0], c.alta); // arranca el día del alta
+  // Y queda cerca de la cuotaparte semanal (la misma fórmula, con los flujos en su semana).
+  const ultimoAnio = f.anios[0].totales.ars;
+  assert.ok(Math.abs(ultimoAnio.rend - ultimoAnio.twr) < 0.02, `mensual ${ultimoAnio.rend} vs semanal ${ultimoAnio.twr}`);
 });

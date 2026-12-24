@@ -94,7 +94,7 @@ export function graficoLineas(host, cfg) {
 
     let min = Infinity;
     let max = -Infinity;
-    for (const sr of series) for (const v of sr.valores) { min = Math.min(min, v); max = Math.max(max, v); }
+    for (const sr of series) for (const v of sr.valores) { if (v === null) continue; min = Math.min(min, v); max = Math.max(max, v); }
     if (cfg.base !== undefined) { min = Math.min(min, cfg.base); max = Math.max(max, cfg.base); }
     const relleno = (max - min || 1) * 0.06;
     const ticks = ticksBonitos(min - relleno, max + relleno, angosto ? 4 : 5);
@@ -131,7 +131,14 @@ export function graficoLineas(host, cfg) {
     // Líneas: primero los benchmarks, la cartera al final (queda encima)
     const orden = [...series].sort((a, b) => Number(!!a.principal) - Number(!!b.principal));
     for (const sr of orden) {
-      const d = sr.valores.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+      // Una serie puede arrancar más tarde (null antes de su primer dato): la línea empieza ahí.
+      let pluma = "M";
+      const d = sr.valores.map((v, i) => {
+        if (v === null) { pluma = "M"; return ""; }
+        const tramo = `${pluma}${X(i).toFixed(1)},${Y(v).toFixed(1)}`;
+        pluma = "L";
+        return tramo;
+      }).filter(Boolean).join(" ");
       svg.append(s("path", {
         class: "serie", d, fill: "none", "stroke-width": sr.ancho || 2, "stroke-dasharray": sr.dash || null,
         style: { stroke: sr.color },
@@ -153,7 +160,7 @@ export function graficoLineas(host, cfg) {
 
     // Etiquetas al final de cada línea, en el espacio libre de la derecha
     if (!cfg.sinEtiquetasFin) {
-      const items = series.map((sr) => {
+      const items = series.filter((sr) => sr.valores[n - 1] !== null).map((sr) => {
         const v = sr.valores[n - 1];
         const valor = cfg.formatoPunto(v, sr);
         return { sr, y: Y(v), texto: angosto || !sr.etiqueta ? valor : `${sr.etiqueta} ${valor}` };
@@ -186,12 +193,16 @@ export function graficoLineas(host, cfg) {
       guia.setAttribute("x1", px);
       guia.setAttribute("x2", px);
       series.forEach((sr, k) => {
+        const v = sr.valores[i];
+        puntos[k].style.display = v === null ? "none" : "";
+        if (v === null) return;
         puntos[k].setAttribute("cx", px);
-        puntos[k].setAttribute("cy", Y(sr.valores[i]));
+        puntos[k].setAttribute("cy", Y(v));
       });
       grupo.style.display = "";
       const filas = series
         .map((sr) => ({ sr, v: sr.valores[i] }))
+        .filter(({ v }) => v !== null)
         .sort((a, b) => b.v - a.v)
         .map(({ sr, v }) => h("div", { class: "tip-fila" },
           h("span", { class: "punto", style: { background: sr.color } }),

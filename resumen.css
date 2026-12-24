@@ -34,6 +34,7 @@ body[data-modo="portal"] .vista > .vista-foto { padding-top: 20px; }
   border: 1px solid var(--border); background: var(--bg-elev); color: var(--text); font-size: 15px; font-weight: 560; text-align: left; cursor: pointer;
 }
 span.foto-chip { cursor: default; border-color: var(--color); }
+.foto-chip .chip-desde { font-size: 12px; font-weight: 500; color: var(--text-mute); }
 button.foto-chip:hover:not(:disabled) { border-color: var(--text-mute); }
 .foto-chip:disabled { opacity: .45; cursor: not-allowed; }
 .foto-chip[aria-pressed="true"], .foto-chip[aria-expanded="true"] { border-color: var(--amber); background: var(--amber-suave); }

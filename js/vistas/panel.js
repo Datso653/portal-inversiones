@@ -3,7 +3,7 @@ import { h } from "../dom.js";
 import { estado, repintar } from "../estado.js";
 import { t } from "../i18n.js";
 import { pct, dinero, fecha } from "../formato.js";
-import { obtenerMeta, obtenerFechas } from "../datos.js";
+import { obtenerMeta, obtenerFechas, hayDolarOficial } from "../datos.js";
 import { clientesVisibles } from "../roles.js";
 import { kpi, tarjeta, cabeceraVista, chip } from "../componentes.js";
 import { graficoLineas, leyendaMarcas } from "../graficos.js";
@@ -71,6 +71,7 @@ export function renderPanel() {
         id: "kpi-ganan", etiqueta: t("panel.kpi_ganan"), valor: `${ganan} / ${clientes.length}`,
         nota: t("panel.kpi_ganan_nota"),
       })),
+    hayDolarOficial() ? h("p", { class: "nota", id: "panel-dolar" }, t("dolar.nota_agregados")) : null,
     parteDelDia(clientes, lista),
     mercadoHoy(),
     tarjeta({ titulo: t("panel.evolucion"), nota: t("panel.evolucion_nota", { desde: fecha(obtenerFechas()[0]), hasta: fecha(obtenerMeta().asof) }), id: "panel-evolucion" },

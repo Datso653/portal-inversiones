@@ -2,7 +2,7 @@
 import { h, montar } from "./dom.js";
 import { estado, suscribir, setUsuario, cargarPreferencias } from "./estado.js";
 import { t } from "./i18n.js";
-import { cargarDatos } from "./datos.js";
+import { cargarDatos, usarDolarDe } from "./datos.js";
 import { cargarMarca } from "./marca.js";
 import { fijarTextos } from "./i18n.js";
 import { iniciarUsuarios } from "./usuarios-store.js";
@@ -19,6 +19,8 @@ import { renderClientes } from "./vistas/clientes.js";
 import { renderCliente } from "./vistas/cliente.js";
 import { renderResumen } from "./vistas/resumen.js";
 import { renderTrimestre } from "./vistas/trimestre.js";
+import { renderRevisar } from "./vistas/revisar.js";
+import { renderFicha } from "./vistas/ficha.js";
 import { renderEnlace } from "./vistas/enlace-publico.js";
 import { renderCruces } from "./vistas/cruces.js";
 import { renderLimites } from "./vistas/limites.js";
@@ -30,7 +32,7 @@ import { renderCuenta } from "./vistas/cuenta.js";
 
 const VISTAS = {
   inicio: renderInicio, ingreso: renderIngreso, panel: renderPanel, clientes: renderClientes, cliente: renderCliente,
-  resumen: renderResumen, trimestre: renderTrimestre, enlace: renderEnlace,
+  resumen: renderResumen, trimestre: renderTrimestre, revisar: renderRevisar, ficha: renderFicha, enlace: renderEnlace,
   cruces: renderCruces, limites: renderLimites, usuarios: renderUsuarios, reportes: renderReportes, fuentes: renderFuentes, importar: renderImportar, cuenta: renderCuenta,
 };
 
@@ -59,6 +61,7 @@ function dibujarCromo() {
 function dibujarVista(desdeCero) {
   const scroll = window.scrollY;
   liberarGraficos();
+  usarDolarDe(null); // las vistas de un solo cliente lo vuelven a fijar
   const main = $("vista");
   try {
     montar(main, VISTAS[ruta.vista](ruta));
@@ -91,7 +94,7 @@ function resolverRuta() {
     return irA(inicioDe(usuario));
   } else if ((pedida.vista === "cliente" || pedida.vista === "resumen") && !pedida.id) {
     return irA(usuario.rol === "cliente" ? inicioDe(usuario) : "clientes");
-  } else if (!puedeVista(usuario, pedida.vista) || (["cliente", "resumen"].includes(pedida.vista) && !puedeVerCliente(usuario, pedida.id))) {
+  } else if (!puedeVista(usuario, pedida.vista) || (["cliente", "resumen", "revisar", "ficha"].includes(pedida.vista) && pedida.id && !puedeVerCliente(usuario, pedida.id))) {
     toast(t("app.sin_acceso"), "neg");
     return irA(inicioDe(usuario));
   }

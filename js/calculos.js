@@ -3,7 +3,8 @@
 import { estado } from "./estado.js";
 import { dinero } from "./formato.js";
 import {
-  obtenerMep, obtenerFechas, obtenerMeta, ultimo, aMoneda, idxDeFecha, serieBench, BENCH_PERFIL,
+  obtenerMep, obtenerTc, obtenerFechas, obtenerMeta, ultimo, aMoneda, idxDeFecha, serieBench, serieCartera,
+  clienteEnPantalla, dolarEnPantalla, BENCH_PERFIL,
 } from "./datos.js";
 
 /** Monto en pesos → texto en la moneda activa (compacto por defecto). */
@@ -12,7 +13,12 @@ export const montoTxt = (valorARS, opciones = {}, i = ultimo(), moneda = estado.
 
 // ---------- Cartera de un cliente ----------
 
-export const rendNeto = (c, moneda = estado.moneda) => (moneda === "USD" ? c.rend_twr_usd : c.rend_twr_ars);
+export function rendNeto(c, moneda = estado.moneda) {
+  if (moneda !== "USD") return c.rend_twr_ars;
+  if (c !== clienteEnPantalla() || dolarEnPantalla() !== "oficial") return c.rend_twr_usd;
+  const serie = serieCartera(c, moneda);
+  return serie[serie.length - 1] / serie[0] - 1;
+}
 
 export const valorActual = (c, moneda = estado.moneda) => aMoneda(c.valor_ars[ultimo()], ultimo(), moneda);
 export const capitalInicial = (c, moneda = estado.moneda) => aMoneda(c.capital_inicial, 0, moneda);
@@ -33,8 +39,8 @@ export const rendSimple = (c, moneda = estado.moneda) => valorActual(c, moneda) 
 /** Rendimiento de una tenencia en la moneda activa (el dato viene en pesos). */
 export function rendTenencia(t, moneda = estado.moneda) {
   if (moneda !== "USD") return t.rend_ars;
-  const mep = obtenerMep();
-  return ((1 + t.rend_ars) * mep[0]) / mep[ultimo()] - 1;
+  const tc = obtenerTc();
+  return ((1 + t.rend_ars) * tc[0]) / tc[ultimo()] - 1;
 }
 
 export function rendBench(id, moneda = estado.moneda, desde = 0) {

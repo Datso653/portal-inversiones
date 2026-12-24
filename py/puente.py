@@ -26,6 +26,7 @@ from motor.impositivo import resumen_impositivo
 from motor.importar import ARCHIVOS, ErrorImport, leer_csv
 from motor.modelo import ErrorDeCalculo
 from motor.xlsx_simple import leer_xlsx
+from motor.detalle_resultados import leer_planilla
 
 DE_MERCADO = ("instrumentos", "precios", "mep")
 ALIAS_DE_ARCHIVOS = {"tenencias": "tenencias_iniciales", "tenencia_inicial": "tenencias_iniciales"}
@@ -405,3 +406,16 @@ def calcular(plan_json: str) -> str:
     entradas = leer_entradas(plan.get("carpeta_entrada", "/entrada"))
     base = leer_base(plan.get("carpeta_base", "/base"))
     return json.dumps(importar_y_calcular(entradas, base, plan), ensure_ascii=False)
+
+
+def detalle(plan_json: str) -> str:
+    """Detalle de resultados desde la planilla del asesor. `plan`: archivo (ruta en /entrada) y ajustes
+    {"AAAA-MM": monto en pesos} para anotar un ingreso (o egreso, negativo) que faltaba. Nada sale del navegador."""
+    plan = json.loads(plan_json)
+    try:
+        informe = leer_planilla(plan["archivo"], {k: float(v) for k, v in (plan.get("ajustes") or {}).items()})
+    except (zipfile.BadZipFile, KeyError, ValueError, TypeError) as error:
+        return json.dumps({"ok": False, "error": "ilegible", "detalle": str(error)[:200]}, ensure_ascii=False)
+    if not informe["anios"]:
+        return json.dumps({"ok": False, "error": "formato"}, ensure_ascii=False)
+    return json.dumps({"ok": True, "version_motor": VERSION, **informe}, ensure_ascii=False)

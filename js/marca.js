@@ -4,9 +4,13 @@
 
 // Los colores aceptan "#rrggbb" o { "claro": "#…", "oscuro": "#…" } (uno por tema, para que haya contraste).
 // `secciones`: qué ve el asesor en el menú (null = todas). Las demás siguen accesibles por su dirección.
+// `portada`: { titulo: "logo" } pone el logo en lugar del nombre escrito; { estilo: "marca" } suma
+// la estética de la firma a la apertura (lavado del color, títulos y botones con su tipografía).
+// `planilla` (solo marcas locales): { json, xlsx, archivo } — la ficha abre esa planilla «Detalle de resultados».
 const NEUTRA = {
   id: null, nombre: "Tu marca", nombreCorto: "Portal", logo: null, logoOscuro: null, logoIncluyeNombre: false,
   colorPrimario: null, colorAcento: null, colores: null, tipografiaTitulos: null, tema: "dark", secciones: null,
+  portada: null, planilla: null,
 };
 
 let marca = NEUTRA;
@@ -35,6 +39,8 @@ export async function cargarMarca() {
   const datos = local || (await leer("marca.json")) || {};
   marca = { ...NEUTRA, ...datos, id: local ? id : null };
   if (local) ["logo", "logoOscuro"].forEach((k) => { if (marca[k]) marca[k] = carpeta + marca[k]; });
+  if (local && marca.planilla) marca.planilla = { ...marca.planilla, json: carpeta + marca.planilla.json, xlsx: carpeta + marca.planilla.xlsx };
+  else marca.planilla = null; // una planilla con datos reales solo se abre desde la carpeta local
   aplicar(marca);
   return marca;
 }
@@ -88,7 +94,7 @@ function cargarTipografia(nombre) {
   if (!/^[A-Za-z0-9 ]+$/.test(nombre || "")) return;
   const enlace = document.createElement("link");
   enlace.rel = "stylesheet";
-  enlace.href = `https://fonts.googleapis.com/css2?family=${nombre.replace(/ /g, "+")}:wght@400;500;600;700&display=swap`;
+  enlace.href = `https://fonts.googleapis.com/css2?family=${nombre.replace(/ /g, "+")}:wght@300;400;500;600;700&display=swap`;
   document.head.append(enlace);
   document.documentElement.style.setProperty("--titulos", `"${nombre}", var(--sans)`);
   document.documentElement.dataset.titulos = "marca";
@@ -121,6 +127,7 @@ function aplicar(m) {
   if (acento) ponerFavicon(acento.oscuro);
   if (variables["--amber"]) raiz.dataset.marca = "propia"; // apaga los tonos cálidos de la casa
   cargarTipografia(m.tipografiaTitulos);
+  if (m.portada?.estilo === "marca") raiz.dataset.portada = "marca";
   if (m.tema === "light" || !raiz.dataset.theme) raiz.dataset.theme = m.tema === "light" ? "light" : "dark";
   if (m.nombre !== NEUTRA.nombre) {
     document.title = `${m.nombre} · ${document.title}`;

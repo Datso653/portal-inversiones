@@ -133,6 +133,19 @@ const DIBUJOS = {
     s("rect", { class: "placa", width: 122, height: 148, rx: 7 }), tiza(16, 42, `T${q}`, -3, 34),
     s("path", { class: `arte-linea ${k === 3 ? "fuerte" : "media"}`, d: trazo(obtenerCliente(["c04", "c03", "c02", "c09"][k]).twr_ars, { x0: 16, x1: 106, y0: 66, y1: 122, min: 90, max: 138 }) })))),
 
+  // La ficha: la curva de la cuotaparte sobre una hoja y la fila de los doce meses.
+  ficha: () => lienzo(
+    s("rect", { class: "hoja-arte", x: 196, y: 34, width: 500, height: 236, rx: 4 }),
+    s("path", { class: "renglon fuerte", d: "M222 62H330" }),
+    s("path", { class: "arte-linea fuerte", d: trazo(obtenerCliente("c02").twr_ars, { x0: 222, x1: 670, y0: 82, y1: 172, min: 96, max: 126 }) }),
+    Array.from({ length: 12 }, (_, k) => s("rect", { class: "placa", x: 222 + k * 37.5, y: 196, width: 30, height: 20, rx: 3 }))),
+
+  // Una curva con el salto que hay que mirar, bajo la lupa.
+  revisar: () => lienzo(
+    s("path", { class: "arte-linea media", d: "M60 220L150 200L240 208L330 176L420 182L470 92L520 172L610 140L700 128" }),
+    s("circle", { class: "nodo-halo", cx: 470, cy: 92, r: 58 }),
+    s("path", { class: "arte-hilo", d: "M512 134L560 196" }), tiza(540, 72, "?", 6, 52)),
+
   // Las fuentes, y todas llegan al mismo punto.
   fuentes: () => {
     const lista = [["BCRA", 392, 58], ["INDEC", 556, 50], ["ArgentinaDatos", 452, 112], ["data912", 470, 214], ["Yahoo Finance", 500, 270]];

@@ -22,7 +22,7 @@ from pathlib import Path
 
 from .datos_mercado import DatosMercado
 from .mensajes import texto
-from .modelo import (CLASES, MONEDAS, SERIES_DE_REFERENCIA, TIPOS_INSTRUMENTO, TIPOS_MOVIMIENTO, Cliente,
+from .modelo import (CLASES, CON_SIGNO, MONEDAS, SERIES_DE_REFERENCIA, SINONIMOS_DE_TIPO, TIPOS_INSTRUMENTO, TIPOS_MOVIMIENTO, Cliente,
                      EntradaCliente, ErrorDeCalculo, Instrumento, Movimiento, Tenencia)
 from .precios import Mep, TablaPrecios
 
@@ -160,6 +160,8 @@ REQUISITOS = {
     "compra": ("ticker", "cantidad", "precio"), "venta": ("ticker", "cantidad", "precio"),
     "renta": ("ticker", "monto"), "dividendo": ("ticker", "monto"), "amortizacion": ("ticker", "monto"),
     "comision": ("monto", "moneda"), "ajuste_futuro": ("ticker", "monto"),
+    "resultado_futuros": ("ticker", "monto"), "caucion": ("monto", "moneda"),
+    "transferencia_interna": ("monto", "moneda"),
 }
 
 
@@ -225,7 +227,7 @@ def _validar_movimiento(f: dict, instrumentos: dict[str, Instrumento], errores: 
         if f[columna] is None:
             errores.append(_nuevo("FALTA_PARA_TIPO", "movimientos", f["_fila"], tipo=f["tipo"], columna=columna))
             bien = False
-    if f["monto"] is not None and f["monto"] < 0 and f["tipo"] != "ajuste_futuro":
+    if f["monto"] is not None and f["monto"] < 0 and f["tipo"] not in CON_SIGNO:
         errores.append(_nuevo("NUMERO_NEGATIVO", "movimientos", f["_fila"], columna="monto", valor=f["monto"]))
         bien = False
     instrumento = instrumentos.get(f["ticker"]) if f["ticker"] else None
@@ -240,7 +242,7 @@ def _validar_movimiento(f: dict, instrumentos: dict[str, Instrumento], errores: 
 
 
 def _movimiento(f: dict) -> Movimiento:
-    return Movimiento(f["cliente_id"], f["fecha"], f["tipo"], f["ticker"], f["cantidad"], f["precio"], f["monto"],
+    return Movimiento(f["cliente_id"], f["fecha"], SINONIMOS_DE_TIPO.get(f["tipo"], f["tipo"]), f["ticker"], f["cantidad"], f["precio"], f["monto"],
                       f["moneda"], f["_fila"])
 
 

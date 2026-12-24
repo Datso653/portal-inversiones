@@ -1,7 +1,10 @@
 /* Portal de inversiones · la foto simple ("Mi cartera"), el enlace del trimestre y la vista Trimestre. */
+.tinta-revisar { --tinta: light-dark(#9A4A12, #F0A868); }
 .tinta-trimestre { --tinta: light-dark(#8A3F8F, #D79BDD); }
 :root {
   --c-promedio: light-dark(#8A6A00, #E8C96E);
+  --c-mixta-usd: light-dark(#8A3F8F, #D79BDD);
+  --c-mixta-ars: light-dark(#9A4A12, #F0A868);
   --c-fondo1: light-dark(#A24A7B, #D78FB6);
   --c-fondo2: light-dark(#5C5A94, #A9A6D6);
   --c-fondo3: light-dark(#1F7F86, #5FC4C9);
@@ -103,3 +106,21 @@ body[data-modo="enlace"] .vista { padding: 16px var(--canal) 40px; }
 :root[data-marca="propia"] .nodo { stroke: color-mix(in srgb, var(--amber) 40%, transparent); }
 :root[data-marca="propia"] .nodo-halo { stroke: color-mix(in srgb, var(--amber) 24%, transparent); }
 @media (max-width: 560px) { :root[data-marca="propia"] .portada-titulo h1 { font-size: clamp(48px, 15vw, 90px); } }
+
+/* Dólar de valuación, perfil y vista Revisar */
+.linea-dolar { margin: 4px 0 0; }
+.selector-dolar { width: fit-content; }
+.foto-perfil { margin-top: 12px; }
+.foto-perfil p { margin: 0 0 4px; }
+.barra-revisar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+.barra-revisar .campo { margin: 0; min-width: min(240px, 100%); }
+.vista-revisar > .tarjeta { margin-bottom: 16px; }
+.lista-avisos, .lista-avisos ul { list-style: none; margin: 0; padding: 0; }
+.lista-avisos > li { border-top: 1px solid var(--line, rgba(128, 128, 128, 0.25)); padding: 10px 0; }
+.lista-avisos > li:first-child { border-top: 0; }
+.aviso-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.lista-avisos ul li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--text-dim); padding: 2px 0; }
+.lista-avisos .icono { flex: none; margin-top: 3px; }
+.grid-revisar { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.revisar-tipo { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.revisar-tipo .control { width: auto; max-width: 100%; }

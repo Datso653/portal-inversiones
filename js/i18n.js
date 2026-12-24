@@ -8,8 +8,10 @@ import { IMPORTAR_ES, IMPORTAR_EN } from "./textos/importar.js";
 import { CUENTA_ES, CUENTA_EN } from "./textos/cuenta.js";
 import { COBROS_ES, COBROS_EN } from "./textos/cobros.js";
 import { RESUMEN_ES, RESUMEN_EN } from "./textos/resumen.js";
+import { REVISAR_ES, REVISAR_EN } from "./textos/revisar.js";
+import { FICHA_ES, FICHA_EN } from "./textos/ficha.js";
 
-const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES }, en: { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN } };
+const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES, ...REVISAR_ES, ...FICHA_ES }, en: { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN, ...REVISAR_EN, ...FICHA_EN } };
 const avisadas = new Set();
 
 /** Textos que dependen de la configuración (por ejemplo, el nombre de la marca): pisan a los dos idiomas. */

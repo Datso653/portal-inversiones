@@ -118,3 +118,16 @@ export async function calcularEnPython(archivos, plan, alProgreso = () => {}) {
   await new Promise((seguir) => setTimeout(seguir, 40)); // deja que la pantalla muestre el avance antes de trabajar
   return JSON.parse(puente.calcular(JSON.stringify(plan)));
 }
+
+/**
+ * Lee una planilla «Detalle de resultados» con el motor (en el navegador: el archivo no sale de la computadora).
+ * `ajustes`: { "AAAA-MM": monto en pesos } para anotar un ingreso (o egreso, negativo) de títulos que faltaba.
+ */
+export async function detalleEnPython(archivo, ajustes = {}, alProgreso = () => {}) {
+  const { pyodide, puente } = await prepararMotor(alProgreso);
+  const ruta = "/entrada/detalle-planilla.xlsx";
+  pyodide.FS.writeFile(ruta, new Uint8Array(await archivo.arrayBuffer()));
+  alProgreso({ etapa: "calculando", pct: aPorcentaje("calculando", 0) });
+  await new Promise((seguir) => setTimeout(seguir, 40));
+  return JSON.parse(puente.detalle(JSON.stringify({ archivo: ruta, ajustes })));
+}

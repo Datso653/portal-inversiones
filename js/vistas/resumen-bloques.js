@@ -4,6 +4,7 @@ import { t } from "../i18n.js";
 import { pct, dinero, fecha, mesAnio } from "../formato.js";
 import { kpi, tarjeta } from "../componentes.js";
 import { barrasPeso } from "../graficos.js";
+import { lineaPerfil } from "./perfil-linea.js";
 
 const signo = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
 
@@ -48,5 +49,6 @@ export function loQueTenes(c) {
   if (resto > 0.005) items.push({ etiqueta: t("foto.tenes_resto"), valor: resto, texto: entero(resto) });
   return tarjeta({ titulo: t("foto.tenes"), id: "foto-tenes" },
     h("p", { class: "foto-frase" }, frase),
-    items.length ? barrasPeso(items) : null);
+    items.length ? barrasPeso(items) : null,
+    lineaPerfil(c));
 }

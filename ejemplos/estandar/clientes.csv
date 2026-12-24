@@ -1,13 +1,13 @@
-cliente_id,nombre,perfil,email
-c01,Martina Echeverría,conservador,martina.echeverria@correo.com
-c02,Agro La Ventisca SA,agro,agro.la.ventisca.sa@correo.com
-c03,Julián Paredes,moderado,julian.paredes@correo.com
-c04,Familia Ortiz,dolarizado,familia.ortiz@correo.com
-c05,Lucía Ferrando,agresivo,lucia.ferrando@correo.com
-c06,Establecimiento La Cañada,agro,establecimiento.la.canada@correo.com
-c07,Ramiro Quiroga,conservador,ramiro.quiroga@correo.com
-c08,Sofía Bernal,conservador,sofia.bernal@correo.com
-c09,Hnos. Gaitán,dolarizado,hnos..gaitan@correo.com
-c10,Diego Arana,dolarizado,diego.arana@correo.com
-c11,Valeria Sosa,agresivo,valeria.sosa@correo.com
-c12,Tomás Bianchi,conservador,tomas.bianchi@correo.com
+cliente_id,nombre,perfil,email,tipo,dolar_valuacion
+c01,Martina Echeverría,conservador,martina.echeverria@correo.com,persona,oficial
+c02,Agro La Ventisca SA,agro,agro.la.ventisca.sa@correo.com,empresa,mep
+c03,Julián Paredes,moderado,julian.paredes@correo.com,persona,oficial
+c04,Familia Ortiz,dolarizado,familia.ortiz@correo.com,empresa,mep
+c05,Lucía Ferrando,equilibrado,lucia.ferrando@correo.com,persona,oficial
+c06,Establecimiento La Cañada,agro,establecimiento.la.canada@correo.com,empresa,mep
+c07,Ramiro Quiroga,conservador,ramiro.quiroga@correo.com,persona,oficial
+c08,Sofía Bernal,conservador,sofia.bernal@correo.com,persona,oficial
+c09,Hnos. Gaitán,moderado,hnos..gaitan@correo.com,empresa,mep
+c10,Diego Arana,moderado,diego.arana@correo.com,persona,oficial
+c11,Valeria Sosa,equilibrado,valeria.sosa@correo.com,persona,oficial
+c12,Tomás Bianchi,moderado,tomas.bianchi@correo.com,persona,oficial

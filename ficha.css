@@ -1,0 +1,130 @@
+/* Ficha de una cartera: simple, como la ficha de un fondo. */
+.tinta-ficha { --tinta: light-dark(#4F45B8, #ABA3F3); }
+
+.vista-ficha { display: grid; gap: 20px; }
+.vista-ficha .vista-acciones { flex-wrap: wrap; }
+.ficha-selector .control { min-width: 220px; max-width: 320px; }
+
+/* Los dos números de arriba */
+.ficha-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ficha-numeros .kpi { padding: 22px 24px; }
+.ficha-numeros .kpi-valor { font-size: clamp(34px, 4vw, 48px); letter-spacing: -.045em; line-height: 1.05; }
+.kpi-valor.revisar { color: var(--warn); }
+
+/* Evolución + columna de valores y calculadora */
+.ficha-fila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.ficha-columna { display: grid; gap: 16px; }
+.ficha-valores { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.ficha-valores th, .ficha-valores td { padding: 9px 4px; border-bottom: 1px solid var(--border); text-align: left; font-weight: 500; }
+.ficha-valores thead th { font-size: 13px; font-weight: 500; color: var(--text-mute); }
+.ficha-valores tbody th { font-weight: 560; }
+.ficha-valores tbody th small { display: block; font-size: 12px; font-weight: 400; color: var(--text-mute); font-variant-numeric: tabular-nums; }
+.ficha-valores td { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.ficha-valores .num { text-align: right; }
+.ficha-valores tbody tr:last-child > * { border-bottom: 0; }
+.chip-var { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, currentColor 12%, transparent); }
+
+.calc-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.calc-fechas label { display: grid; gap: 4px; font-size: 13px; color: var(--text-mute); }
+.calc-fechas .control { min-width: 0; }
+.calc-salida { display: grid; justify-items: center; gap: 2px; margin-top: 12px; padding: 12px; border-radius: 8px; background: color-mix(in srgb, var(--pos) 13%, transparent); }
+.calc-salida:has(.neg) { background: color-mix(in srgb, var(--neg) 13%, transparent); }
+.calc-resultado { font-size: 26px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.calc-detalle { font-size: 13px; color: var(--text-mute); font-variant-numeric: tabular-nums; }
+
+/* Cartera */
+.composicion { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; }
+.anillo .sector { stroke: var(--bg-elev); stroke-width: 2; }
+.ficha-tenencias { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.ficha-tenencias th, .ficha-tenencias td { padding: 9px 4px; border-bottom: 1px solid var(--border); text-align: left; }
+.ficha-tenencias thead th { font-size: 13px; font-weight: 500; color: var(--text-mute); }
+.ficha-tenencias .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.punto-sector { display: inline-block; width: 10px; height: 10px; margin-right: 9px; border-radius: 3px; background: currentColor; vertical-align: -1px; }
+.sector-0 { color: light-dark(#2F6FDB, #6EA3FF); fill: light-dark(#2F6FDB, #6EA3FF); }
+.sector-1 { color: light-dark(#D9467A, #F27FA6); fill: light-dark(#D9467A, #F27FA6); }
+.sector-2 { color: light-dark(#1E9E8A, #5CD6C1); fill: light-dark(#1E9E8A, #5CD6C1); }
+.sector-3 { color: light-dark(#D98A1E, #F2B45C); fill: light-dark(#D98A1E, #F2B45C); }
+.sector-4 { color: light-dark(#7A5AF0, #A592FF); fill: light-dark(#7A5AF0, #A592FF); }
+.sector-5 { color: light-dark(#B04BD9, #D58CF2); fill: light-dark(#B04BD9, #D58CF2); }
+.sector-6 { color: light-dark(#2E9E4A, #6AD487); fill: light-dark(#2E9E4A, #6AD487); }
+.sector-7 { color: light-dark(#5F7080, #9AABBB); fill: light-dark(#5F7080, #9AABBB); }
+
+/* Rendimientos: año × mes */
+.grilla-wrap { overflow-x: auto; }
+.grilla-rend { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.grilla-rend th, .grilla-rend td { padding: 10px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.grilla-rend thead th { font-size: 13px; font-weight: 560; color: var(--text-mute); background: color-mix(in srgb, var(--text) 4%, transparent); }
+.grilla-rend thead th:first-child { border-radius: 6px 0 0 6px; }
+.grilla-rend thead th:last-child { border-radius: 0 6px 6px 0; }
+.grilla-rend tbody th { font-weight: 650; text-align: left; }
+.grilla-rend .num { text-align: right; }
+.grilla-rend td.pos, .grilla-rend td.neg { font-weight: 500; }
+.grilla-rend td.pos:not(.ytd) { color: var(--text-dim); }
+.grilla-rend .ytd { font-weight: 700; font-size: 15px; }
+.grilla-rend .ytd small { display: block; font-size: 11px; font-weight: 500; color: var(--text-mute); }
+.grilla-rend td.revisar { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); font-weight: 650; }
+.grilla-rend td sup { margin-left: 2px; font-weight: 800; }
+.grilla-rend tbody tr:last-child > * { border-bottom: 0; }
+
+/* Movimientos de la cuenta */
+.ficha-mov tbody tr:last-child td { border-top: 2px solid var(--border-hi); font-weight: 650; }
+.ficha-mov sup { color: var(--warn); font-weight: 800; margin-left: 2px; }
+
+/* Para revisar (solo el asesor) */
+.ficha-revisar { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--warn) 7%, transparent), transparent 70%), var(--bg-elev); }
+.ficha-avisos, .ficha-tropiezos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ficha-avisos > li, .ficha-tropiezos > li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; }
+.ficha-avisos > li > div, .ficha-tropiezos > li > div { display: grid; gap: 4px; }
+.ficha-avisos span, .ficha-tropiezos span { color: var(--text-dim); font-size: 14.5px; line-height: 1.45; }
+.aviso-salto .icono { color: var(--warn); margin-top: 3px; }
+.aviso-anotado .icono { color: var(--pos); margin-top: 3px; }
+.aviso-anotado > div { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ficha-tropiezos .icono { color: var(--text-mute); margin-top: 3px; }
+.ficha-anotar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 8px; }
+.ficha-anotar label { font-size: 13px; color: var(--text-mute); }
+.ficha-anotar .control { width: 170px; font-variant-numeric: tabular-nums; }
+.ficha-anotar .sub { flex-basis: 100%; font-size: 13px; }
+.ficha-planilla-revision { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.ficha-planilla-revision h3 { font-size: 17px; letter-spacing: -.02em; }
+
+/* Subir la planilla */
+.ficha-subida-tarjeta { padding: 0; }
+.ficha-subida { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; align-items: center; padding: 22px 24px; border: 1.5px dashed var(--border-hi); border-radius: var(--radio); }
+.ficha-subida.arrastrando { border-color: var(--amber); background: var(--amber-suave); }
+.ficha-subida-textos { display: grid; gap: 4px; }
+.ficha-subida-textos strong { font-size: 17px; letter-spacing: -.02em; }
+.ficha-subida-textos p { color: var(--text-dim); font-size: 14.5px; max-width: 62ch; }
+.ficha-subida-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.enlace-sutil { font-size: 14px; color: var(--text-mute); }
+.ficha-estado { grid-column: 1 / -1; font-size: 14px; color: var(--text-dim); }
+.ficha-estado.error { color: var(--neg); }
+
+/* Pie */
+.ficha-pie { display: grid; gap: 10px; }
+.ficha-como summary { cursor: pointer; font-weight: 600; }
+.ficha-como p { max-width: 90ch; margin-top: 8px; color: var(--text-dim); font-size: 14.5px; line-height: 1.5; }
+.ficha-legal { font-size: 12.5px; line-height: 1.45; color: var(--text-mute); max-width: 120ch; }
+
+@media (max-width: 1000px) {
+  .ficha-fila { grid-template-columns: minmax(0, 1fr); }
+  .ficha-columna { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
+@media (max-width: 640px) {
+  .ficha-numeros { grid-template-columns: minmax(0, 1fr); }
+  .composicion { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .ficha-subida { grid-template-columns: minmax(0, 1fr); }
+  .ficha-selector .control { min-width: 0; width: 100%; }
+}
+
+/* En papel: la ficha sola, en claro, sin controles ni lo que revisa el asesor. */
+@media print {
+  .vista-ficha { gap: 10px; }
+  .vista-ficha .vista-acciones, .ficha-revisar, .ficha-subida-tarjeta, .vista-ficha .segmentado, .ficha-como, #ficha-calculadora { display: none !important; }
+  .vista-ficha .grafico-host { height: auto !important; min-height: 0 !important; }
+  .ficha-columna { grid-template-columns: minmax(0, 1fr); }
+  .vista-ficha .tarjeta, .ficha-numeros .kpi { break-inside: avoid; }
+  .ficha-fila { grid-template-columns: minmax(0, 1fr); }
+  .vista-ficha .grafico-host svg { max-width: 100%; height: auto; }
+  .grilla-rend { min-width: 0; font-size: 8.5pt; }
+  .grilla-rend th, .grilla-rend td { padding: 5px 3px; }
+}

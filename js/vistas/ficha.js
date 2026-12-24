@@ -1,0 +1,262 @@
+// Ficha de una cartera, simple como la de un fondo: tenencia, rendimiento del año, evolución de la cuotaparte,
+// valores al cierre, calculadora, cartera, grilla año × mes y los movimientos de la cuenta (el cuadro de la planilla).
+// El asesor además puede subir su planilla «Detalle de resultados» y ver qué revisar antes de mandarla.
+import { h } from "../dom.js";
+import { estado, repintar, setMoneda } from "../estado.js";
+import { localeIntl, t } from "../i18n.js";
+import { dinero, fecha, mesAnio, mesCorto, numero, pct } from "../formato.js";
+import { obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
+import { rangoPredefinido } from "../historia.js";
+import { clientesVisibles } from "../roles.js";
+import { irA } from "../ruteo.js";
+import { boton, cabeceraVista, kpi, nombrePerfil, segmentado, tarjeta } from "../componentes.js";
+import { graficoLineas } from "../graficos.js";
+import { tabla } from "../tabla.js";
+import { calculadora, fichaDePortal, finDeMes, grillaAnual, movimientosDelAnio, valoresCuota } from "../ficha.js";
+import { anillo, claseSector } from "./ficha-graficos.js";
+import { abrirDeLaMarca, planillaCargada, tarjetaRevision, tarjetaSubida } from "./ficha-planilla.js";
+
+const ui = { id: null, periodo: "anio12", anioMov: null };
+const capital = (txt) => txt.charAt(0).toUpperCase() + txt.slice(1);
+/** Fecha corta con números (14/03/26): entra en la columna angosta de los valores. */
+const fechaNum = (iso) => new Intl.DateTimeFormat(localeIntl(), { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+const MESES = Array.from({ length: 12 }, (_, k) => `2026-${String(k + 1).padStart(2, "0")}-15`);
+
+// ---------- Qué ficha se muestra ----------
+
+function fichaElegida(ruta, usuario) {
+  if (ruta.id) ui.id = ruta.id;
+  if (ui.id === "planilla" && planillaCargada() && usuario.rol !== "cliente") return planillaCargada();
+  const visibles = clientesVisibles(usuario);
+  const c = visibles.find((x) => x.id === ui.id) || visibles[0];
+  if (!c) return null;
+  ui.id = c.id;
+  usarDolarDe(c);
+  return fichaDePortal(c, obtenerHistoriaCliente(c));
+}
+
+const monedaDe = (ficha) => (estado.moneda === "USD" && ficha.cuota.USD ? "USD" : "ARS");
+
+// ---------- Encabezado ----------
+
+function selectorCartera(ficha, usuario) {
+  const visibles = clientesVisibles(usuario);
+  const planilla = planillaCargada();
+  if (visibles.length < 2 && !planilla) return null;
+  return h("label", { class: "ficha-selector" },
+    h("span", { class: "solo-lectores" }, t("ficha.cartera_de")),
+    h("select", {
+      class: "control", id: "ficha-cartera",
+      onchange: (ev) => {
+        if (ev.target.value === "planilla") { ui.id = "planilla"; irA("ficha"); } else irA(`ficha-${ev.target.value}`);
+      },
+    },
+    visibles.map((c) => h("option", { value: c.id, selected: c.id === ficha.id }, c.nombre)),
+    planilla ? h("option", { value: "planilla", selected: ficha.origen === "planilla" }, t("ficha.planilla_opcion", { archivo: planilla.archivo })) : null));
+}
+
+function encabezado(ficha, moneda, usuario) {
+  const bajada = ficha.origen === "planilla"
+    ? t("ficha.bajada_planilla", { archivo: ficha.archivo, comitente: ficha.comitente || "—" })
+    : t("ficha.bajada", { perfil: nombrePerfil(ficha.perfil).toLowerCase(), alta: fecha(ficha.alta), dolar: t(`ficha.dolar.${ficha.dolar}`) });
+  const monedas = segmentado({
+    etiqueta: t("ficha.c_moneda"), activo: moneda, idBase: "ficha-moneda", onCambio: (m) => setMoneda(m),
+    opciones: [{ valor: "ARS", texto: t("ficha.moneda.ARS") }, ...(ficha.cuota.USD ? [{ valor: "USD", texto: t("ficha.moneda.USD") }] : [])],
+  });
+  const asesor = usuario.rol !== "cliente";
+  return cabeceraVista({
+    seccion: "ficha", titulo: ficha.nombre, bajada,
+    acciones: [
+      asesor ? selectorCartera(ficha, usuario) : null, monedas,
+      asesor ? boton(t("ficha.subir"), { id: "ficha-ir-subir", icon: "subir", onclick: () => document.getElementById("ficha-subida")?.scrollIntoView({ behavior: "smooth" }) }) : null,
+      boton(t("ficha.pdf"), { id: "ficha-pdf", icon: "imprimir", onclick: () => window.print() }),
+    ],
+  });
+}
+
+// ---------- Números de arriba ----------
+
+function numerosPrincipales(ficha, moneda, actual) {
+  const n = ficha.fechas.length - 1;
+  const conSalto = ficha.avisos.some((av) => av.codigo === "salto" && av.anio === actual.anio);
+  return h("div", { class: "ficha-numeros" },
+    kpi({ etiqueta: t("ficha.tenencia"), valor: dinero(ficha.valor[moneda], moneda), nota: t("ficha.tenencia_nota", { fecha: fecha(ficha.fechas[n]) }), id: "ficha-tenencia" }),
+    kpi({
+      etiqueta: t("ficha.rend_anio", { anio: actual.anio }), valor: pct(actual.ytd, 1, true), id: "ficha-rend-anio",
+      tono: conSalto ? "revisar" : actual.ytd >= 0 ? "pos" : "neg", nota: t(conSalto ? "ficha.rend_revisar" : "ficha.rend_nota"),
+    }));
+}
+
+// ---------- Evolución, valores y calculadora ----------
+
+function bloqueEvolucion(ficha, moneda) {
+  const serie = ficha.cuota[moneda];
+  const [i0, i1] = ui.periodo === "inicio" ? [0, ficha.fechas.length - 1] : rangoPredefinido(ficha.fechas, "anio12");
+  const host = h("div", { class: "grafico-host" });
+  graficoLineas(host, {
+    fechas: ficha.fechas.slice(i0, i1 + 1), altura: 300, sinEtiquetasFin: true, ariaLabel: t("ficha.grafico_aria"),
+    series: [{ id: "cuota", etiqueta: t("ficha.cuota"), valores: serie.slice(i0, i1 + 1), color: "var(--c-cartera)", ancho: 2.5, principal: true }],
+    formatoEje: (v) => numero(v, v >= 1000 ? 0 : 1), formatoPunto: (v) => numero(v, 2),
+  });
+  const periodos = segmentado({
+    etiqueta: t("ficha.evolucion"), activo: ui.periodo, idBase: "ficha-periodo", onCambio: (p) => { ui.periodo = p; repintar(); },
+    opciones: [{ valor: "anio12", texto: t("ficha.p12") }, { valor: "inicio", texto: t("ficha.palta") }],
+  });
+  return tarjeta({
+    titulo: t("ficha.evolucion"), acciones: periodos, id: "ficha-evolucion", clase: "ficha-evolucion",
+    nota: t(ficha.origen === "planilla" ? "ficha.evolucion_nota_planilla" : "ficha.evolucion_nota"),
+  }, host);
+}
+
+function bloqueValores(ficha, moneda) {
+  const { hoy, filas } = valoresCuota(ficha.fechas, ficha.cuota[moneda]);
+  const fila = (etiqueta, f, valor, variacion) => h("tr", { title: fechaNum(f) },
+    h("th", { scope: "row" }, etiqueta, h("small", {}, fechaNum(f))), h("td", { class: "num" }, numero(valor, 2)),
+    h("td", { class: "num" }, variacion === null ? "" : h("span", { class: `chip-var ${variacion >= 0 ? "pos" : "neg"}` }, pct(variacion, 2, true))));
+  return tarjeta({ titulo: t("ficha.valores"), id: "ficha-valores" },
+    h("table", { class: "ficha-valores" },
+      h("thead", {}, h("tr", {}, h("th", {}, h("span", { class: "solo-lectores" }, t("ficha.v_fecha"))),
+        h("th", { scope: "col", class: "num" }, t("ficha.v_valor")), h("th", { scope: "col", class: "num" }, "%"))),
+      h("tbody", {}, fila(t("ficha.v_hoy"), hoy.fecha, hoy.valor, null),
+        filas.map((f) => fila(t(`ficha.v_${f.clave}`), f.fecha, f.valor, f.variacion)))));
+}
+
+function bloqueCalculadora(ficha, moneda) {
+  const { fechas } = ficha;
+  const serie = ficha.cuota[moneda];
+  const resultado = h("output", { class: "calc-resultado", id: "ficha-calc-resultado", "aria-live": "polite" });
+  const detalle = h("span", { class: "calc-detalle", id: "ficha-calc-detalle" });
+  const fechaInput = (id, valor) => h("input", { type: "date", id, class: "control", value: valor, min: fechas[0], max: fechas[fechas.length - 1], onchange: calcular, oninput: calcular });
+  const desde = fechaInput("ficha-calc-desde", fechas[0]);
+  const hasta = fechaInput("ficha-calc-hasta", fechas[fechas.length - 1]);
+  function calcular() {
+    if (!desde.value || !hasta.value) return;
+    const r = calculadora(fechas, serie, desde.value, hasta.value);
+    resultado.textContent = pct(r.rend, 2, true);
+    resultado.className = `calc-resultado ${r.rend >= 0 ? "pos" : "neg"}`;
+    detalle.textContent = `${numero(r.inicio, 2)} → ${numero(r.fin, 2)}`;
+  }
+  calcular();
+  return tarjeta({ titulo: t("ficha.calculadora"), id: "ficha-calculadora", nota: t("ficha.calc_nota") },
+    h("div", { class: "calc-fechas" },
+      h("label", {}, h("span", {}, t("ficha.desde")), desde),
+      h("label", {}, h("span", {}, t("ficha.hasta")), hasta)),
+    h("div", { class: "calc-salida" }, resultado, detalle));
+}
+
+// ---------- Cartera ----------
+
+function bloqueCartera(ficha) {
+  if (!ficha.tenencias.length) return null;
+  const items = [...ficha.tenencias].sort((a, b) => b.peso - a.peso).map((x) => ({ etiqueta: x.nombre, peso: x.peso, moneda: x.moneda }));
+  return tarjeta({ titulo: t("ficha.composicion"), id: "ficha-cartera-bloque", clase: "ficha-composicion" },
+    h("div", { class: "composicion" },
+      anillo(items, { etiqueta: t("ficha.composicion_aria") }),
+      h("table", { class: "ficha-tenencias" },
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("ficha.c_tenencia")), h("th", { scope: "col" }, t("ficha.c_moneda")), h("th", { scope: "col", class: "num" }, t("ficha.c_peso")))),
+        h("tbody", {}, items.map((it, k) => h("tr", {},
+          h("td", {}, h("span", { class: `punto-sector ${claseSector(k)}`, "aria-hidden": "true" }), it.etiqueta),
+          h("td", {}, it.moneda), h("td", { class: "num" }, pct(it.peso, 1))))))));
+}
+
+// ---------- Rendimientos: año × mes ----------
+
+function bloqueRendimientos(ficha, moneda, grilla) {
+  const revisar = new Set(ficha.avisos.filter((av) => av.codigo === "salto").map((av) => av.periodo));
+  const celda = (v, periodo) => {
+    if (v === null) return h("td", { class: "num vacia" }, "");
+    const marcada = revisar.has(periodo);
+    return h("td", { class: `num ${v >= 0 ? "pos" : "neg"}${marcada ? " revisar" : ""}`, title: marcada ? t("ficha.rend_revisar") : null },
+      pct(v, 2), marcada ? h("sup", { "aria-hidden": "true" }, "!") : null);
+  };
+  const n = ficha.fechas.length - 1;
+  const actual = grilla[grilla.length - 1];
+  return tarjeta({
+    titulo: t("ficha.rendimientos"), id: "ficha-rendimientos",
+    nota: t("ficha.rendimientos_nota", { moneda: t(`ficha.moneda.${moneda}`), anio: actual.anio, fecha: fecha(ficha.fechas[n]) }),
+  },
+  h("div", { class: "tabla-wrap grilla-wrap" },
+    h("table", { class: "grilla-rend" },
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("ficha.r_anio")),
+        MESES.map((m) => h("th", { scope: "col", class: "num" }, capital(mesCorto(m)))),
+        h("th", { scope: "col", class: "num ytd" }, t("ficha.r_ytd")))),
+      h("tbody", {}, grilla.map((fila) => h("tr", {},
+        h("th", { scope: "row" }, fila.anio),
+        fila.meses.map((v, k) => celda(v, `${fila.anio}-${String(k + 1).padStart(2, "0")}`)),
+        h("td", { class: `num ytd ${fila.ytd >= 0 ? "pos" : "neg"}` }, pct(fila.ytd, 2),
+          fila.desdeAlta ? h("small", {}, t("ficha.r_desde_alta")) : null)))))));
+}
+
+// ---------- Movimientos de la cuenta (el cuadro de la planilla) ----------
+
+function etiquetaMes(f) {
+  const nombre = capital(mesAnio(`${f.periodo}-01`).replace(/ de \d{4}$| \d{4}$/, ""));
+  // El cierre semanal cae hasta 6 días antes de fin de mes; si falta más, el mes todavía no terminó.
+  const parcial = f.fechaFin && (new Date(finDeMes(f.periodo)) - new Date(f.fechaFin)) / 864e5 > 7;
+  return parcial ? t("ficha.al_dia", { mes: nombre, dia: Number(f.fechaFin.slice(8)) }) : nombre;
+}
+
+function bloqueMovimientos(ficha, moneda) {
+  const mov = movimientosDelAnio(ficha, ui.anioMov, moneda);
+  if (!mov) return null;
+  const monto = (v) => (v ? dinero(v, moneda) : "—");
+  const columnas = [
+    { id: "mes", etiqueta: t("ficha.col_mes"), principal: true, render: (f) => (f.total ? t("ficha.total") : [etiquetaMes(f), f.ajuste ? h("sup", { title: t("ficha.ajustado") }, "*") : null]) },
+    { id: "inicial", etiqueta: t("ficha.col_inicial"), num: true, render: (f) => dinero(f.inicial, moneda) },
+    { id: "ingresos", etiqueta: t("ficha.col_ingresos"), num: true, render: (f) => monto(f.ingresos) },
+    { id: "egresos", etiqueta: t("ficha.col_egresos"), num: true, render: (f) => monto(f.egresos) },
+    { id: "final", etiqueta: t("ficha.col_final"), num: true, render: (f) => dinero(f.final, moneda) },
+    { id: "resultado", etiqueta: t("ficha.col_resultado"), num: true, render: (f) => h("span", { class: f.resultado >= 0 ? "pos" : "neg" }, dinero(f.resultado, moneda, { signo: true })) },
+  ];
+  const anios = segmentado({
+    etiqueta: t("ficha.r_anio"), activo: mov.anio, idBase: "ficha-anio", onCambio: (a) => { ui.anioMov = a; repintar(); },
+    opciones: ficha.anios.map((a) => ({ valor: a.anio, texto: a.anio })),
+  });
+  return tarjeta({
+    titulo: t("ficha.movimientos"), acciones: anios, id: "ficha-movimientos",
+    nota: t(ficha.origen === "planilla" ? "ficha.movimientos_nota_planilla" : "ficha.movimientos_nota", { moneda: t(`ficha.moneda.${moneda}`) }),
+  }, tabla({ columnas, filas: [...mov.filas, { ...mov.total, total: true }], clase: "ficha-mov" }));
+}
+
+// ---------- Pie ----------
+
+function pie(ficha, moneda) {
+  const clave = moneda === "USD" ? "usd" : "ars";
+  const anio = ficha.anios[0];
+  const simple = anio?.planilla?.[`rend_simple_${clave}`];
+  return h("footer", { class: "ficha-pie" },
+    h("details", { class: "ficha-como", id: "ficha-como" },
+      h("summary", {}, t("ficha.como")),
+      h("p", {}, t(ficha.origen === "planilla" ? "ficha.como_planilla" : "ficha.como_cuota")),
+      ficha.origen === "planilla" && simple !== null && simple !== undefined
+        ? h("p", {}, t("ficha.como_simple", { anio: anio.anio, simple: pct(simple, 1, true), rend: pct(anio.totales[clave].rend, 1, true) }))
+        : null),
+    h("p", { class: "ficha-legal" }, t("ficha.legal")));
+}
+
+// ---------- Vista ----------
+
+export function renderFicha(ruta) {
+  const usuario = estado.usuario;
+  const asesor = usuario.rol !== "cliente";
+  const alCargar = () => { ui.id = "planilla"; ui.anioMov = null; irA("ficha"); };
+  // Con una marca local que trae su planilla, la ficha del asesor arranca por ahí (una sola vez).
+  if (asesor && !ruta.id && ui.id === null) abrirDeLaMarca(alCargar);
+  const ficha = fichaElegida(ruta, usuario);
+  if (!ficha) return h("div", { class: "vista vista-ficha" }, h("p", { class: "vacio" }, t("ficha.sin_datos")));
+  const moneda = monedaDe(ficha);
+  const grilla = grillaAnual(ficha.fechas, ficha.cuota[moneda]);
+  if (!grilla.length) {
+    return h("div", { class: "vista vista-ficha" }, encabezado(ficha, moneda, usuario), h("p", { class: "vacio" }, t("ficha.sin_datos")));
+  }
+  return h("div", { class: "vista vista-ficha" },
+    encabezado(ficha, moneda, usuario),
+    asesor ? tarjetaRevision(ficha) : null,
+    numerosPrincipales(ficha, moneda, grilla[grilla.length - 1]),
+    h("div", { class: "ficha-fila" }, bloqueEvolucion(ficha, moneda), h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), bloqueCalculadora(ficha, moneda))),
+    bloqueCartera(ficha),
+    bloqueRendimientos(ficha, moneda, grilla),
+    bloqueMovimientos(ficha, moneda),
+    pie(ficha, moneda),
+    asesor ? tarjeta({ id: "ficha-subida-bloque", clase: "ficha-subida-tarjeta" }, tarjetaSubida(alCargar)) : null);
+}

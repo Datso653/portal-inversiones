@@ -2,7 +2,8 @@
 import { h, montar } from "../dom.js";
 import { t } from "../i18n.js";
 import { pct, fecha } from "../formato.js";
-import { obtenerClientes, obtenerHistoria, obtenerHistoriaCliente } from "../datos.js";
+import { obtenerClientes, obtenerHistoria, obtenerHistoriaCliente, hayDolarOficial } from "../datos.js";
+import { selectorDolar, notaCepo, conCepo } from "./selector-dolar.js";
 import { trimestresCerrados, rangoTrimestre, rangoPredefinido, rendimiento, finDeTrimestre, idTrimestre } from "../historia.js";
 import { crearToken, DIAS_VIGENCIA } from "../enlaces.js";
 import { estadoEnvio, marcarEnvio } from "../envios.js";
@@ -49,7 +50,7 @@ function descargarCsv(filas, trimestre) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function columnas(trimestre, copiar) {
+function columnas(trimestre, copiar, alCambiarDolar) {
   const id = idTrimestre(trimestre);
   const rend = (clave) => ({
     id: clave, etiqueta: t(`tri.rend_${clave}`), num: true,
@@ -65,6 +66,8 @@ function columnas(trimestre, copiar) {
   return [
     { id: "c", etiqueta: t("tri.cliente"), principal: true, render: (f) => h("a", { href: `#resumen-${f.c.id}` }, f.c.nombre) },
     rend("trim"), rend("anio"), rend("inicio"),
+    ...(elegido.moneda === "USD" && hayDolarOficial()
+      ? [{ id: "d", etiqueta: t("dolar.columna"), render: (f) => selectorDolar(f.c, alCambiarDolar) }] : []),
     {
       id: "e", etiqueta: t("tri.enlace"),
       render: (f) => (f.enlace
@@ -93,7 +96,12 @@ export function renderTrimestre() {
     ok: t("tri.copiado"), manual: t("tri.copia_manual"),
     alCopiar: () => { cuales.forEach((f) => marcarEnvio(f.c.id, idTrimestre(trimestre), "enviado")); pintarTabla(); },
   });
-  const pintarTabla = () => montar(zona, tabla({ columnas: columnas(trimestre, copiar), filas, clase: "stack", caption: t("tri.titulo") }));
+  const cepo = h("div", {});
+  const pintarTabla = () => {
+    montar(zona, tabla({ columnas: columnas(trimestre, copiar, () => pintar()), filas, clase: "stack", caption: t("tri.titulo") }));
+    const viejo = obtenerClientes().map((c) => obtenerHistoriaCliente(c)).find((hc) => conCepo(hc, elegido.moneda));
+    montar(cepo, viejo ? notaCepo(viejo.fechas[0]) : null);
+  };
 
   async function pintar() {
     filas = armarFilas(trimestre);
@@ -122,6 +130,7 @@ export function renderTrimestre() {
     finDeTrimestre(trimestre) > ultima ? h("p", { class: "nota", id: "tri-preliminar" }, icono("info", 14), t("tri.preliminar", { fecha: fecha(ultima) })) : null,
     respaldo,
     tarjeta({ id: "tri-lista" }, zona),
+    cepo,
     h("p", { class: "nota" }, t("tri.moneda_nota", { moneda: elegido.moneda })),
     tarjeta({ titulo: t("tri.seguridad_t"), id: "tri-seguridad" }, h("p", {}, t("tri.seguridad", { dias: DIAS_VIGENCIA }))));
   selector.querySelector("select").addEventListener("change", (ev) => {

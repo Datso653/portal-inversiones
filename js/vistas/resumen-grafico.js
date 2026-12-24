@@ -8,7 +8,7 @@ import { base100 } from "../historia.js";
 import { opcionesComparacion, MAX_FONDOS } from "./resumen-series.js";
 
 const MAX_MARCAS = 30;
-const COLOR_FIJO = { sp500: "var(--c-sp500)", promedio: "var(--c-promedio)" };
+const COLOR_FIJO = { sp500: "var(--c-sp500)", promedio: "var(--c-promedio)", mixta_usd: "var(--c-mixta-usd)", mixta_ars: "var(--c-mixta-ars)" };
 const variacion = (v) => pct(v / 100 - 1, 1, true);
 
 /** Las series elegidas que cubren el período, cada fondo con su color. */

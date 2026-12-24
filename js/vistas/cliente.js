@@ -1,9 +1,10 @@
 // Ficha del cliente (y "Mi cartera" para el rol cliente): el corazón del portal.
 import { h } from "../dom.js";
-import { estado } from "../estado.js";
+import { estado, repintar } from "../estado.js";
 import { t } from "../i18n.js";
 import { pct, dinero } from "../formato.js";
-import { obtenerCliente, aMoneda, ultimo } from "../datos.js";
+import { obtenerCliente, aMoneda, ultimo, usarDolarDe, dolarEnPantalla } from "../datos.js";
+import { lineaDolar, selectorDolar } from "./selector-dolar.js";
 import { puede } from "../roles.js";
 import { hallazgo } from "../hallazgo.js";
 import { kpi, tarjeta, cabeceraVista, chip, chipPerfil, boton, enlace, icono } from "../componentes.js";
@@ -30,8 +31,13 @@ function encabezadoCliente(c) {
       h("span", { class: "ficha-monto-sec num", id: enUSD ? "valor-ars" : "valor-usd" }, monto(enUSD ? "ARS" : "USD")),
       esCliente ? h("span", { class: "ficha-nombre" }, c.nombre) : null,
       chipPerfil(c.perfil),
+      esCliente ? null : selectorDolar(c, repintar),
+      lineaDolar(c),
       c.importada ? chip(t("importar.carteras_aviso"), "amber", { id: "chip-importada" }) : null),
     acciones: [
+      puede(usuario, "editarClientes") && !c.importada
+        ? h("a", { class: "btn btn-fantasma", id: "revisar-movimientos", href: `#revisar-${c.id}` }, icono("buscar", 16), t("cliente.revisar"))
+        : null,
       h("a", { class: "btn btn-secundario", id: "ver-como-cliente", href: `#resumen-${c.id}` }, icono("usuario", 16), t("cliente.ver_como")),
       puede(usuario, "armarReportes")
         ? boton(t("cliente.armar_reporte"), { tono: "primario", id: "armar-reporte", icon: "flecha", onclick: () => { location.hash = `#reportes-${c.id}`; } })
@@ -42,6 +48,7 @@ function encabezadoCliente(c) {
 
 export function renderCliente({ id }) {
   const c = obtenerCliente(id);
+  usarDolarDe(c);
   const moneda = estado.moneda;
   const net = rendNeto(c);
   const otraMoneda = moneda === "ARS" ? "USD" : "ARS";
@@ -56,7 +63,7 @@ export function renderCliente({ id }) {
     h("div", { class: "grid grid-kpi-5" },
       kpi({
         id: "kpi-twr", etiqueta: t("cliente.kpi_twr"), valor: pct(net, 1, true), tono: `grande ${signoClase(net)}`,
-        nota: t("cliente.kpi_twr_nota", { moneda: t(moneda === "USD" ? "moneda.dolares" : "moneda.pesos") }),
+        nota: t("cliente.kpi_twr_nota", { moneda: t(moneda !== "USD" ? "moneda.pesos" : dolarEnPantalla() === "oficial" ? "moneda.dolares_oficial" : "moneda.dolares") }),
       }),
       kpi({
         id: "kpi-simple", etiqueta: t("cliente.kpi_simple"), valor: pct(rendSimple(c), 1, true), tono: signoClase(rendSimple(c)),
@@ -71,7 +78,7 @@ export function renderCliente({ id }) {
         nota: t("cliente.kpi_aportes_nota"),
       }),
       kpi({
-        id: "kpi-otra", etiqueta: t(otraMoneda === "USD" ? "cliente.kpi_usd" : "cliente.kpi_ars"),
+        id: "kpi-otra", etiqueta: t(otraMoneda !== "USD" ? "cliente.kpi_ars" : dolarEnPantalla() === "oficial" ? "cliente.kpi_usd_oficial" : "cliente.kpi_usd"),
         valor: pct(rendNeto(c, otraMoneda), 1, true), tono: signoClase(rendNeto(c, otraMoneda)),
         nota: t("cliente.kpi_otra_nota"),
       })),

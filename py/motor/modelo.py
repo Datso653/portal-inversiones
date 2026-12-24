@@ -15,13 +15,20 @@ MONEDAS = ("ARS", "USD")
 CLASES = ("liquidez", "bonos_ars", "bonos_usd", "acciones_arg", "acciones_ext", "futuros")
 TIPOS_INSTRUMENTO = ("fci", "bono", "on", "accion", "cedear", "futuro")
 TIPOS_MOVIMIENTO = ("aporte", "retiro", "compra", "venta", "renta", "amortizacion", "dividendo",
-                    "comision", "ajuste_futuro")
+                    "comision", "ajuste_futuro", "resultado_futuros", "caucion", "transferencia_interna")
+# Nombres que se aceptan en los archivos y se guardan con otro.
+SINONIMOS_DE_TIPO = {"resultado_futuros": "ajuste_futuro"}
+# Movimientos cuyo `monto` lleva signo (+ entra, - sale). En el resto va siempre en positivo.
+CON_SIGNO = frozenset({"ajuste_futuro", "resultado_futuros", "caucion", "transferencia_interna"})
 
 # Un flujo EXTERNO es plata que entra o sale del cliente: no es rendimiento (se netea en el TWR).
 EXTERNOS = frozenset({"aporte", "retiro"})
 # Un flujo INTERNO es un resultado de la cartera (cobros, costos, liquidación diaria de futuros):
 # sí es rendimiento. Se aplican ANTES de valuar, para que el TWR los cuente como ganancia.
-INTERNOS = frozenset({"renta", "amortizacion", "dividendo", "comision", "ajuste_futuro"})
+INTERNOS = frozenset({"renta", "amortizacion", "dividendo", "comision", "ajuste_futuro", "caucion",
+                      "transferencia_interna"})
+# `transferencia_interna` (plata entre cuentas propias: garantías, cuenta personal del accionista) queda registrada
+# pero no mueve el valor ni cuenta como aporte o retiro.
 # Las operaciones cambian la composición (o la plata puesta) y se aplican DESPUÉS de valuar.
 OPERACIONES = frozenset({"aporte", "retiro", "compra", "venta"})
 

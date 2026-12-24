@@ -19,8 +19,8 @@
     },
     {
       "ruta": "motor/cartera.py",
-      "bytes": 3723,
-      "sha": "5f1d2e6912a6085d"
+      "bytes": 3805,
+      "sha": "aff88854abec4407"
     },
     {
       "ruta": "motor/cliente.py",
@@ -33,9 +33,14 @@
       "sha": "52108d008b6a9a20"
     },
     {
+      "ruta": "motor/detalle_resultados.py",
+      "bytes": 21959,
+      "sha": "e8fe33f43c0d7c60"
+    },
+    {
       "ruta": "motor/estado_de_cuenta.py",
-      "bytes": 6656,
-      "sha": "6a17d97f8c1d2756"
+      "bytes": 6845,
+      "sha": "b59803e6326715a8"
     },
     {
       "ruta": "motor/eventos.py",
@@ -44,8 +49,8 @@
     },
     {
       "ruta": "motor/importar.py",
-      "bytes": 18141,
-      "sha": "0b3e536c54ff999c"
+      "bytes": 18331,
+      "sha": "1ea7428b581e2ac6"
     },
     {
       "ruta": "motor/impositivo.py",
@@ -69,8 +74,8 @@
     },
     {
       "ruta": "motor/modelo.py",
-      "bytes": 3580,
-      "sha": "4b2416599c5c0eae"
+      "bytes": 4184,
+      "sha": "2f409d082347d58a"
     },
     {
       "ruta": "motor/precios.py",
@@ -94,8 +99,8 @@
     },
     {
       "ruta": "puente.py",
-      "bytes": 21228,
-      "sha": "82a557920703e0c5"
+      "bytes": 22095,
+      "sha": "84eef21696182960"
     }
   ]
 }

@@ -56,4 +56,10 @@
   .vista-foto .foto-frase { font-size: 11pt; margin-bottom: 4px; }
   .vista-foto .foto-aviso { font-size: 8pt; }
   .vista-foto .foto-doble { display: block; margin: 0; }
+  .vista-foto .foto-perfil { margin-top: 4px; }
+  .vista-foto .foto-perfil .nota { display: none; }
+  .vista-foto .linea-dolar { font-size: 8pt; margin: 2px 0 0; }
+  .vista-foto .barras-peso { row-gap: 2px; gap: 2px; }
+  .vista-foto .fila-barra { padding-block: 0; min-height: 0; margin-block: 0; }
+  .vista-foto .foto-kpis .kpi { padding: 5px 10px; }
 }

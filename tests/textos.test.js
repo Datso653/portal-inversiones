@@ -12,10 +12,12 @@ import { IMPORTAR_ES, IMPORTAR_EN } from "../js/textos/importar.js";
 import { CUENTA_ES, CUENTA_EN } from "../js/textos/cuenta.js";
 import { COBROS_ES, COBROS_EN } from "../js/textos/cobros.js";
 import { RESUMEN_ES, RESUMEN_EN } from "../js/textos/resumen.js";
+import { REVISAR_ES, REVISAR_EN } from "../js/textos/revisar.js";
+import { FICHA_ES, FICHA_EN } from "../js/textos/ficha.js";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
-const es = { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES };
-const en = { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN };
+const es = { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES, ...REVISAR_ES, ...FICHA_ES };
+const en = { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN, ...REVISAR_EN, ...FICHA_EN };
 
 function archivosJs(carpeta) {
   return readdirSync(carpeta).flatMap((n) => {

@@ -3,13 +3,14 @@ import { h, montar } from "../dom.js";
 import { t } from "../i18n.js";
 import { pct, dinero } from "../formato.js";
 import { tarjeta } from "../componentes.js";
-import { opcionesComparacion } from "./resumen-series.js";
+import { opcionesComparacion, mixtaDe } from "./resumen-series.js";
 
 const PREGUNTAS = ["gane", "saldo", "contra", "sp500", "baja", "fondo"];
 
-function datosRespuesta({ r, moneda, hc, i0, i1 }) {
+function datosRespuesta({ c, r, moneda, hc, i0, i1 }) {
   const monto = (v, extra) => dinero(v, moneda, { completo: true, ...extra });
   const opciones = opcionesComparacion(hc, moneda, i0, i1);
+  const mixta = opciones.find((o) => o.id === mixtaDe(c))?.id;
   const frase = (id, clave) => {
     const serie = opciones.find((o) => o.id === id)?.serie;
     return serie ? t(clave, { valor: pct(serie[serie.length - 1] / 100 - 1, 1, true) }) : "";
@@ -17,7 +18,8 @@ function datosRespuesta({ r, moneda, hc, i0, i1 }) {
   return {
     ganancia: monto(r.ganancia, { signo: true }), rend: pct(r.rend, 1, true),
     ingresado: monto(r.ingresado), retirado: monto(r.retirado), inicial: monto(r.valorInicial), final: monto(r.valorFinal),
-    caida: pct(r.caida.valor), sp: frase("sp500", "preg.contra.sp"), prom: frase("promedio", "preg.contra.prom"),
+    caida: pct(r.caida.valor), sp: frase("sp500", "preg.contra.sp"), prom: mixta ? frase(mixta, `preg.contra.${mixta}`) : frase("promedio", "preg.contra.prom"),
+    mixta: Boolean(mixta),
   };
 }
 
@@ -31,7 +33,8 @@ export function preguntasResumen({ estadoVista }) {
 
   function pintar() {
     const id = estadoVista.pregunta;
-    montar(respuesta, id ? t(`preg.${id}.r`, datosRespuesta(modelo)) : null);
+    const datos = id ? datosRespuesta(modelo) : null;
+    montar(respuesta, id ? t(id === "contra" && datos.mixta ? "preg.contra.r_mixta" : `preg.${id}.r`, datos) : null);
     respuesta.hidden = !id;
     PREGUNTAS.forEach((p, k) => botones[k].setAttribute("aria-expanded", String(p === id)));
   }

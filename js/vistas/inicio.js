@@ -6,7 +6,8 @@ import { dinero, pct } from "../formato.js";
 import { obtenerCliente, obtenerFechas, obtenerMeta, serieBench, serieCartera } from "../datos.js";
 import { rendNeto, rendSimple } from "../calculos.js";
 import { trazo } from "../arte.js";
-import { conPunto, icono, logoMarca } from "../componentes.js";
+import { conPunto, icono, logoMarca, logoTitulo } from "../componentes.js";
+import { obtenerMarca } from "../marca.js";
 import { selectorIdioma } from "../encabezado.js";
 import { graficoLineas } from "../graficos.js";
 import { botonInstalar } from "../pwa.js";
@@ -40,13 +41,19 @@ function lineasDelAnio() {
     series.map((serie, k) => s("path", { class: `arte-linea ${ids[k][1]}`, pathLength: 1, d: trazo(serie, { x0: -10, x1: 1450, y0: 130, y1: 560, min, max }) })));
 }
 
+/** El título de la apertura: el nombre escrito o, si la marca lo pide, su logo. */
+function titulo() {
+  const { logo, portada } = obtenerMarca();
+  return logo && portada?.titulo === "logo" ? h("h1", { class: "titulo-logo" }, logoTitulo()) : h("h1", {}, conPunto(t("marca.nombre")));
+}
+
 function apertura() {
   const placa = (n) => h("div", { class: `placa-idea placa-${n}` }, h("h2", {}, t(`portada.placa${n}`)), h("p", {}, t(`portada.placa${n}_t`)));
   return h("section", { class: "portada-apertura" },
     lineasDelAnio(),
     h("div", { class: "portada-titulo" },
       h("p", { class: "antetitulo" }, t("portada.antetitulo")),
-      h("h1", {}, conPunto(t("marca.nombre"))),
+      titulo(),
       h("p", { class: "promesa" }, t("portada.promesa_1"), h("em", {}, t("portada.promesa_2")))),
     h("div", { class: "placas" }, placa(1), placa(2), placa(3)),
     h("p", { class: "portada-pie" }, t("portada.lineas", { anio: obtenerMeta().asof.slice(0, 4) })));

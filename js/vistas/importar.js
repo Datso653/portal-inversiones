@@ -11,7 +11,7 @@ import { montoTxt, rendNeto } from "../calculos.js";
 import { sesion, escuchar, agregarArchivos, quitarArchivo, vaciarLista, problemasDeSeleccion, calcular, probarEjemplo, quitarImportadas } from "../importar/sesion.js";
 import { clasificar, hayUnSoloExcel } from "../importar/archivos.js";
 
-const PERFILES = ["conservador", "moderado", "agresivo", "dolarizado", "agro"];
+const PERFILES = ["conservador", "moderado", "equilibrado", "dolarizado", "agro"];
 const MAX_ERRORES_VISIBLES = 40;
 const kb = (bytes) => (bytes < 1024 * 100 ? `${numero(bytes / 1024, 1)} KB` : `${numero(bytes / 1048576, 1)} MB`);
 

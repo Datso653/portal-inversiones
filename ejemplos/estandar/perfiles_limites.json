@@ -8,12 +8,7 @@
   [
    "pesos",
    "max",
-   0.3
-  ],
-  [
-   "liquidez",
-   "min",
-   0.03
+   0.2
   ]
  ],
  "moderado": [
@@ -23,26 +18,21 @@
    0.4
   ],
   [
-   "bonos_usd",
+   "pesos",
    "max",
-   0.4
-  ],
-  [
-   "liquidez",
-   "min",
-   0.05
+   0.35
   ]
  ],
- "agresivo": [
+ "equilibrado": [
   [
    "renta_variable",
    "max",
-   0.8
+   0.5
   ],
   [
    "pesos",
    "max",
-   0.5
+   0.55
   ],
   [
    "liquidez",

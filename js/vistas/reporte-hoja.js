@@ -8,6 +8,7 @@ import { chipPerfil, kpi, logoReporte } from "../componentes.js";
 import { tabla } from "../tabla.js";
 import { graficoLineas } from "../graficos.js";
 import { hallazgo, hallazgoMes } from "../hallazgo.js";
+import { lineaDolar } from "./selector-dolar.js";
 import { rendNeto, rendSimple, ganancia, aportesNetos, montoTxt, rendTenencia } from "../calculos.js";
 
 const BENCH_REPORTE = ["inflacion", "sp500", "bonos_usd"];
@@ -48,6 +49,7 @@ export function hojaReporte(c) {
         h("strong", {}, t("reportes.reporte_mensual")),
         h("span", {}, mesAnio(obtenerMeta().asof)))),
     h("div", { class: "hoja-cliente" }, h("h2", {}, c.nombre), chipPerfil(c.perfil)),
+    lineaDolar(c),
     h("p", { class: "hoja-resumen" }, `${hallazgo(c)} ${hallazgoMes(c)}`),
     h("div", { class: "hoja-kpis" },
       kpi({ etiqueta: t("cliente.kpi_twr"), valor: pct(rendNeto(c), 1, true), tono: signoClase(rendNeto(c)) }),

@@ -6,7 +6,7 @@ import { clientesVisibles } from "../roles.js";
 import { campo, cabeceraVista, tarjeta, icono } from "../componentes.js";
 import { tablaClientes, opcionesOrden } from "../tablaClientes.js";
 
-const PERFILES = ["conservador", "moderado", "agresivo", "dolarizado", "agro"];
+const ORDEN_PERFILES = ["conservador", "moderado", "equilibrado", "agresivo", "dolarizado", "agro"];
 
 // Se recuerdan los filtros mientras se navega y al cambiar idioma o moneda.
 const ui = { buscar: "", perfil: "todos", orden: { col: "nombre", dir: 1 } };
@@ -41,7 +41,7 @@ export function renderClientes() {
 
   const filtro = campo({
     id: "filtro-perfil", etiqueta: t("col.perfil"), tipo: "select", valor: ui.perfil,
-    opciones: [{ valor: "todos", texto: t("clientes.todos_perfiles") }, ...PERFILES.map((p) => ({ valor: p, texto: t(`perfil.${p}`) }))],
+    opciones: [{ valor: "todos", texto: t("clientes.todos_perfiles") }, ...ORDEN_PERFILES.filter((p) => clientesVisibles(estado.usuario).some((c) => c.perfil === p)).map((p) => ({ valor: p, texto: t(`perfil.${p}`) }))],
   });
   filtro.querySelector("select").addEventListener("change", (ev) => { ui.perfil = ev.target.value; actualizar(); });
 

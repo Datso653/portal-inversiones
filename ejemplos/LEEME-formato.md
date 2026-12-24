@@ -10,7 +10,8 @@ Reglas generales para todos los archivos:
 - **Fechas** en `AAAA-MM-DD`. **Números** con punto decimal y sin separador de miles (`1234567.89`).
 - Los nombres de columna van en minúscula y tal cual están acá. Se pueden agregar columnas extra: se ignoran.
 - Los tickers se guardan en mayúscula (`ggal` se lee como `GGAL`).
-- Monedas: `ARS` o `USD` (dólar MEP).
+- Monedas: `ARS` o `USD`. El motor convierte con el dólar MEP; el dólar con el que se **muestra** cada cuenta se
+  declara en `clientes.csv` (`dolar_valuacion`).
 
 ## Los seis archivos
 
@@ -21,6 +22,8 @@ Reglas generales para todos los archivos:
 | `nombre` | nombre del cliente |
 | `perfil` | `conservador`, `moderado`, `agresivo`… (el asesor define los perfiles y sus límites) |
 | `email` | mail del cliente (opcional) |
+| `tipo` | `persona` o `empresa` (opcional) |
+| `dolar_valuacion` | tipo de cambio de valuación: `oficial` o `mep` (opcional). Por defecto, persona → `oficial` (BNA vendedor minorista) y empresa → `mep`; se puede cambiar |
 
 ### `instrumentos.csv`
 | columna | qué es |
@@ -58,14 +61,25 @@ Una fila por operación del libro. Columnas: `cliente_id, fecha, tipo, ticker, c
 | `dividendo` | dividendo de una acción | `ticker`, `monto` | efectivo sube. Es rendimiento |
 | `comision` | comisión o derechos | `monto`, `moneda` | efectivo baja. Es costo |
 | `ajuste_futuro` | liquidación diaria de un futuro | `ticker`, `monto` (con signo) | efectivo sube o baja. Es rendimiento |
+| `resultado_futuros` | lo mismo, con el nombre que usa el portal (se guarda como `ajuste_futuro`) | `ticker`, `monto` (con signo) | igual que el anterior |
+| `caucion` | costo o resultado de una caución | `monto` (con signo), `moneda` | efectivo sube o baja. Es rendimiento (o costo) |
+| `transferencia_interna` | plata entre cuentas propias (p. ej. el accionista cubre garantías y después vuelven) | `monto` (con signo), `moneda` | **queda registrada, no mueve el valor ni es flujo externo** |
+
+**Clasificación original.** Columna opcional `clasificacion_original`: lo que decía el export del ALyC cuando se
+corrigió el `tipo` (p. ej. `aporte` en una fila que en realidad es `transferencia_interna`). El motor la ignora; el
+portal la usa para avisar y mostrar cómo daría la cuota sin corregir.
+
+**Cauciones.** El capital tomado o colocado vuelve y no se carga como movimiento (el motor no lleva deudas): se
+informan el costo (`caucion`) y lo que rindió lo comprado con esa plata (`renta`). Si la caución financia una letra
+que se abre y se cierra entre fechas, ambos van en la fecha de cierre.
 
 Convenciones que conviene saber:
 
-- **`monto` siempre en positivo**, salvo `ajuste_futuro`, que lleva el signo de la ganancia o la pérdida. Si en
+- **`monto` siempre en positivo**, salvo `ajuste_futuro`, `resultado_futuros`, `caucion` y `transferencia_interna`, que llevan signo. Si en
   una compra o venta falta `monto`, se usa `cantidad x precio`.
 - **`moneda`**: la del importe. Para un instrumento es la suya (`instrumentos.csv`); un movimiento en otra moneda se rechaza.
 - **Solo `aporte` y `retiro` son flujos externos**: el rendimiento neto de aportes (TWR) los descuenta. Todo lo demás
-  (renta, amortización, dividendo, comisión, ajuste de futuros) es interno: cuenta como ganancia o costo.
+  (renta, amortización, dividendo, comisión, ajuste de futuros, caución) es interno: cuenta como ganancia o costo.
 - **Orden dentro de un día**: primero se aplican los movimientos internos y se valúa la cartera; después los aportes,
   retiros, compras y ventas del día (primero los que suman efectivo y después los que lo restan). Por eso un
   aporte seguido de las compras que financia nunca deja saldo negativo, aunque figuren al revés en el archivo.
@@ -92,7 +106,8 @@ Un día sin precio usa el último anterior. Además de los instrumentos, el arch
 referencia** para los benchmarks: `CER` (índice del BCRA), `BADLAR` (TNA en %), `SP500` (USD).
 
 ### `mep.csv`
-`fecha, mep`: dólar MEP de cierre en pesos. **Define las fechas en que se valúa**: una fila por fecha de cálculo
+`fecha, mep`: dólar MEP de cierre en pesos. Columnas opcionales `oficial` (BNA vendedor minorista) y `mayorista`
+(A3500), los otros tipos de cambio de valuación. **Define las fechas en que se valúa**: una fila por fecha de cálculo
 (diaria en producción; semanal en el ejemplo de la demo).
 
 ## Archivos opcionales de configuración (no son parte del export del ALyC)

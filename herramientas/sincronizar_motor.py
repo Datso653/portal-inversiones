@@ -23,8 +23,8 @@ ORIGEN = RAIZ.parent / "producto" / "motor"
 PY = RAIZ / "py"
 DESTINO = PY / "motor"
 # El resto sale de seguir los import: __init__ trae el cálculo y la validación; estado_de_cuenta, el Excel;
-# eventos e impositivo, los cobros del año y el resumen para el contador.
-PUNTOS_DE_ENTRADA = ("__init__", "estado_de_cuenta", "eventos", "impositivo")
+# eventos e impositivo, los cobros del año y el resumen para el contador; detalle_resultados, la planilla mes a mes.
+PUNTOS_DE_ENTRADA = ("__init__", "estado_de_cuenta", "eventos", "impositivo", "detalle_resultados")
 PROPIOS = ("puente.py",)  # archivos escritos a mano que viven en py/ y también se cargan en el navegador
 ENCABEZADO = ("# COPIA GENERADA por herramientas/sincronizar_motor.py a partir de producto/motor/{nombre}.py.\n"
               "# No editar acá: cambiá el original y volvé a correr el script.\n")

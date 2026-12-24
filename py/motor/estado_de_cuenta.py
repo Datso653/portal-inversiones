@@ -36,6 +36,8 @@ ALIAS_CONCEPTOS = {
     "pago de dividendos": "dividendo", "dividendos": "dividendo", "dividendo": "dividendo",
     "comision": "comision", "comisiones": "comision", "derechos de mercado": "comision",
     "ajuste de futuros": "ajuste_futuro", "ajuste futuro": "ajuste_futuro", "diferencias futuros": "ajuste_futuro",
+    "resultado de futuros": "resultado_futuros", "caucion": "caucion", "transferencia interna": "transferencia_interna",
+    "transferencia entre cuentas propias": "transferencia_interna",
 }
 ALIAS_MONEDA = {"ars": "ARS", "$": "ARS", "peso": "ARS", "pesos": "ARS", "usd": "USD", "us$": "USD", "u$s": "USD",
                 "dolar": "USD", "dolares": "USD"}

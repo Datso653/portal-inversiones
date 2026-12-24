@@ -5,6 +5,9 @@
 // El objeto cliente tiene la forma exacta de datos.json (ver datos/armar_datos.py).
 import { estado } from "./estado.js";
 import { CATALOGO_BONOS } from "./catalogo-bonos.js";
+import { dolarDe } from "./dolar.js";
+import { aplicarReclasificaciones, conClaves, esExterno, movimientosDeSeries } from "./movimientos.js";
+import { cambiosDe } from "./reclasificaciones.js";
 
 let D = null; // datos cargados (privado: no se exporta)
 let importadas = []; // carteras que el usuario importó en esta sesión (viven solo en memoria)
@@ -14,6 +17,7 @@ let contadorImportadas = 0;
 export const BENCH_PERFIL = {
   conservador: "plazo_fijo",
   moderado: "inflacion",
+  equilibrado: "inflacion",
   agresivo: "sp500",
   dolarizado: "bonos_usd",
   agro: "inflacion",
@@ -35,9 +39,40 @@ export function instalarDatos(json) {
   D.usuarios.forEach((u) => { u.email = u.email.replace(/\.{2,}/g, "."); });
   D.porId = Object.fromEntries(D.clientes.map((c) => [c.id, c]));
   D.idxPorFecha = Object.fromEntries(D.fechas.map((f, i) => [f, i]));
+  D.clientes.forEach(prepararMovimientos);
+  enPantalla = null;
   importadas = [];
   contadorImportadas = 0;
 }
+
+/**
+ * Si el cliente trae el detalle de movimientos, se guarda aparte y en `movimientos` quedan (como siempre) solo los
+ * aportes y retiros del año, que es lo que usan la ficha, el panel y los reportes.
+ */
+function prepararMovimientos(c) {
+  const todos = c.historia?.movimientos || c.movimientos || [];
+  c.instrumentos_periodo = c.instrumentos_periodo || c.historia?.instrumentos_periodo || null;
+  if (!todos.some((m) => m.monto_ars !== undefined)) return;
+  c.detalle_movimientos = todos;
+  c.movimientos = todos
+    .filter((m) => esExterno(m.tipo) && m.fecha > D.fechas[0] && m.fecha <= D.fechas[D.fechas.length - 1])
+    .map((m) => ({ fecha: m.fecha, tipo: m.tipo, monto: (m.tipo === "retiro" ? -1 : 1) * Math.abs(m.monto_ars) }));
+}
+
+// ---------- Dólar de valuación ----------
+
+let enPantalla = null; // cliente cuya ficha o reporte se está viendo (null = vistas que suman clientes: MEP)
+
+const hayOficial = () => Boolean(D.historia?.oficial || D.oficial);
+export const hayDolarOficial = hayOficial;
+/** Con qué dólar se valúa a este cliente: "oficial" | "mep". */
+export const dolarDeCliente = (c) => dolarDe(c, hayOficial() && !c.importada);
+/** La aplicación lo fija al dibujar una vista de un solo cliente. */
+export const usarDolarDe = (c) => { enPantalla = c; };
+export const dolarEnPantalla = () => (enPantalla ? dolarDeCliente(enPantalla) : "mep");
+export const clienteEnPantalla = () => enPantalla;
+/** Tipo de cambio de la grilla del año según lo que se esté viendo. */
+export const obtenerTc = () => (dolarEnPantalla() === "oficial" && D.oficial ? D.oficial : D.mep);
 
 // ---------- Lectura (lo que consumen las vistas) ----------
 
@@ -140,37 +175,70 @@ function historiaDelAnio(c) {
   const { aportes, retiros } = flujosDelAnio(c);
   const usd = (serie) => serie.map((v, i) => v / D.mep[i]);
   return {
-    completa: false, alta: D.fechas[0], fechas: D.fechas, mep: D.mep, desde: 0,
+    completa: false, alta: D.fechas[0], fechas: D.fechas, mep: D.mep, tc: D.mep, dolar: "mep", desde: 0,
     valor: porMonedas(c.valor_ars, usd(c.valor_ars)), cuota: porMonedas(c.twr_ars, c.twr_usd),
     aportes: porMonedas(aportes, usd(aportes)), retiros: porMonedas(retiros, usd(retiros)),
   };
 }
 
-/** Historia de una cuenta, con sus fechas propias (desde el alta). */
-export function obtenerHistoriaCliente(c) {
+/** La historia tal como viene en los datos, con los dólares del tipo de valuación del cliente. */
+function historiaDelDato(c) {
   const h = c.historia;
   if (!D.historia || !h) return historiaDelAnio(c);
   const desde = h.desde_indice;
   const fin = desde + h.valor_ars.length;
+  const tramo = (serie) => serie.slice(desde, fin);
+  const mep = tramo(D.historia.mep);
+  const dolar = D.historia.oficial && dolarDeCliente(c) === "oficial" ? "oficial" : "mep";
+  const tc = dolar === "oficial" ? tramo(D.historia.oficial) : mep;
+  // En oficial, cada serie en dólares sale del dato o, si falta, de los pesos y el tipo de cambio.
+  const enDolares = () => {
+    if (dolar === "mep") return { valor: h.valor_usd, cuota: h.cuota_usd, aportes: h.aportes_usd, retiros: h.retiros_usd };
+    const dividir = (serie) => serie.map((v, i) => v / tc[i]);
+    return {
+      valor: h.valor_usd_oficial || dividir(h.valor_ars),
+      cuota: h.cuota_usd_oficial || h.cuota_ars.map((v, i) => (v * tc[0]) / tc[i]),
+      aportes: h.aportes_usd_oficial || dividir(h.aportes_ars),
+      retiros: h.retiros_usd_oficial || dividir(h.retiros_ars),
+    };
+  };
+  const usd = enDolares();
   return {
     completa: true, desde, alta: c.alta || D.historia.fechas[desde],
-    fechas: D.historia.fechas.slice(desde, fin), mep: D.historia.mep.slice(desde, fin),
-    valor: porMonedas(h.valor_ars, h.valor_usd), cuota: porMonedas(h.cuota_ars, h.cuota_usd),
-    aportes: porMonedas(h.aportes_ars, h.aportes_usd), retiros: porMonedas(h.retiros_ars, h.retiros_usd),
+    fechas: tramo(D.historia.fechas), mep, tc, dolar,
+    valor: porMonedas(h.valor_ars, usd.valor), cuota: porMonedas(h.cuota_ars, usd.cuota),
+    aportes: porMonedas(h.aportes_ars, usd.aportes), retiros: porMonedas(h.retiros_ars, usd.retiros),
   };
+}
+
+/** Todos los movimientos de una cuenta (el detalle del dato o, si no lo trae, los aportes y retiros semanales). */
+export function obtenerMovimientos(c) {
+  if (c.detalle_movimientos) return conClaves(c.detalle_movimientos);
+  const h = historiaDelDato(c);
+  return conClaves(movimientosDeSeries(h.fechas, h.aportes.ARS, h.retiros.ARS));
+}
+
+/** Historia de una cuenta, con sus fechas propias (desde el alta). `original`: sin las reclasificaciones. */
+export function obtenerHistoriaCliente(c, { original = false } = {}) {
+  const h = historiaDelDato(c);
+  const cambios = original ? {} : cambiosDe(c.id);
+  return Object.keys(cambios).length ? aplicarReclasificaciones(h, obtenerMovimientos(c), cambios) : h;
 }
 
 /** Serie de un índice de mercado alineada a las fechas de una historia de cliente (o null). */
 export function obtenerBenchmarkHistoria(id, moneda, hc) {
   const fuente = hc.completa ? D.historia.benchmarks : D.benchmarks;
-  const serie = fuente[id]?.[moneda === "USD" ? "usd" : "ars"];
+  const enOficial = moneda === "USD" && hc.dolar === "oficial";
+  const serie = fuente[id]?.[moneda === "USD" && !enOficial ? "usd" : "ars"];
   if (!serie) return null;
-  const tramo = serie.slice(hc.desde, hc.desde + hc.fechas.length);
-  return tramo; // puede traer null donde el índice todavía no existía (se filtra al comparar)
+  const tramo = serie.slice(hc.desde, hc.desde + hc.fechas.length); // puede traer null donde el índice todavía no existía
+  return enOficial ? tramo.map((v, i) => (v === null ? null : v / hc.tc[i])) : tramo;
 }
 
 export const obtenerComparablesFci = () => lista(D.comparables_fci);
-export const obtenerPromedioRentaDolar = () => D.promedio_renta_dolar || null;
+export const obtenerPromedioRentaDolar = () => D.promedios_fci?.renta_dolar || D.promedio_renta_dolar || null;
+/** Promedios de fondos de renta mixta por plazo: { renta_mixta_usd, renta_mixta_ars } (o nada si no vienen). */
+export const obtenerPromediosFci = () => D.promedios_fci || {};
 
 // ---------- Utilidades sobre lo que ya viene calculado ----------
 
@@ -186,13 +254,17 @@ export function idxDeFechaCercana(iso) {
   return i;
 }
 
-/** Convierte un monto en pesos a la moneda activa usando el MEP de la fecha i. */
+/** Convierte un monto en pesos a la moneda activa con el dólar de lo que se está viendo, a la fecha i. */
 export const aMoneda = (valorARS, i = ultimo(), moneda = estado.moneda) =>
-  moneda === "USD" ? valorARS / D.mep[i] : valorARS;
+  moneda === "USD" ? valorARS / obtenerTc()[i] : valorARS;
 
 export const serieValor = (c, moneda = estado.moneda) => c.valor_ars.map((v, i) => aMoneda(v, i, moneda));
-export const serieCartera = (c, moneda = estado.moneda) => (moneda === "USD" ? c.twr_usd : c.twr_ars);
-export const serieBench = (id, moneda = estado.moneda) => D.benchmarks[id][moneda === "USD" ? "usd" : "ars"];
+const aOficial = (serie) => serie.map((v, i) => (v * D.oficial[0]) / D.oficial[i]);
+const conOficial = (moneda) => moneda === "USD" && dolarEnPantalla() === "oficial" && Boolean(D.oficial);
+export const serieCartera = (c, moneda = estado.moneda) =>
+  (conOficial(moneda) ? aOficial(c.twr_ars) : moneda === "USD" ? c.twr_usd : c.twr_ars);
+export const serieBench = (id, moneda = estado.moneda) =>
+  (conOficial(moneda) ? aOficial(D.benchmarks[id].ars) : D.benchmarks[id][moneda === "USD" ? "usd" : "ars"]);
 
 /** Índice de la grilla donde arranca cada período del gráfico. */
 export function inicioPeriodo(periodo) {

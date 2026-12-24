@@ -3,7 +3,9 @@ import { h, montar } from "../dom.js";
 import { estado, setTema, temaActual } from "../estado.js";
 import { t } from "../i18n.js";
 import { pct, dinero, fecha, mesAnio } from "../formato.js";
-import { obtenerCliente, obtenerHistoriaCliente } from "../datos.js";
+import { obtenerCliente, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
+import { lineaDolar, notaCepo, conCepo } from "./selector-dolar.js";
+import { comparacionInicial } from "./resumen-series.js";
 import { resumenPeriodo } from "../historia.js";
 import { boton, icono, segmentado, conPunto, logoReporte } from "../componentes.js";
 import { selectorIdioma, selectorTema } from "../encabezado.js";
@@ -17,10 +19,10 @@ import { preguntasResumen } from "./resumen-preguntas.js";
 // Lo elegido se recuerda al redibujar (cambio de idioma) y al volver.
 const memoria = new Map();
 
-function estadoDe(clave, tope, rango) {
+function estadoDe(clave, tope, rango, comparar) {
   if (!memoria.has(clave)) {
     const [i0, i1] = rango || [0, tope];
-    memoria.set(clave, { i0, i1, moneda: "USD", pestana: "cuota", comparar: new Set(), pregunta: null });
+    memoria.set(clave, { i0, i1, moneda: "USD", pestana: "cuota", comparar, pregunta: null });
   }
   return memoria.get(clave);
 }
@@ -57,13 +59,15 @@ function controles({ st, cambiarMoneda, enlace }) {
  */
 export function fotoCliente({ id, enlace = null, rango = null, detalle = false }) {
   const c = obtenerCliente(id);
+  usarDolarDe(c);
   const hc = obtenerHistoriaCliente(c);
   const elegido = rango ? rango(hc.fechas) : null;
   const tope = elegido ? elegido[1] : hc.fechas.length - 1; // el enlace no muestra nada posterior al trimestre
-  const st = estadoDe(`${id}|${enlace ? enlace.clave : "propio"}`, tope, elegido);
+  const st = estadoDe(`${id}|${enlace ? enlace.clave : "propio"}`, tope, elegido, comparacionInicial(c));
 
   const valor = h("span", { class: "foto-valor num", id: "foto-valor" });
   const frase = h("p", { class: "foto-relato", id: "foto-relato" });
+  const cepo = h("div", {});
   const tarjetas = h("div", { class: "grid foto-kpis" });
   const periodo = selectorPeriodo({ fechas: hc.fechas, tope, onCambio: (i0, i1) => { Object.assign(st, { i0, i1 }); pintar(); } });
   const grafico = graficoResumen({ estadoVista: st, onCambio: () => pintar() });
@@ -77,6 +81,7 @@ export function fotoCliente({ id, enlace = null, rango = null, detalle = false }
     const modelo = { c, hc, moneda: st.moneda, i0: st.i0, i1: st.i1, r: resumenPeriodo(hc, st.moneda, st.i0, st.i1) };
     montar(valor, conPunto(dinero(hc.valor[st.moneda][tope], st.moneda, { completo: true })));
     montar(frase, relato(modelo));
+    montar(cepo, conCepo(hc, st.moneda, st.i0) ? notaCepo(hc.fechas[st.i0]) : null);
     montar(tarjetas, tarjetasResumen(modelo));
     periodo.actualizar(st.i0, st.i1);
     grafico.actualizar(modelo);
@@ -92,6 +97,8 @@ export function fotoCliente({ id, enlace = null, rango = null, detalle = false }
         barra.nodo),
       h("h1", {}, h("span", { class: "foto-antes" }, t("foto.vale")), " ", valor),
       frase,
+      lineaDolar(c),
+      cepo,
       hc.completa ? null : h("p", { class: "nota" }, icono("info", 14), t("foto.sin_historia", { fecha: fecha(hc.alta) }))),
     periodo.nodo,
     tarjetas,

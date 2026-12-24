@@ -15,10 +15,10 @@ export const MATRIZ = {
 
 /** Vistas que puede abrir cada rol. */
 const VISTAS_POR_ROL = {
-  admin: ["panel", "clientes", "cliente", "resumen", "trimestre", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
-  operador: ["panel", "clientes", "cliente", "resumen", "trimestre", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
-  contador: ["panel", "clientes", "cliente", "resumen", "cruces", "reportes", "fuentes", "cuenta"],
-  cliente: ["resumen", "reportes", "cuenta"],
+  admin: ["panel", "clientes", "cliente", "resumen", "trimestre", "revisar", "ficha", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  operador: ["panel", "clientes", "cliente", "resumen", "trimestre", "revisar", "ficha", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  contador: ["panel", "clientes", "cliente", "resumen", "ficha", "cruces", "reportes", "fuentes", "cuenta"],
+  cliente: ["resumen", "ficha", "reportes", "cuenta"],
 };
 
 export const puede = (usuario, permiso) => !!(usuario && MATRIZ[usuario.rol]?.[permiso]);
@@ -49,10 +49,11 @@ export function inicioDe(usuario) {
 
 /** Ítems del menú para el rol (el cliente ve "Mi cartera" apuntando a su ficha). */
 export function itemsMenu(usuario) {
-  const base = ["panel", "clientes", "trimestre", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"];
+  const base = ["panel", "clientes", "ficha", "trimestre", "revisar", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"];
   if (usuario.rol === "cliente") {
     return [
       { id: "cartera", ruta: `resumen-${usuario.clientes[0]}`, clave: "nav.micartera", activo: "resumen" },
+      { id: "ficha", ruta: `ficha-${usuario.clientes[0]}`, clave: "nav.ficha", activo: "ficha" },
       { id: "reportes", ruta: "reportes", clave: "nav.reportes", activo: "reportes" },
       { id: "cuenta", ruta: "cuenta", clave: "nav.cuenta", activo: "cuenta" },
     ];

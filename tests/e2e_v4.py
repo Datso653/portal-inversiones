@@ -131,7 +131,7 @@ def main() -> int:
             sin_desborde(p, "portada")
             como_cliente(p)
             menu = p.locator("#lateral .item").evaluate_all("els => els.map(e => e.id)")
-            verificar(menu == ["nav-cartera", "nav-reportes", "nav-cuenta"], f"menú del cliente: {menu}")
+            verificar(menu == ["nav-cartera", "nav-ficha", "nav-reportes", "nav-cuenta"], f"menú del cliente: {menu}")
             verificar(p.locator("#ver-detalle").count() == 0, "el cliente no ve el detalle")
             verificar("US$" in p.inner_text("#foto-valor"), "arranca en dólares")
             foto(p, f"foto-{marca}")

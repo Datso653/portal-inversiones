@@ -2,7 +2,7 @@
 // Los valores de cada bono se derivan de la tenencia (real) y de la ficha del catálogo
 // (parte pública, parte simulada). Son estimaciones del prototipo, no cálculos de un libro contable.
 import {
-  obtenerCatalogoBonos, obtenerMercadoHoy, obtenerMeta, obtenerMep, ultimo,
+  obtenerCatalogoBonos, obtenerMercadoHoy, obtenerMeta, obtenerTc, ultimo,
 } from "./datos.js";
 import { rendBench, diasHasta } from "./calculos.js";
 
@@ -38,7 +38,7 @@ function proximoPago(ficha, tenencia, hoy, valorUSD) {
 export function fichasRentaFija(c) {
   const catalogo = obtenerCatalogoBonos();
   const hoy = obtenerMercadoHoy();
-  const mep = obtenerMep();
+  const mep = obtenerTc();
   const inflacionAnio = rendBench("inflacion", "ARS");
   return c.tenencias.filter((t) => catalogo[t.id]).map((t) => {
     const ficha = catalogo[t.id];

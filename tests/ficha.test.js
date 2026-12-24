@@ -1,0 +1,115 @@
+// La ficha tipo fondo: grilla año × mes, valores de la cuotaparte, calculadora y la planilla subida.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  agruparRevision, calculadora, fichaDePlanilla, nombreDePlanilla, fichaDePortal, finDeMes, grillaAnual, montosFuera, movimientosDelAnio, valoresCuota,
+} from "../js/ficha.js";
+
+const cerca = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) < tol, `${a} ≠ ${b}`);
+
+const fechas = ["2025-11-14", "2025-11-28", "2025-12-12", "2025-12-26", "2026-01-09", "2026-01-30", "2026-02-13"];
+const cuota = [100, 102, 101, 104, 105, 106.08, 107.1408];
+
+test("la grilla mide cada mes contra el cierre del anterior y el primero desde el alta", () => {
+  const [g25, g26] = grillaAnual(fechas, cuota);
+  assert.equal(g25.anio, "2025");
+  cerca(g25.meses[10], 0.02);               // noviembre: del alta (100) al 28-nov (102)
+  cerca(g25.meses[11], 104 / 102 - 1);
+  assert.equal(g25.meses[0], null);
+  cerca(g25.ytd, 0.04);
+  assert.equal(g25.desdeAlta, true);
+  cerca(g26.meses[0], 106.08 / 104 - 1);
+  cerca(g26.ytd, 107.1408 / 104 - 1);
+  assert.equal(g26.parcial, true);
+});
+
+test("valores de la cuotaparte: dato anterior, cierre del mes y del año anterior", () => {
+  const v = valoresCuota(fechas, cuota);
+  assert.equal(v.hoy.valor, 107.1408);
+  assert.deepEqual(v.filas.map((f) => [f.clave, f.fecha]), [["anterior", "2026-01-30"], ["mes", "2026-01-30"], ["anio", "2025-12-26"]]);
+  cerca(v.filas[2].variacion, 107.1408 / 104 - 1);
+});
+
+test("la calculadora lleva cada fecha al último dato que no la pasa", () => {
+  const r = calculadora(fechas, cuota, "2025-12-01", "2026-01-31");
+  assert.deepEqual([r.desde, r.hasta], ["2025-11-28", "2026-01-30"]);
+  cerca(r.rend, 106.08 / 102 - 1);
+  assert.equal(calculadora(fechas, cuota, "2026-02-01", "2025-01-01").rend, 0); // hasta antes que desde: cero
+});
+
+test("fin de mes, también en febrero bisiesto", () => {
+  assert.equal(finDeMes("2026-02"), "2026-02-28");
+  assert.equal(finDeMes("2028-02"), "2028-02-29");
+  assert.equal(finDeMes("2026-12"), "2026-12-31");
+});
+
+// Un informe chico con la forma que devuelve el motor.
+const mes = (periodo, rendArs, rendUsd, final) => ({
+  periodo, ars: { inicial: 100, ingresos: 10, egresos: 0, final, resultado: 1, rend: rendArs }, usd: { inicial: 1, ingresos: 0.1, egresos: 0, final: final / 1000, resultado: 0.01, rend: rendUsd },
+});
+const informe = {
+  anios: [
+    { anio: "2026", titulo: "PORTAFOLIO DE EJEMPLO", meses: [mes("2026-01", 0.01, 0.02, 120), mes("2026-02", 0.5, 0.45, 200)],
+      totales: { ars: { rend: 0.515 }, usd: { rend: 0.479 }, var_tc: 0.01 },
+      avisos: [{ codigo: "salto", periodo: "2026-02" }],
+      revision: [
+        { codigo: "planilla_ytd", moneda: "ars", desde: "2026-02", hasta: "2026-02", fuera: ["2026-01"] },
+        { codigo: "planilla_inicial", moneda: "ars", toma_periodo: "2026-02" },
+        { codigo: "planilla_total", moneda: "ars", campo: "ingresos", fuera: ["2026-01"] },
+        { codigo: "planilla_rend_mes", moneda: "usd", periodo: "2026-02", mira_periodo: "2026-01" },
+      ] },
+    { anio: "2025", titulo: "PORTAFOLIO DE EJEMPLO", meses: [mes("2025-12", 0.03, 0.01, 110)], totales: { ars: { rend: 0.03 }, usd: { rend: 0.01 } },
+      avisos: [], revision: [{ codigo: "planilla_rotulos", cantidad: 1 }] },
+  ],
+};
+
+test("la ficha de una planilla encadena los meses desde base 100, del más viejo al más nuevo", () => {
+  const f = fichaDePlanilla(informe, "detalle.xlsx");
+  assert.deepEqual(f.fechas, ["2025-11-30", "2025-12-31", "2026-01-31", "2026-02-28"]);
+  cerca(f.cuota.ARS[3], 100 * 1.03 * 1.01 * 1.5);
+  cerca(f.cuota.USD[3], 100 * 1.01 * 1.02 * 1.45);
+  assert.equal(f.valor.ARS, 200);
+  assert.equal(f.nombre, "Portafolio de Ejemplo");
+  assert.deepEqual(f.avisos.map((a) => [a.codigo, a.anio]), [["salto", "2026"]]);
+  const [g25, g26] = grillaAnual(f.fechas, f.cuota.ARS);
+  cerca(g25.meses[11], 0.03);
+  cerca(g26.meses[1], 0.5);
+});
+
+test("el título de la planilla se vuelve nombre y comitente", () => {
+  assert.deepEqual(nombreDePlanilla("PORTAFOLIO DE INVERSIÓN - 0000 CLIENTE DE EJEMPLO"), { nombre: "Cliente de Ejemplo", comitente: "0000" });
+  assert.deepEqual(nombreDePlanilla("Cartera Pérez"), { nombre: "Cartera Pérez", comitente: null });
+});
+
+test("la revisión junta en un solo aviso el tramo que deja meses afuera", () => {
+  const grupos = agruparRevision(fichaDePlanilla(informe, "x.xlsx").revision);
+  assert.deepEqual(grupos.map((g) => g.codigo), ["tramo", "planilla_rend_mes", "planilla_rotulos"]);
+  assert.deepEqual(grupos[0].fuera, ["2026-01"]);
+  const fuera = montosFuera(fichaDePlanilla(informe, "x.xlsx"), "2026", ["2026-01"], "ARS");
+  assert.deepEqual(fuera, { ingresos: 10, egresos: 0 });
+});
+
+test("movimientos del año en la moneda pedida, o el más nuevo si no está", () => {
+  const f = fichaDePlanilla(informe, "x.xlsx");
+  assert.equal(movimientosDelAnio(f, "2025", "USD").filas[0].final, 0.11);
+  assert.equal(movimientosDelAnio(f, "1999", "ARS").anio, "2026");
+});
+
+test("con el dato del portal: cada cliente trae su detalle y la grilla coincide con su cuota", () => {
+  const datos = JSON.parse(readFileSync(new URL("../datos.json", import.meta.url), "utf-8"));
+  const c = datos.clientes.find((x) => x.id === "c01");
+  const desde = c.historia.desde_indice;
+  const hc = {
+    fechas: datos.historia.fechas.slice(desde), dolar: "oficial", alta: c.alta,
+    cuota: { ARS: c.historia.cuota_ars, USD: c.historia.cuota_usd_oficial },
+    valor: { ARS: c.historia.valor_ars, USD: c.historia.valor_usd_oficial },
+  };
+  const f = fichaDePortal(c, hc);
+  assert.deepEqual(f.anios.map((a) => a.anio), ["2026", "2025"]);
+  const g = grillaAnual(f.fechas, f.cuota.ARS);
+  const g26 = g.find((x) => x.anio === "2026");
+  // El rendimiento de cada mes de la grilla es el de la cuota que trae el detalle (twr).
+  f.anios[0].meses.forEach((m) => cerca(g26.meses[Number(m.periodo.slice(5)) - 1], m.ars.twr, 1e-6));
+  assert.equal(g[0].anio, c.alta.slice(0, 4));
+});

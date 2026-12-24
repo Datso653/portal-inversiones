@@ -2,7 +2,7 @@
 import { h } from "../dom.js";
 import { estado, repintar } from "../estado.js";
 import { t } from "../i18n.js";
-import { obtenerCliente } from "../datos.js";
+import { obtenerCliente, usarDolarDe } from "../datos.js";
 import { carterasAccesibles } from "../roles.js";
 import { boton, campo, cabeceraVista, icono, segmentado } from "../componentes.js";
 import { imprimirComoPdf } from "../imprimir.js";
@@ -41,6 +41,7 @@ export function renderReportes({ id }) {
   const hoja = hojaActiva();
   const visibles = carterasAccesibles(estado.usuario);
   const cliente = obtenerCliente(visibles.some((c) => c.id === id) ? id : visibles[0].id);
+  usarDolarDe(cliente);
   const unico = visibles.length === 1;
 
   const selector = campo({

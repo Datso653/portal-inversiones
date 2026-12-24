@@ -120,7 +120,7 @@ export function cabeceraVista({ seccion, titulo, bajada, acciones, antes, extra,
 /** Logo de la marca, con su variante para el tema oscuro si la trae. */
 function imagenLogo(alto, texto = "") {
   const { logo, logoOscuro } = obtenerMarca();
-  const img = (src, clase) => h("img", { class: `isotipo logo-imagen ${clase}`, src, alt: texto, style: { height: `${alto}px` } });
+  const img = (src, clase) => h("img", { class: `isotipo logo-imagen ${clase}`, src, alt: texto, style: alto ? { height: `${alto}px` } : null });
   return logoOscuro ? [img(logo, "logo-claro"), img(logoOscuro, "logo-oscuro")] : img(logo, "");
 }
 
@@ -139,6 +139,9 @@ export const logoMarca = (tam) => {
   if (logo && logoIncluyeNombre) return h("span", { class: "logo-marca" }, imagenLogo(Math.round(tam * 1.5), nombre));
   return h("span", { class: "logo-marca" }, isotipo(tam), h("span", { class: "logo-nombre" }, conPunto(t("marca.nombre"))));
 };
+
+/** Logo grande para el título de la portada (el alto lo pone el CSS). */
+export const logoTitulo = () => h("span", { class: "logo-titulo" }, imagenLogo(null, obtenerMarca().nombre));
 
 /** Logo para la hoja del reporte: con el nombre del portal debajo. */
 export const logoReporte = () => {

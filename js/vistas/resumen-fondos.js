@@ -5,7 +5,7 @@ import { t } from "../i18n.js";
 import { pct } from "../formato.js";
 import { tarjeta } from "../componentes.js";
 import { tabla } from "../tabla.js";
-import { obtenerComparablesFci, obtenerPromedioRentaDolar } from "../datos.js";
+import { obtenerComparablesFci, obtenerPromedioRentaDolar, obtenerPromediosFci } from "../datos.js";
 import { indiceDe, rangoPredefinido, rendimiento } from "../historia.js";
 import { esDolar } from "./resumen-series.js";
 
@@ -13,7 +13,7 @@ const PLAZOS = ["unMes", "noventaDias", "cientoOchentaDias", "enElAnio", "doceMe
 const MESES = { unMes: 1, noventaDias: 3, cientoOchentaDias: 6, doceMeses: 12 };
 
 /** Rendimiento de la cartera (en dólares) en el mismo plazo; null si la cuenta es más nueva. */
-function propioEn(plazo, hc, tope) {
+function propioEn(plazo, hc, tope, moneda = "USD") {
   let i0;
   if (plazo === "enElAnio") i0 = rangoPredefinido(hc.fechas, "ytd", tope)[0];
   else {
@@ -23,7 +23,7 @@ function propioEn(plazo, hc, tope) {
     if (hc.fechas[0] > iso) return null;
     i0 = indiceDe(hc.fechas, iso);
   }
-  return 100 * rendimiento(hc.cuota.USD, i0, tope);
+  return 100 * rendimiento(hc.cuota[moneda], i0, tope);
 }
 
 const celda = (v) => (typeof v === "number" ? h("span", { class: v >= 0 ? "pos" : "neg" }, pct(v / 100, 1, true)) : "—");
@@ -31,11 +31,17 @@ const celda = (v) => (typeof v === "number" ? h("span", { class: v >= 0 ? "pos" 
 export function tablaFondos(hc, tope) {
   const sinHistoria = obtenerComparablesFci().filter((f) => esDolar(f) && !f.historia?.fechas?.length);
   const promedio = obtenerPromedioRentaDolar();
-  if (!sinHistoria.length && !promedio) return null;
+  const { renta_mixta_usd: mixtaUsd, renta_mixta_ars: mixtaArs } = obtenerPromediosFci();
+  if (!sinHistoria.length && !promedio && !mixtaUsd && !mixtaArs) return null;
+  const propia = (moneda) => Object.fromEntries(PLAZOS.map((p) => [p, propioEn(p, hc, tope, moneda)]));
   const filas = [
-    { nombre: t("foto.cartera"), valores: Object.fromEntries(PLAZOS.map((p) => [p, propioEn(p, hc, tope)])) },
+    { nombre: t("foto.cartera"), valores: propia("USD") },
+    mixtaUsd ? { nombre: t("foto.mixta_usd"), valores: mixtaUsd } : null,
     promedio ? { nombre: t("foto.fondos_promedio"), valores: promedio } : null,
     ...sinHistoria.map((f) => ({ nombre: f.nombre_corto || f.nombre, valores: f.rendimientos || {} })),
+    // Los fondos en pesos se comparan contra la cartera medida en pesos.
+    mixtaArs ? { nombre: t("foto.cartera_pesos"), valores: propia("ARS") } : null,
+    mixtaArs ? { nombre: t("foto.mixta_ars"), valores: mixtaArs } : null,
   ].filter(Boolean);
   const columnas = [
     { id: "n", etiqueta: t("foto.fondo"), principal: true, render: (x) => x.nombre },

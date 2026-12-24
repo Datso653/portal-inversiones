@@ -26,7 +26,9 @@ def efecto_efectivo(mov: Movimiento, instrumentos: dict[str, Instrumento]) -> tu
     instrumento = instrumentos.get(mov.ticker) if mov.ticker else None
     moneda = mov.moneda or (instrumento.moneda if instrumento else "ARS")
     monto = monto_de(mov)
-    if mov.tipo in ("aporte", "renta", "amortizacion", "dividendo", "ajuste_futuro"):
+    if mov.tipo == "transferencia_interna":
+        return moneda, 0.0
+    if mov.tipo in ("aporte", "renta", "amortizacion", "dividendo", "ajuste_futuro", "caucion"):
         return moneda, monto
     if mov.tipo in ("retiro", "comision"):
         return moneda, -monto

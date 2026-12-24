@@ -16,6 +16,9 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from precalcular_planilla import precalcular  # noqa: E402  (la planilla de ejemplo, ya leída por el motor)
+
 RAIZ = Path(__file__).resolve().parents[1]
 ORIGEN = RAIZ.parent / "producto" / "formato_export"
 DESTINO = RAIZ / "ejemplos"
@@ -26,6 +29,8 @@ CONFIGURACION = ("perfiles_limites.json", "benchmarks_config.json")
 # Patrones armados con \s para que el nombre viejo no quede escrito en el repositorio.
 REEMPLAZOS = ((re.compile(r"Los\s+Tilos"), "La Ventisca"), (re.compile(r"los\.tilos"), "la.ventisca"))
 FECHA_FIJA = (2026, 12, 18, 0, 0, 0)  # para que el zip sea idéntico cada vez
+# La planilla «Detalle de resultados» de ejemplo (datos ficticios) que arma el motor para sus pruebas.
+PLANILLA_DETALLE = RAIZ.parent / "producto" / "motor" / "tests" / "fixtures" / "planilla_detalle_ejemplo.xlsx"
 
 
 def limpiar(texto: str) -> str:
@@ -59,11 +64,13 @@ def armar_zip(textos: dict[Path, str]) -> bytes:
     return memoria.getvalue()
 
 
-def pendientes(textos: dict[Path, str], zip_bytes: bytes, xlsx: bytes) -> list[Path]:
+def pendientes(textos: dict[Path, str], zip_bytes: bytes, xlsx: bytes, planilla: bytes) -> list[Path]:
     """Archivos del destino que no existen o difieren de lo que se publicaría."""
     esperados = {d: c.encode("utf-8") for d, c in textos.items()}
     esperados[DESTINO / "formato_estandar.zip"] = zip_bytes
     esperados[DESTINO / "ejemplo_estado_de_cuenta.xlsx"] = xlsx
+    esperados[DESTINO / PLANILLA_DETALLE.name] = planilla
+    esperados[DESTINO / f"{PLANILLA_DETALLE.stem}.json"] = precalcular(PLANILLA_DETALLE).encode("utf-8")
     return [d for d, c in esperados.items() if not d.exists() or d.read_bytes() != c]
 
 
@@ -74,7 +81,8 @@ def sincronizar(solo_verificar: bool) -> int:
     textos = archivos_de_texto()
     zip_bytes = armar_zip(textos)
     xlsx = (ORIGEN / "ejemplo_estado_de_cuenta.xlsx").read_bytes()
-    faltan = pendientes(textos, zip_bytes, xlsx)
+    planilla = PLANILLA_DETALLE.read_bytes()
+    faltan = pendientes(textos, zip_bytes, xlsx, planilla)
     if solo_verificar:
         for d in faltan:
             print(f"desactualizado: {d.relative_to(RAIZ)}")
@@ -84,7 +92,9 @@ def sincronizar(solo_verificar: bool) -> int:
         destino.write_text(contenido, encoding="utf-8", newline="\n")
     (DESTINO / "formato_estandar.zip").write_bytes(zip_bytes)
     (DESTINO / "ejemplo_estado_de_cuenta.xlsx").write_bytes(xlsx)
-    print(f"ejemplos: {len(textos)} archivos de texto, formato_estandar.zip ({len(zip_bytes)} bytes) y el Excel en ejemplos/")
+    (DESTINO / PLANILLA_DETALLE.name).write_bytes(planilla)
+    (DESTINO / f"{PLANILLA_DETALLE.stem}.json").write_text(precalcular(PLANILLA_DETALLE), encoding="utf-8")
+    print(f"ejemplos: {len(textos)} archivos de texto, formato_estandar.zip ({len(zip_bytes)} bytes), el Excel y la planilla de detalle en ejemplos/")
     return 0
 
 

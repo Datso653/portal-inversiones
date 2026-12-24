@@ -1,7 +1,7 @@
 // Cobros del cliente (cupones, amortizaciones y dividendos): totales del año y próximo cobro.
 // Los cobros vienen en pesos (a la fecha del pago) y en su moneda de origen; acá se muestran en la moneda elegida.
 // Para el próximo cobro, si no hay cobros futuros en los datos, se estima con el catálogo de bonos (como en Renta fija).
-import { aMoneda, idxDeFechaCercana, obtenerEventos, obtenerMeta, obtenerMep, ultimo } from "./datos.js";
+import { aMoneda, idxDeFechaCercana, obtenerEventos, obtenerMeta, obtenerTc, ultimo } from "./datos.js";
 import { fichasRentaFija } from "./calculos-rf.js";
 
 export const TIPOS_COBRO = ["cupon", "amortizacion", "dividendo"];
@@ -24,10 +24,10 @@ export function cobrosDelAnio(cliente, moneda) {
   return { lista, totales, total: Object.values(totales).reduce((a, b) => a + b, 0) };
 }
 
-/** Pasa un monto de una moneda a otra con el MEP de la última fecha. */
+/** Pasa un monto de una moneda a otra con el dólar de valuación de la última fecha. */
 function convertir(monto, desde, hacia) {
   if (monto === null || desde === hacia) return monto;
-  return hacia === "USD" ? monto / obtenerMep()[ultimo()] : monto * obtenerMep()[ultimo()];
+  return hacia === "USD" ? monto / obtenerTc()[ultimo()] : monto * obtenerTc()[ultimo()];
 }
 
 const diasEntre = (iso) => Math.round((new Date(`${iso}T00:00:00Z`) - new Date(`${obtenerMeta().asof}T00:00:00Z`)) / 864e5);

@@ -1,0 +1,129 @@
+// MARCA BLANCA: nombre, logo, colores, tipografía y tema salen de un archivo marca.json.
+// Si el archivo falta o viene incompleto queda el neutro. En localhost, `?marca=<id>` usa
+// marcas-locales/<id>/marca.json (carpeta que no se publica) para mostrarle a una firma su portal.
+
+// Los colores aceptan "#rrggbb" o { "claro": "#…", "oscuro": "#…" } (uno por tema, para que haya contraste).
+// `secciones`: qué ve el asesor en el menú (null = todas). Las demás siguen accesibles por su dirección.
+const NEUTRA = {
+  id: null, nombre: "Tu marca", nombreCorto: "Portal", logo: null, logoOscuro: null, logoIncluyeNombre: false,
+  colorPrimario: null, colorAcento: null, colores: null, tipografiaTitulos: null, tema: "dark", secciones: null,
+};
+
+let marca = NEUTRA;
+export const obtenerMarca = () => marca;
+
+/** Id de la marca local pedida por la dirección (solo en la computadora propia). */
+export function marcaLocalPedida(ubicacion) {
+  if (!["localhost", "127.0.0.1"].includes(ubicacion.hostname)) return null;
+  const id = new URLSearchParams(ubicacion.search).get("marca");
+  return /^[a-z0-9-]+$/.test(id || "") ? id : null;
+}
+
+async function leer(ruta) {
+  try {
+    const resp = await fetch(ruta);
+    return resp.ok ? await resp.json() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export async function cargarMarca() {
+  const id = marcaLocalPedida(location);
+  const carpeta = `marcas-locales/${id}/`;
+  const local = id ? await leer(`${carpeta}marca.json`) : null;
+  const datos = local || (await leer("marca.json")) || {};
+  marca = { ...NEUTRA, ...datos, id: local ? id : null };
+  if (local) ["logo", "logoOscuro"].forEach((k) => { if (marca[k]) marca[k] = carpeta + marca[k]; });
+  aplicar(marca);
+  return marca;
+}
+
+// ---------- Aplicación a la página ----------
+
+const COLOR = /^#[0-9a-f]{6}$/i;
+
+/** Texto que se lee sobre un color: blanco u oscuro según su luminancia. */
+export function textoSobre(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#111111" : "#FFFFFF";
+}
+
+/** { claro, oscuro } a partir de un color o un par; null si no es válido. */
+export function parDeColor(valor) {
+  const par = typeof valor === "string" ? { claro: valor, oscuro: valor } : valor;
+  return par && COLOR.test(par.claro || "") && COLOR.test(par.oscuro || "") ? par : null;
+}
+
+const porTema = ({ claro, oscuro }) => `light-dark(${claro}, ${oscuro})`;
+
+function variablesDe(m) {
+  const v = {};
+  const acento = parDeColor(m.colorAcento);
+  const primario = parDeColor(m.colorPrimario);
+  if (acento) {
+    const tono = porTema(acento);
+    Object.assign(v, {
+      "--amber": tono, "--on-amber": porTema({ claro: textoSobre(acento.claro), oscuro: textoSobre(acento.oscuro) }),
+      "--amber-suave": `color-mix(in srgb, ${tono} 10%, transparent)`,
+      "--banner-halo": `color-mix(in srgb, ${tono} 16%, transparent)`,
+    });
+  }
+  if (primario) v["--marca-primario"] = porTema(primario);
+  // Colores del tema claro (el oscuro conserva los de la casa).
+  const c = m.colores || {};
+  if (COLOR.test(c.fondo || "")) {
+    v["--bg"] = `light-dark(${c.fondo}, #080909)`;
+    v["--banner-fondo"] = `light-dark(${c.fondo}, #0E0E0D)`;
+  }
+  if (COLOR.test(c.texto || "")) v["--text"] = `light-dark(${c.texto}, #F2F1ED)`;
+  if (COLOR.test(c.gris || "")) {
+    Object.assign(v, { "--text-dim": `light-dark(${c.gris}, #BDBDB6)`, "--text-mute": `light-dark(${c.gris}, #92948F)`, "--crema": `light-dark(${c.gris}, #DED3BE)` });
+  }
+  return v;
+}
+
+function cargarTipografia(nombre) {
+  if (!/^[A-Za-z0-9 ]+$/.test(nombre || "")) return;
+  const enlace = document.createElement("link");
+  enlace.rel = "stylesheet";
+  enlace.href = `https://fonts.googleapis.com/css2?family=${nombre.replace(/ /g, "+")}:wght@400;500;600;700&display=swap`;
+  document.head.append(enlace);
+  document.documentElement.style.setProperty("--titulos", `"${nombre}", var(--sans)`);
+  document.documentElement.dataset.titulos = "marca";
+}
+
+/** El manifiesto de la app instalada toma el nombre de la marca (solo si no es la neutra). */
+async function ajustarManifiesto(m) {
+  const enlace = document.querySelector('link[rel="manifest"]');
+  const base = await leer("manifest.webmanifest");
+  if (!enlace || !base) return;
+  const absoluta = (ruta) => new URL(ruta, location.href).href;
+  const nuevo = {
+    ...base, id: absoluta("./"), name: m.nombre, short_name: m.nombreCorto, start_url: absoluta(location.search || "./"),
+    scope: absoluta("./"), icons: base.icons.map((i) => ({ ...i, src: absoluta(i.src) })),
+  };
+  enlace.href = URL.createObjectURL(new Blob([JSON.stringify(nuevo)], { type: "application/manifest+json" }));
+}
+
+/** El ícono de la pestaña, con el color de la marca. */
+function ponerFavicon(color) {
+  const enlace = document.querySelector('link[rel="icon"]');
+  if (enlace) enlace.href = enlace.getAttribute("href").replace(/%23ed913f/i, `%23${color.slice(1)}`);
+}
+
+function aplicar(m) {
+  const raiz = document.documentElement;
+  const variables = variablesDe(m);
+  Object.entries(variables).forEach(([k, v]) => raiz.style.setProperty(k, v));
+  const acento = parDeColor(m.colorAcento);
+  if (acento) ponerFavicon(acento.oscuro);
+  if (variables["--amber"]) raiz.dataset.marca = "propia"; // apaga los tonos cálidos de la casa
+  cargarTipografia(m.tipografiaTitulos);
+  if (m.tema === "light" || !raiz.dataset.theme) raiz.dataset.theme = m.tema === "light" ? "light" : "dark";
+  if (m.nombre !== NEUTRA.nombre) {
+    document.title = `${m.nombre} · ${document.title}`;
+    ajustarManifiesto(m);
+  }
+}

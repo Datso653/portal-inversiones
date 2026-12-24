@@ -24,4 +24,36 @@
   .hoja .tabla thead { display: table-header-group; }
   .grafico-host { break-inside: avoid; }
   a { color: inherit; text-decoration: none; }
+
+  /* La foto simple del cliente: una sola hoja, sin controles. */
+  body[data-modo="enlace"] .vista { padding: 0 !important; }
+  .vista-foto { max-width: none !important; font-size: 10pt; }
+  .vista-foto .foto-logo { display: flex; margin-bottom: 8px; }
+  .vista-foto .foto-logo .logo-imagen { max-height: 36px; }
+  /* El papel es blanco: va el logo para fondo claro aunque se imprima desde el tema oscuro. */
+  .hoja .logo-oscuro, .vista-foto .logo-oscuro { display: none !important; }
+  .hoja .logo-claro, .vista-foto .logo-claro { display: inline-block !important; }
+  .vista-foto :is(.foto-controles, .foto-chips:not(.foto-comparar), .rango, .foto-acciones, .segmentado, #foto-preguntas, #foto-fondos, .enlace-aviso, .tooltip, #foto-fondos-cortos),
+  .enlace-marca { display: none !important; }
+  .vista-foto .foto-comparar .foto-chip:not([aria-pressed="true"]):not(span) { display: none !important; }
+  .vista-foto :is(.tarjeta, .kpi) { background: #fff !important; break-inside: avoid; }
+  .vista-foto .tarjeta { padding: 10px 14px; margin-bottom: 10px; }
+  .vista-foto .foto-hero { padding: 0 0 8px; margin: 0 0 8px; background: none; border-bottom: 2px solid var(--text); }
+  .vista-foto .foto-hero { border-width: 0 0 2px; border-radius: 0; }
+  .vista-foto .foto-hero h1 { font-size: 32pt; }
+  .vista-foto .foto-arriba { margin-bottom: 6px; }
+  .vista-foto .foto-relato { font-size: 12pt; }
+  .vista-foto .foto-periodo { margin: 0 0 8px; padding: 0; border: 0; background: none; }
+  .vista-foto .foto-kpis { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .vista-foto .kpi { padding: 8px 10px; }
+  .vista-foto .kpi-valor { font-size: 16pt; }
+  .vista-foto .grafico-host { height: auto !important; }
+  .vista-foto .grafico-host svg { width: 100%; height: auto; max-height: 52mm; }
+  .vista-foto :is(.foto-grafico, #foto-tenes) .nota, .vista-foto .tarjeta-cab { margin-bottom: 4px; }
+  .vista-foto .foto-comparar { margin: 4px 0; }
+  .vista-foto .foto-chip { min-height: 0; padding: 2px 10px; font-size: 9pt; }
+  .vista-foto .tarjeta h2 { font-size: 13pt; }
+  .vista-foto .foto-frase { font-size: 11pt; margin-bottom: 4px; }
+  .vista-foto .foto-aviso { font-size: 8pt; }
+  .vista-foto .foto-doble { display: block; margin: 0; }
 }

@@ -95,7 +95,8 @@ export function dibujarEncabezado(raiz, vista) {
     h("span", { class: `barra-seccion ${tintaSeccion(seccion)}` }, iconoSeccion(seccion, 20), h("strong", {}, t(seccion === "cartera" ? "nav.micartera" : `nav.${seccion}`))),
     h("div", { class: "barra-controles" },
       selectorIdioma(),
-      segmentado({
+      // La foto simple y el trimestre tienen su propio selector (arrancan en dólares).
+      vista === "resumen" || vista === "trimestre" ? null : segmentado({
         etiqueta: t("encabezado.moneda"), idBase: "moneda", activo: estado.moneda, onCambio: setMoneda,
         opciones: [{ valor: "ARS", texto: "ARS", titulo: t("moneda.pesos") }, { valor: "USD", texto: "USD", titulo: t("moneda.dolares") }],
       }),

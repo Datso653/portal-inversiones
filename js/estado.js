@@ -2,7 +2,7 @@
 // Quien quiera enterarse de los cambios se suscribe con `suscribir`.
 
 const CLAVE_IDIOMA = "portal-asesor:idioma";
-const CLAVE_TEMA = "portal-asesor:tema";
+let claveTema = "portal-asesor:tema";
 
 export const estado = {
   idioma: "es",
@@ -22,7 +22,8 @@ function emitir(que) {
 }
 
 /** Lee el idioma guardado (con try/catch: el almacenamiento puede estar bloqueado). */
-export function cargarPreferencias() {
+export function cargarPreferencias(marcaLocal = null) {
+  if (marcaLocal) claveTema = `${claveTema}:${marcaLocal}`; // cada marca de prueba recuerda su propio tema
   try {
     const guardado = localStorage.getItem(CLAVE_IDIOMA);
     if (guardado === "es" || guardado === "en") estado.idioma = guardado;
@@ -33,7 +34,7 @@ export function cargarPreferencias() {
   const raiz = document.documentElement;
   let tema = null;
   try {
-    tema = localStorage.getItem(CLAVE_TEMA);
+    tema = localStorage.getItem(claveTema);
   } catch (e) {
     /* sin almacenamiento: queda el tema por defecto */
   }
@@ -46,7 +47,7 @@ export const temaActual = () => (document.documentElement.dataset.theme === "lig
 export function setTema(tema) {
   document.documentElement.dataset.theme = tema;
   try {
-    localStorage.setItem(CLAVE_TEMA, tema);
+    localStorage.setItem(claveTema, tema);
   } catch (e) {
     /* se recuerda solo mientras dure la sesión */
   }

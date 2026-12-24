@@ -6,6 +6,9 @@ BONCER,Boncer (ajusta por CER),bonos_ars,ARS,bono,aprox
 GD35,Global 2035 (GD35),bonos_usd,USD,bono,data912:bonds/GD35D
 ON_USD,ON corporativa energía USD 2031,bonos_usd,USD,on,simulado
 SPY,CEDEAR SPY (S&P 500),acciones_ext,USD,cedear,pizarra:etf_spy
+FONDO_USD,Fondo dedicado Dólar,bonos_usd,USD,fci,simulado
+FONDO_ARS,Fondo dedicado Pesos,bonos_ars,ARS,fci,simulado
+USD_MEP,Dólares (efectivo / MEP),liquidez,USD,fci,simulado
 GGAL,GGAL · Grupo Galicia,acciones_arg,ARS,accion,data912:stocks/GGAL
 YPFD,YPFD · YPF,acciones_arg,ARS,accion,data912:stocks/YPFD
 PAMP,PAMP · Pampa Energía,acciones_arg,ARS,accion,data912:stocks/PAMP

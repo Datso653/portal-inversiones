@@ -1,5 +1,6 @@
 // Roles, permisos y secciones visibles. Toda la lógica de "quién ve qué" vive acá.
 import { obtenerClientes, obtenerCarterasImportadas, esCarteraImportada } from "./datos.js";
+import { obtenerMarca } from "./marca.js";
 
 export const ROLES = ["admin", "operador", "contador", "cliente"];
 export const PERMISOS = ["verTodas", "verAsignadas", "editarClientes", "gestionarUsuarios", "armarReportes"];
@@ -14,10 +15,10 @@ export const MATRIZ = {
 
 /** Vistas que puede abrir cada rol. */
 const VISTAS_POR_ROL = {
-  admin: ["panel", "clientes", "cliente", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
-  operador: ["panel", "clientes", "cliente", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
-  contador: ["panel", "clientes", "cliente", "cruces", "reportes", "fuentes", "cuenta"],
-  cliente: ["cliente", "reportes", "cuenta"],
+  admin: ["panel", "clientes", "cliente", "resumen", "trimestre", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  operador: ["panel", "clientes", "cliente", "resumen", "trimestre", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  contador: ["panel", "clientes", "cliente", "resumen", "cruces", "reportes", "fuentes", "cuenta"],
+  cliente: ["resumen", "reportes", "cuenta"],
 };
 
 export const puede = (usuario, permiso) => !!(usuario && MATRIZ[usuario.rol]?.[permiso]);
@@ -42,21 +43,22 @@ export const puedeVerCliente = (usuario, id) =>
 
 /** Ruta de inicio según el rol. */
 export function inicioDe(usuario) {
-  if (usuario.rol === "cliente") return `cliente-${usuario.clientes[0]}`;
+  if (usuario.rol === "cliente") return `resumen-${usuario.clientes[0]}`;
   return "panel";
 }
 
 /** Ítems del menú para el rol (el cliente ve "Mi cartera" apuntando a su ficha). */
 export function itemsMenu(usuario) {
-  const base = ["panel", "clientes", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"];
+  const base = ["panel", "clientes", "trimestre", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"];
   if (usuario.rol === "cliente") {
     return [
-      { id: "cartera", ruta: `cliente-${usuario.clientes[0]}`, clave: "nav.micartera", activo: "cliente" },
+      { id: "cartera", ruta: `resumen-${usuario.clientes[0]}`, clave: "nav.micartera", activo: "resumen" },
       { id: "reportes", ruta: "reportes", clave: "nav.reportes", activo: "reportes" },
       { id: "cuenta", ruta: "cuenta", clave: "nav.cuenta", activo: "cuenta" },
     ];
   }
+  const { secciones } = obtenerMarca(); // la marca puede simplificar el menú; las direcciones siguen andando
   return base
-    .filter((v) => puedeVista(usuario, v))
+    .filter((v) => puedeVista(usuario, v) && (!secciones || secciones.includes(v)))
     .map((v) => ({ id: v, ruta: v, clave: `nav.${v}`, activo: v === "clientes" ? "clientes" : v }));
 }

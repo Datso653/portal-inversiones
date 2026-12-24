@@ -12,6 +12,7 @@ const TRAZOS = {
   fuentes: ["M12 8.5c4 0 7-1.1 7-2.5S16 3.5 12 3.5 5 4.6 5 6s3 2.5 7 2.5z", "M5 6v12c0 1.4 3 2.5 7 2.5s7-1.1 7-2.5V6", "M5 12c0 1.4 3 2.5 7 2.5s7-1.1 7-2.5"],
   importar: ["M4.5 15.5v4h15v-4", "M12 3.5v11", "M8 10.8l4 4 4-4"],
   cuenta: ["M12 3.5l7 2.6v5.2c0 4.3-2.9 7.4-7 9.2-4.1-1.8-7-4.9-7-9.2V6.1z", "M9 12l2.2 2.2 3.9-4.2"],
+  trimestre: ["M4.5 6h15v13.5h-15z", "M4.5 10.5h15", "M8.5 3.5v4M15.5 3.5v4", "M9 15l2 2 4-4"],
   cartera: ["M4 8h16v11.5H4z", "M8.5 8V5.5h7V8", "M4 12.5h16", "M12 11.5v2.5"],
 };
 
@@ -26,6 +27,6 @@ export const tintaSeccion = (id) => `tinta-${id}`;
 
 /** Sección a la que pertenece una vista ("cliente" vive dentro de Clientes, o es "Mi cartera"). */
 export function seccionDeVista(vista, usuario) {
-  if (vista !== "cliente") return vista;
+  if (vista !== "cliente" && vista !== "resumen") return vista;
   return usuario && usuario.rol === "cliente" ? "cartera" : "clientes";
 }

@@ -113,6 +113,65 @@ export function quitarCarteraImportada(id) {
   delete D.porId[id];
 }
 
+// ---------- Historia larga (desde el alta de cada cuenta) y fondos comparables ----------
+
+/** { fechas, mep, benchmarks, completa }. Con datos viejos (sin `historia`) cae a la grilla del año. */
+export function obtenerHistoria() {
+  if (D.historia) return { ...D.historia, completa: true };
+  return { fechas: D.fechas, mep: D.mep, benchmarks: D.benchmarks, completa: false };
+}
+
+const porMonedas = (ars, usd) => ({ ARS: ars, USD: usd });
+
+/** Aportes y retiros de cada semana armados con los movimientos del año (solo para datos sin historia). */
+function flujosDelAnio(c) {
+  const aportes = D.fechas.map(() => 0);
+  const retiros = D.fechas.map(() => 0);
+  aportes[0] = c.capital_inicial ?? c.valor_ars[0];
+  (c.movimientos || []).forEach((m) => {
+    const i = D.fechas.findIndex((f) => f >= m.fecha);
+    const destino = m.monto >= 0 ? aportes : retiros;
+    destino[i < 0 ? D.fechas.length - 1 : i] += Math.abs(m.monto);
+  });
+  return { aportes, retiros };
+}
+
+function historiaDelAnio(c) {
+  const { aportes, retiros } = flujosDelAnio(c);
+  const usd = (serie) => serie.map((v, i) => v / D.mep[i]);
+  return {
+    completa: false, alta: D.fechas[0], fechas: D.fechas, mep: D.mep, desde: 0,
+    valor: porMonedas(c.valor_ars, usd(c.valor_ars)), cuota: porMonedas(c.twr_ars, c.twr_usd),
+    aportes: porMonedas(aportes, usd(aportes)), retiros: porMonedas(retiros, usd(retiros)),
+  };
+}
+
+/** Historia de una cuenta, con sus fechas propias (desde el alta). */
+export function obtenerHistoriaCliente(c) {
+  const h = c.historia;
+  if (!D.historia || !h) return historiaDelAnio(c);
+  const desde = h.desde_indice;
+  const fin = desde + h.valor_ars.length;
+  return {
+    completa: true, desde, alta: c.alta || D.historia.fechas[desde],
+    fechas: D.historia.fechas.slice(desde, fin), mep: D.historia.mep.slice(desde, fin),
+    valor: porMonedas(h.valor_ars, h.valor_usd), cuota: porMonedas(h.cuota_ars, h.cuota_usd),
+    aportes: porMonedas(h.aportes_ars, h.aportes_usd), retiros: porMonedas(h.retiros_ars, h.retiros_usd),
+  };
+}
+
+/** Serie de un índice de mercado alineada a las fechas de una historia de cliente (o null). */
+export function obtenerBenchmarkHistoria(id, moneda, hc) {
+  const fuente = hc.completa ? D.historia.benchmarks : D.benchmarks;
+  const serie = fuente[id]?.[moneda === "USD" ? "usd" : "ars"];
+  if (!serie) return null;
+  const tramo = serie.slice(hc.desde, hc.desde + hc.fechas.length);
+  return tramo; // puede traer null donde el índice todavía no existía (se filtra al comparar)
+}
+
+export const obtenerComparablesFci = () => lista(D.comparables_fci);
+export const obtenerPromedioRentaDolar = () => D.promedio_renta_dolar || null;
+
 // ---------- Utilidades sobre lo que ya viene calculado ----------
 
 export const ultimo = () => D.fechas.length - 1;

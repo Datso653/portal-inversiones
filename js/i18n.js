@@ -7,9 +7,13 @@ import { PWA_ES, PWA_EN } from "./textos/pwa.js";
 import { IMPORTAR_ES, IMPORTAR_EN } from "./textos/importar.js";
 import { CUENTA_ES, CUENTA_EN } from "./textos/cuenta.js";
 import { COBROS_ES, COBROS_EN } from "./textos/cobros.js";
+import { RESUMEN_ES, RESUMEN_EN } from "./textos/resumen.js";
 
-const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES }, en: { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN } };
+const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES }, en: { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN } };
 const avisadas = new Set();
+
+/** Textos que dependen de la configuración (por ejemplo, el nombre de la marca): pisan a los dos idiomas. */
+export const fijarTextos = (textos) => Object.values(DICCIONARIOS).forEach((d) => Object.assign(d, textos));
 
 /** t("clave", {param: valor}) → texto en el idioma activo. Los {param} se reemplazan. */
 export function t(clave, params) {

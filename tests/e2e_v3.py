@@ -214,7 +214,7 @@ def prueba_roles(p):
         verificar(pg.inner_text("#cuenta-rol").startswith("Cliente"), f"{ancho}: Mi cuenta del cliente", f"{ancho}: Mi cuenta del cliente mal")
         pg.click("#nav-cartera") if ancho > 800 else None
         ir(pg, "cliente-c02")
-        verificar(pg.query_selector("#cliente-cobros") is not None, f"{ancho}: la ficha del cliente muestra Cobros del año", f"{ancho}: falta Cobros del año en la ficha")
+        verificar("resumen" in pg.evaluate("location.hash"), f"{ancho}: el cliente ve la foto simple, no la ficha", f"{ancho}: el cliente llegó a la ficha")
         pg.screenshot(path=SALIDA / f"cliente-cobros_{ancho}.png", full_page=True)
         ir(pg, "importar")
         pg.wait_for_timeout(400)

@@ -47,6 +47,11 @@ y abrir http://localhost:8000.
 - **Antes de publicar** correr `python herramientas/generar_precache.py`: escribe en `sw.js` la lista de archivos y una versión nueva. Sin eso, el celular no se entera de que hay cambios.
 - El service worker solo se registra por https o en localhost, y no hace nada dentro de un iframe con sandbox (por ejemplo, el visor de claude.ai). En localhost va todo por la red para no ver versiones viejas al editar.
 
+## Foto del cliente, trimestre y marca
+
+- `#resumen-<id>`: la vista simple del cliente (valor en dólares, período a elección, comparación y preguntas). `#trimestre`: enlaces para mandar; `#t-<token>`: lo que abre el cliente (en la demo la firma es de prueba y no protege nada).
+- `marca.json`: nombre, logo, color de acento, tipografía, tema y secciones del menú del asesor. Para probar otra marca sin publicarla: `marcas-locales/<id>/marca.json` y abrir en localhost con `?marca=<id>`.
+
 ## Pruebas
 
     node --test                                 # TOTP (vectores de los RFC), doble factor, textos es/en, cobros, importación

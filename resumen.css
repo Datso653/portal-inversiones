@@ -1,0 +1,105 @@
+/* Portal de inversiones · la foto simple ("Mi cartera"), el enlace del trimestre y la vista Trimestre. */
+.tinta-trimestre { --tinta: light-dark(#8A3F8F, #D79BDD); }
+:root {
+  --c-promedio: light-dark(#8A6A00, #E8C96E);
+  --c-fondo1: light-dark(#A24A7B, #D78FB6);
+  --c-fondo2: light-dark(#5C5A94, #A9A6D6);
+  --c-fondo3: light-dark(#1F7F86, #5FC4C9);
+}
+
+/* ---------- Encabezado de la foto ---------- */
+.vista-foto { display: flex; flex-direction: column; margin: 0 auto; max-width: 1180px; width: 100%; }
+body[data-modo="portal"] .vista > .vista-foto > * { max-width: none; }
+body[data-modo="portal"] .vista > .vista-foto { padding-top: 20px; }
+.foto-hero {
+  padding: 24px clamp(16px, 3vw, 36px) 28px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--radio);
+  background: radial-gradient(ellipse at 90% 0%, var(--banner-halo, light-dark(#F6DFC4, #2A2019)), transparent 70%), var(--banner-fondo, light-dark(#F7F0E4, #0E0E0D));
+}
+.foto-arriba { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; }
+.foto-nombre { font-size: 15px; color: var(--crema); }
+.foto-controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.foto-hero h1 { display: flex; flex-direction: column; font-size: clamp(50px, 9vw, 112px); font-weight: 640; line-height: .95; letter-spacing: -.065em; word-spacing: .08em; }
+.foto-antes { font-size: .4em; font-weight: 560; letter-spacing: -.04em; line-height: 1.2; margin-bottom: 6px; }
+.foto-valor { display: block; white-space: nowrap; }
+.foto-relato { margin-top: 16px; max-width: 760px; font-size: clamp(18px, 2vw, 24px); line-height: 1.4; color: var(--crema); }
+.foto-relato strong { font-weight: 660; white-space: nowrap; }
+
+/* ---------- Chips y barra de período ---------- */
+.foto-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.foto-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-elev); color: var(--text); font-size: 15px; font-weight: 560; text-align: left; cursor: pointer;
+}
+span.foto-chip { cursor: default; border-color: var(--color); }
+button.foto-chip:hover:not(:disabled) { border-color: var(--text-mute); }
+.foto-chip:disabled { opacity: .45; cursor: not-allowed; }
+.foto-chip[aria-pressed="true"], .foto-chip[aria-expanded="true"] { border-color: var(--amber); background: var(--amber-suave); }
+.foto-chip.con-color[aria-pressed="true"] { border-color: var(--color); background: color-mix(in srgb, var(--color) 14%, transparent); }
+.foto-chip .punto { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--color); }
+.foto-chip[aria-pressed="true"] .punto, span.foto-chip .punto { background: var(--color); }
+.foto-comparar { margin: 12px 0; }
+
+.foto-periodo { margin-bottom: 16px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radio); background: var(--bg-elev); }
+.rango { position: relative; height: 44px; margin-top: 10px; }
+.rango-pista { position: absolute; left: 13px; right: 13px; top: 19px; height: 6px; border-radius: 3px; background: var(--border-hi); }
+.rango-tramo { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--amber); }
+.rango input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.rango input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--amber); background: var(--bg); cursor: grab; }
+.rango input::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--amber); background: var(--bg); cursor: grab; }
+.rango input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--sky); outline-offset: 2px; }
+.rango-fechas { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--text-dim); }
+
+/* ---------- Bloques ---------- */
+.foto-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.foto-kpis .kpi-valor { font-size: clamp(22px, 2.8vw, 32px); }
+.foto-doble { align-items: start; }
+.foto-frase { font-size: 19px; line-height: 1.4; margin-bottom: 14px; }
+.foto-respuesta { margin-top: 14px; padding: 14px 16px; border-left: 3px solid var(--amber); border-radius: 6px; background: var(--bg-elev-2); font-size: 17px; line-height: 1.5; }
+.foto-acciones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin: 4px 0 16px; }
+.foto-aviso { font-size: 13px; color: var(--text-mute); }
+
+/* ---------- Enlace del trimestre ---------- */
+body[data-modo="enlace"] .vista { padding: 16px var(--canal) 40px; }
+.vista-enlace { max-width: 1180px; margin: 0 auto; }
+.enlace-marca { margin-bottom: 14px; }
+.enlace-aviso { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); border-radius: 8px; background: var(--amber-suave); font-size: 14px; }
+.enlace-error { display: grid; gap: 16px; justify-items: start; max-width: 620px; margin: 56px auto; }
+.enlace-error h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1; letter-spacing: -.06em; }
+.enlace-error p { font-size: 18px; color: var(--text-dim); }
+
+/* ---------- Trimestre ---------- */
+.barra-trimestre { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+.barra-trimestre .campo { min-width: 220px; }
+.barra-trimestre .vista-acciones { margin-left: auto; }
+.tri-enlace { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.tri-enlace .btn { min-height: 40px; padding: 0 12px; }
+
+@media screen and (max-width: 760px) {
+  .foto-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .foto-kpis .kpi { padding: 12px; }
+  .foto-kpis .kpi-valor { font-size: 21px; }
+  .foto-hero h1 { font-size: clamp(38px, 12.5vw, 72px); }
+  .foto-chip { padding: 6px 13px; font-size: 14px; }
+  .barra-trimestre .vista-acciones { margin-left: 0; }
+}
+
+/* ---------- Marca blanca ---------- */
+.foto-logo { display: none; } /* solo en la hoja impresa: en pantalla la marca ya está en el menú */
+.logo-imagen { width: auto; max-width: 200px; object-fit: contain; }
+.punto-firma { color: var(--marca-primario, var(--amber)); }
+:root { --c-cartera: var(--marca-primario, var(--amber)); }
+:root[data-titulos="marca"] :is(h1, h2, h3, .logo-nombre, .foto-valor, .kpi-valor) { font-family: var(--titulos); letter-spacing: -.02em; word-spacing: normal; }
+:root[data-titulos="marca"] .foto-hero h1 { letter-spacing: -.035em; }
+
+/* Con colores propios, lo que era cálido por diseño pasa a los de la marca. */
+:root[data-marca="propia"] :is(.tinta-panel, .tinta-cartera) { --tinta: var(--amber); }
+:root[data-marca="propia"] .ingreso-centro h1 em { color: var(--amber); font-family: var(--titulos, var(--serif)); }
+:root[data-marca="propia"] .btn-papel { background: var(--amber); color: var(--on-amber); }
+:root[data-marca="propia"] .btn-papel:hover { filter: brightness(1.08); }
+:root[data-marca="propia"] .ingreso-fondo span { border-top-color: color-mix(in srgb, var(--amber) 30%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--amber) 16%, transparent), transparent 96%); }
+.logo-oscuro { display: none; }
+:root[data-theme="dark"] .logo-claro + .logo-oscuro { display: inline-block; }
+:root[data-theme="dark"] .logo-claro:has(+ .logo-oscuro) { display: none; }
+:root[data-marca="propia"] .nodo { stroke: color-mix(in srgb, var(--amber) 40%, transparent); }
+:root[data-marca="propia"] .nodo-halo { stroke: color-mix(in srgb, var(--amber) 24%, transparent); }
+@media (max-width: 560px) { :root[data-marca="propia"] .portada-titulo h1 { font-size: clamp(48px, 15vw, 90px); } }

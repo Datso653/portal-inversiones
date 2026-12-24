@@ -3,6 +3,8 @@ import { h, montar } from "./dom.js";
 import { estado, suscribir, setUsuario, cargarPreferencias } from "./estado.js";
 import { t } from "./i18n.js";
 import { cargarDatos } from "./datos.js";
+import { cargarMarca } from "./marca.js";
+import { fijarTextos } from "./i18n.js";
 import { iniciarUsuarios } from "./usuarios-store.js";
 import { parsearHash, irA } from "./ruteo.js";
 import { puedeVista, puedeVerCliente, inicioDe } from "./roles.js";
@@ -15,6 +17,9 @@ import { renderIngreso } from "./vistas/ingreso.js";
 import { renderPanel } from "./vistas/panel.js";
 import { renderClientes } from "./vistas/clientes.js";
 import { renderCliente } from "./vistas/cliente.js";
+import { renderResumen } from "./vistas/resumen.js";
+import { renderTrimestre } from "./vistas/trimestre.js";
+import { renderEnlace } from "./vistas/enlace-publico.js";
 import { renderCruces } from "./vistas/cruces.js";
 import { renderLimites } from "./vistas/limites.js";
 import { renderUsuarios } from "./vistas/usuarios.js";
@@ -25,12 +30,13 @@ import { renderCuenta } from "./vistas/cuenta.js";
 
 const VISTAS = {
   inicio: renderInicio, ingreso: renderIngreso, panel: renderPanel, clientes: renderClientes, cliente: renderCliente,
+  resumen: renderResumen, trimestre: renderTrimestre, enlace: renderEnlace,
   cruces: renderCruces, limites: renderLimites, usuarios: renderUsuarios, reportes: renderReportes, fuentes: renderFuentes, importar: renderImportar, cuenta: renderCuenta,
 };
 
 const $ = (id) => document.getElementById(id);
 // Estas vistas ocupan toda la pantalla: no llevan menú lateral ni barra.
-const SIN_MARCO = ["inicio", "ingreso"];
+const SIN_MARCO = ["inicio", "ingreso", "enlace"];
 let ruta = { vista: "inicio", id: null };
 
 // ---------- Dibujo ----------
@@ -75,17 +81,17 @@ function resolverRuta() {
   const pedida = parsearHash(location.hash);
   const usuario = estado.usuario;
 
-  if (pedida.vista === "inicio") {
-    // la portada es pública: se ve con o sin sesión
+  if (pedida.vista === "inicio" || pedida.vista === "enlace") {
+    // la portada y el enlace del trimestre son públicos: se ven con o sin sesión
   } else if (pedida.vista === "ingreso") {
     if (usuario) { setUsuario(null); return; } // el cambio de usuario vuelve a llamar a resolverRuta
   } else if (!usuario) {
     return irA(pedida.vista === "desconocida" ? "inicio" : "ingreso");
   } else if (pedida.vista === "desconocida") {
     return irA(inicioDe(usuario));
-  } else if (pedida.vista === "cliente" && !pedida.id) {
+  } else if ((pedida.vista === "cliente" || pedida.vista === "resumen") && !pedida.id) {
     return irA(usuario.rol === "cliente" ? inicioDe(usuario) : "clientes");
-  } else if (!puedeVista(usuario, pedida.vista) || (pedida.vista === "cliente" && !puedeVerCliente(usuario, pedida.id))) {
+  } else if (!puedeVista(usuario, pedida.vista) || (["cliente", "resumen"].includes(pedida.vista) && !puedeVerCliente(usuario, pedida.id))) {
     toast(t("app.sin_acceso"), "neg");
     return irA(inicioDe(usuario));
   }
@@ -107,7 +113,9 @@ function mostrarErrorDeCarga(error) {
 }
 
 async function iniciar() {
-  cargarPreferencias();
+  const marca = await cargarMarca();
+  fijarTextos({ "marca.nombre": marca.nombre });
+  cargarPreferencias(marca.id);
   montar($("vista"), h("p", { class: "cargando", role: "status" }, t("app.cargando")));
   try {
     await cargarDatos();
@@ -124,7 +132,7 @@ async function iniciar() {
       return;
     }
     dibujarCromo();
-    if (que !== "tema") dibujarVista(false); // el tema es solo CSS
+    if (que !== "tema" || ruta.vista === "enlace") dibujarVista(false); // el tema es solo CSS, salvo que el control esté en la vista
   });
   window.addEventListener("hashchange", resolverRuta);
   resolverRuta();

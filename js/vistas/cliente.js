@@ -31,9 +31,12 @@ function encabezadoCliente(c) {
       esCliente ? h("span", { class: "ficha-nombre" }, c.nombre) : null,
       chipPerfil(c.perfil),
       c.importada ? chip(t("importar.carteras_aviso"), "amber", { id: "chip-importada" }) : null),
-    acciones: puede(usuario, "armarReportes")
-      ? boton(t("cliente.armar_reporte"), { tono: "primario", id: "armar-reporte", icon: "flecha", onclick: () => { location.hash = `#reportes-${c.id}`; } })
-      : null,
+    acciones: [
+      h("a", { class: "btn btn-secundario", id: "ver-como-cliente", href: `#resumen-${c.id}` }, icono("usuario", 16), t("cliente.ver_como")),
+      puede(usuario, "armarReportes")
+        ? boton(t("cliente.armar_reporte"), { tono: "primario", id: "armar-reporte", icon: "flecha", onclick: () => { location.hash = `#reportes-${c.id}`; } })
+        : null,
+    ],
   });
 }
 

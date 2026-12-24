@@ -127,6 +127,13 @@ cruzando las tenencias de cada día con el cronograma de pagos de cada instrumen
 rendimiento, la atribución ni los límites. En producción, los cobros que informa la ALyC como movimientos `renta`,
 `amortizacion` y `dividendo` son los que valen, y el cronograma solo se usa para los instrumentos que no informaron nada.
 
+**Historia desde el alta.** Los seis CSV de `ejemplo/` cubren el año 2026 (tenencias al 30-dic-2025 y movimientos del
+año). `datos_referencia.json` trae además `historia` (desde 2021) y, por cliente, `alta` e `historia`. El script arma los
+CSV de una cuenta desde su alta con `armar_tablas_historia`, y `motor/tests/test_historia.py` verifica que el motor llegue
+a los mismos valores. Como el formato no tiene un tipo «compra de dólar MEP», el cambio de moneda de un rebalanceo se anota
+como un `retiro` en una moneda y un `aporte` en la otra por el mismo valor. Antes de correrlo una vez hace falta
+`python datos/bajar_historia.py` (guarda el mercado y los fondos en `datos/`).
+
 Cosas del ejemplo que **no** son de producción: los precios de FCI, LECAP, BONCER y la ON son simulados, y el GD35 trae
 el cupón (4,125 % anual) devengado dentro del precio para que coincida con la demo.
 

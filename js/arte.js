@@ -128,6 +128,11 @@ const DIBUJOS = {
     s("circle", { class: "arte-punta fuerte", cx: 646, cy: 214, r: 7 }),
     tiza(430, 258, "30 s", -3, 30)),
 
+  // Los cuatro trimestres; el último lleva la curva que se le manda al cliente.
+  trimestre: () => lienzo([1, 2, 3, 4].map((q, k) => s("g", { transform: `translate(${190 + k * 140} ${96 - k * 14})` },
+    s("rect", { class: "placa", width: 122, height: 148, rx: 7 }), tiza(16, 42, `T${q}`, -3, 34),
+    s("path", { class: `arte-linea ${k === 3 ? "fuerte" : "media"}`, d: trazo(obtenerCliente(["c04", "c03", "c02", "c09"][k]).twr_ars, { x0: 16, x1: 106, y0: 66, y1: 122, min: 90, max: 138 }) })))),
+
   // Las fuentes, y todas llegan al mismo punto.
   fuentes: () => {
     const lista = [["BCRA", 392, 58], ["INDEC", 556, 50], ["ArgentinaDatos", 452, 112], ["data912", 470, 214], ["Yahoo Finance", 500, 270]];

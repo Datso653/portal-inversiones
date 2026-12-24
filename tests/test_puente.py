@@ -72,8 +72,13 @@ class ImportarFormatoEstandar(unittest.TestCase):
     def test_errores_por_fila_y_en_los_dos_idiomas(self):
         sobre = RAIZ / "ejemplos" / "estandar"
         lineas = (sobre / "movimientos.csv").read_text(encoding="utf-8").splitlines()
-        lineas[1] = lineas[1].replace("2026-01-09", "2026-13-45")
-        lineas[2] = lineas[2].replace("SOJA", "ZZZ")
+        def con(linea, columna, valor):
+            campos = linea.split(",")
+            campos[columna] = valor
+            return ",".join(campos)
+
+        lineas[1] = con(lineas[1], 1, "2026-13-45")   # fecha imposible en la primera fila
+        lineas[2] = con(lineas[2], 3, "ZZZ")          # ticker inventado en la segunda
         r = calcular({"clientes.csv": sobre / "clientes.csv", "movimientos.csv": "\n".join(lineas).encode()})
         self.assertFalse(r["ok"])
         filas = {(e["archivo"], e["fila"]) for e in r["errores"]}

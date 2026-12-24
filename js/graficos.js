@@ -50,7 +50,9 @@ function ticksX(fechas, ancho) {
     });
     const lista = inicios.filter((i) => i >= 2);
     const paso = Math.ceil(lista.length / maxTicks);
-    return lista.filter((_, k) => k % paso === 0).map((i) => ({ i, texto: mesCorto(fechas[i]) }));
+    // Si son varios años, el mes solo no alcanza: se agrega el año.
+    const conAnio = (f) => (dias > 400 ? `${mesCorto(f)} ${f.slice(2, 4)}` : mesCorto(f));
+    return lista.filter((_, k) => k % paso === 0).map((i) => ({ i, texto: conAnio(fechas[i]) }));
   }
   const k = Math.min(maxTicks, fechas.length);
   return Array.from({ length: k }, (_, j) => {

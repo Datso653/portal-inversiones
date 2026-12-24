@@ -4,3 +4,5 @@ Thumbs.db
 __pycache__/
 *.pyc
 node_modules/
+# Marcas de terceros para mostrar en la computadora propia: no se publican.
+marcas-locales/

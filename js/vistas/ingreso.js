@@ -49,7 +49,7 @@ function filaRol({ id, idUsuario, aviso }) {
 function filaCliente(aviso) {
   const opciones = obtenerClientes().map((c) => {
     const suspendido = usuarioDeCliente(c.id)?.estado === "suspendido" ? ` (${t("estado.suspendido").toLowerCase()})` : "";
-    return h("option", { value: c.id, selected: c.id === "c02" }, `${c.nombre}${suspendido}`);
+    return h("option", { value: c.id, selected: c.id === "c01" }, `${c.nombre}${suspendido}`);
   });
   const selector = h("select", { id: "ingreso-cliente", class: "control", "aria-label": t("ingreso.cliente.elegir") }, opciones);
   const ingresar = () => {

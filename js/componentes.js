@@ -2,6 +2,7 @@
 import { h, s } from "./dom.js";
 import { t, tieneClave } from "./i18n.js";
 import { arteSeccion } from "./arte.js";
+import { obtenerMarca } from "./marca.js";
 
 const ICONOS = {
   check: "M4 10.5l4 4 8-9",
@@ -116,18 +117,36 @@ export function cabeceraVista({ seccion, titulo, bajada, acciones, antes, extra,
     acciones ? h("div", { class: "vista-acciones" }, acciones) : null);
 }
 
+/** Logo de la marca, con su variante para el tema oscuro si la trae. */
+function imagenLogo(alto, texto = "") {
+  const { logo, logoOscuro } = obtenerMarca();
+  const img = (src, clase) => h("img", { class: `isotipo logo-imagen ${clase}`, src, alt: texto, style: { height: `${alto}px` } });
+  return logoOscuro ? [img(logo, "logo-claro"), img(logoOscuro, "logo-oscuro")] : img(logo, "");
+}
+
 /** Marca de línea punteada: el asesor ve dónde va su logo (el portal es de marca blanca). */
-export const isotipo = (tam = 40) => s("svg", { class: "isotipo", width: tam, height: tam, viewBox: "0 0 40 40", fill: "none", "aria-hidden": "true", focusable: "false" },
+export const isotipo = (tam = 40) => (obtenerMarca().logo ? h("span", { class: "isotipo" }, imagenLogo(tam)) : isotipoNeutro(tam));
+
+const isotipoNeutro = (tam) => s("svg", { class: "isotipo", width: tam, height: tam, viewBox: "0 0 40 40", fill: "none", "aria-hidden": "true", focusable: "false" },
   s("rect", { x: 3, y: 3, width: 34, height: 34, rx: 7, stroke: "currentColor", "stroke-width": 1.6, "stroke-dasharray": "4.2 3.4" }),
   s("path", { d: "M10 26l6.5-7 5.5 4.5L30.5 13", stroke: "var(--amber)", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }),
   s("circle", { cx: 30.5, cy: 13, r: 2.3, fill: "var(--amber)" }));
 
 /** Isotipo + nombre con el punto. */
-export const logoMarca = (tam) => h("span", { class: "logo-marca" }, isotipo(tam), h("span", { class: "logo-nombre" }, conPunto(t("marca.nombre"))));
+export const logoMarca = (tam) => {
+  const { logo, logoIncluyeNombre, nombre } = obtenerMarca();
+  // Si el logo ya trae el nombre escrito, no se repite al lado.
+  if (logo && logoIncluyeNombre) return h("span", { class: "logo-marca" }, imagenLogo(Math.round(tam * 1.5), nombre));
+  return h("span", { class: "logo-marca" }, isotipo(tam), h("span", { class: "logo-nombre" }, conPunto(t("marca.nombre"))));
+};
 
 /** Logo para la hoja del reporte: con el nombre del portal debajo. */
-export const logoReporte = () => h("div", { class: "logo-reporte" }, isotipo(40),
-  h("span", {}, h("strong", {}, t("marca.nombre")), h("span", {}, t("marca.portal"))));
+export const logoReporte = () => {
+  const { logo, logoIncluyeNombre, nombre } = obtenerMarca();
+  const conNombre = logo && logoIncluyeNombre;
+  return h("div", { class: "logo-reporte" }, conNombre ? imagenLogo(48, nombre) : isotipo(40),
+    h("span", {}, conNombre ? null : h("strong", {}, t("marca.nombre")), h("span", {}, t("marca.portal"))));
+};
 
 /**
  * Fila de "qué hacer" al estilo del tablero de seguimiento: un punto de color, el título,

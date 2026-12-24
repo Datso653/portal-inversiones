@@ -69,8 +69,8 @@ body[data-menu="cerrado"] .btn-menu .icono:last-child { display: block; }
   min-height: 288px; margin: 0 calc(-1 * var(--canal)) 26px; padding: 24px var(--canal) 28px; border-bottom: 1px solid var(--border);
   background:
     radial-gradient(circle at 1px 1px, var(--trama) 1px, transparent 1.5px) 0 0 / 11px 11px,
-    radial-gradient(ellipse at 86% 0%, light-dark(#F6DFC4, #2A2019), transparent 68%),
-    light-dark(#F7F0E4, #0E0E0D);
+    radial-gradient(ellipse at 86% 0%, var(--banner-halo, light-dark(#F6DFC4, #2A2019)), transparent 68%),
+    var(--banner-fondo, light-dark(#F7F0E4, #0E0E0D));
 }
 .banner-textos { max-width: 900px; }
 .banner h1 { margin: 0 0 9px; font-size: clamp(56px, 6.6vw, 98px); font-weight: 630; line-height: .88; letter-spacing: -.07em; text-wrap: balance; }

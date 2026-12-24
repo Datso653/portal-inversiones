@@ -31,7 +31,11 @@ function configCuota({ hc, moneda, i0, i1 }, series) {
   return {
     base: 100, marcas: [], extraTooltip: null,
     series: [
-      ...series.map((o) => ({ id: o.id, etiqueta: o.etiqueta, valores: o.serie, color: o.color, ancho: 1.8 })),
+      ...series.map((o) => ({
+        id: o.id, etiqueta: o.etiqueta, valores: o.serie, color: o.color, ancho: 1.8,
+        // El fondo que nació después muestra en el gráfico dónde empieza.
+        etiquetaInicio: o.desde ? t("foto.inicio_fondo", { fondo: o.etiqueta.replace(/ - Clase \w+$/, ""), fecha: `${mesCorto(o.desde)} ${o.desde.slice(2, 4)}` }) : null,
+      })),
       { id: "cartera", etiqueta: t("foto.cartera"), valores: base100(hc.cuota[moneda], i0, i1), color: "var(--c-cartera)", ancho: 3, principal: true },
     ],
     formatoEje: (v) => numero(v, 0),

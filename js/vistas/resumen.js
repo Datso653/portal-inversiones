@@ -100,9 +100,10 @@ export function fotoCliente({ id, enlace = null, rango = null, detalle = false }
       lineaDolar(c),
       cepo,
       hc.completa ? null : h("p", { class: "nota" }, icono("info", 14), t("foto.sin_historia", { fecha: fecha(hc.alta) }))),
+    // El período va pegado al gráfico: se elige y se ve el resultado al lado. Los números, después.
     periodo.nodo,
-    tarjetas,
     grafico.nodo,
+    tarjetas,
     h("div", { class: "grid grid-2 foto-doble" }, loQueTenes(c), preguntas.nodo),
     tablaFondos(hc, tope),
     h("div", { class: "foto-acciones" },

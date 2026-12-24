@@ -125,3 +125,7 @@ body[data-modo="enlace"] .vista { padding: 16px var(--canal) 40px; }
 .grid-revisar { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .revisar-tipo { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .revisar-tipo .control { width: auto; max-width: 100%; }
+/* Dónde empieza un fondo que nació después del comienzo del período */
+.inicio-serie { stroke: var(--bg-elev); stroke-width: 2; }
+.inicio-guia { stroke-width: 1.2; stroke-dasharray: 3 4; opacity: .7; }
+.inicio-serie-txt { font-size: 12px; font-weight: 650; paint-order: stroke; stroke: var(--bg-elev); stroke-width: 4px; stroke-linejoin: round; }

@@ -145,6 +145,28 @@ export function graficoLineas(host, cfg) {
       }));
     }
 
+    // Una serie que arranca más tarde (un fondo que nació después) marca su fecha: línea punteada, punto
+    // donde empieza y el nombre arriba. Si dos nombres caen cerca, el segundo baja un renglón.
+    const renglones = [];
+    for (const sr of orden) {
+      const k = sr.valores.findIndex((v) => v !== null);
+      if (k <= 0 || sr.principal) continue;
+      const x = X(k);
+      svg.append(s("line", { class: "inicio-guia", x1: x, x2: x, y1: margen.t, y2: margen.t + ph, style: { stroke: sr.color } }));
+      svg.append(s("circle", { class: "inicio-serie", cx: x, cy: Y(sr.valores[k]), r: 4.5, style: { fill: sr.color } }));
+      if (!sr.etiquetaInicio) continue;
+      const largo = sr.etiquetaInicio.length * 6.6;
+      const izquierda = x + 6 + largo > margen.l + pw;
+      const desde = izquierda ? x - 6 - largo : x + 6;
+      let renglon = 0;
+      while (renglones.some((r) => r.renglon === renglon && desde < r.hasta + 12 && desde + largo > r.desde - 12)) renglon += 1;
+      renglones.push({ renglon, desde, hasta: desde + largo });
+      svg.append(s("text", {
+        class: "inicio-serie-txt", x: izquierda ? x - 6 : x + 6, y: margen.t + 12 + renglon * 16,
+        "text-anchor": izquierda ? "end" : "start", style: { fill: sr.color },
+      }, sr.etiquetaInicio));
+    }
+
     // Marcas de aportes (triángulo lleno) y retiros (triángulo hueco) sobre la línea principal
     const principal = series.find((sr) => sr.principal) || series[series.length - 1];
     for (const m of cfg.marcas || []) {

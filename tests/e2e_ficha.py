@@ -103,7 +103,7 @@ def main() -> int:
             print("Planilla de ejemplo")
             p.click("#ficha-ejemplo")
             p.wait_for_selector("#ficha-planilla-revision")
-            verificar(p.input_value("#ficha-cartera") == "planilla", "queda elegida la planilla")
+            verificar(p.input_value("#ficha-cartera").startswith("planilla:"), "queda elegida la planilla")
             verificar(p.locator("#ficha-anotar-2026-02").count() == 1, "marca el salto de febrero con su acción")
             tropiezos = p.locator(".ficha-tropiezos li").count()
             verificar(tropiezos >= 4, f"lista lo que encontró en la planilla ({tropiezos})")

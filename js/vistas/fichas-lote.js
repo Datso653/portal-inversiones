@@ -12,6 +12,7 @@ import { boton, cabeceraVista, campo, nombrePerfil, segmentado } from "../compon
 import { imprimirComoPdf } from "../imprimir.js";
 import { fichaDePortal } from "../ficha.js";
 import { cuerpoFicha, membrete } from "./ficha.js";
+import { planillasCargadas } from "./ficha-planilla.js";
 
 const ui = { perfil: "todos", buscar: "" };
 
@@ -33,6 +34,16 @@ function sufijarIds(nodo, sufijo) {
   return nodo;
 }
 
+/** Hoja de una planilla subida: se arma con la cuenta de la planilla (sin perfil ni cartera). */
+function hojaDePlanilla(p, monedaPedida) {
+  const { ficha } = p;
+  const moneda = monedaPedida === "USD" && ficha.cuota.USD ? "USD" : "ARS";
+  return sufijarIds(h("section", { class: "ficha-hoja vista-ficha", "aria-label": ficha.nombre },
+    membrete(ficha),
+    h("header", { class: "ficha-hoja-cab" }, h("h2", {}, ficha.nombre), h("p", { class: "bajada" }, t("lote.bajada_planilla", { comitente: ficha.comitente || "—", archivo: ficha.archivo }))),
+    ...cuerpoFicha(ficha, moneda, { lote: true })), p.id);
+}
+
 function hojaDe(c, monedaPedida) {
   usarDolarDe(c);
   const ficha = fichaDePortal(c, obtenerHistoriaCliente(c));
@@ -48,6 +59,10 @@ export function renderFichasLote() {
   const todos = clientesVisibles(estado.usuario);
   const perfiles = [...new Set(todos.map((c) => c.perfil))];
   const elegidos = filtrarClientes(todos, ui);
+  const planillas = ui.perfil === "todos" && estado.usuario.rol !== "cliente"
+    ? planillasCargadas().filter((p) => !p.deLaMarca && filtrarClientes([{ nombre: p.ficha.nombre, perfil: null }], { buscar: ui.buscar }).length)
+    : [];
+  const cuantas = elegidos.length + planillas.length;
   const moneda = estado.moneda === "USD" ? "USD" : "ARS";
   const asof = fecha(obtenerMeta().asof);
 
@@ -66,17 +81,17 @@ export function renderFichasLote() {
     etiqueta: t("ficha.c_moneda"), activo: moneda, idBase: "lote-moneda", onCambio: (m) => setMoneda(m),
     opciones: [{ valor: "ARS", texto: t("ficha.moneda.ARS") }, { valor: "USD", texto: t("ficha.moneda.USD") }],
   });
-  const guardar = boton(t("lote.guardar", { n: elegidos.length }), {
+  const guardar = boton(t("lote.guardar", { n: cuantas }), {
     id: "lote-pdf", icon: "imprimir", tono: "primario",
     onclick: () => imprimirComoPdf(t("lote.archivo", { marca: obtenerMarca().nombre || "", fecha: asof }).trim()),
   });
 
   // Se dibuja con la moneda pedida; al final queda «en pantalla» el dólar del primero, como en la lista.
-  const hojas = elegidos.map((c) => hojaDe(c, moneda));
+  const hojas = [...elegidos.map((c) => hojaDe(c, moneda)), ...planillas.map((p) => hojaDePlanilla(p, moneda))];
   if (elegidos[0]) usarDolarDe(elegidos[0]);
   return h("div", { class: "vista vista-fichas" },
     cabeceraVista({
-      seccion: "clientes", titulo: t("lote.titulo"), bajada: t("lote.bajada", { n: elegidos.length, fecha: asof }),
+      seccion: "clientes", titulo: t("lote.titulo"), bajada: t("lote.bajada", { n: cuantas, fecha: asof }),
       acciones: [buscador, filtro, monedas, guardar],
     }),
     h("p", { class: "nota lote-nota" }, t("lote.nota")),

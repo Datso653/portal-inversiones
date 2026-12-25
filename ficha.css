@@ -217,3 +217,12 @@
   .ficha-mov td, .ficha-mov th { padding: 3px 6px !important; font-size: 8.5pt; }
   .ficha-legal { font-size: 7.5pt; }
 }
+
+/* Bandeja de planillas subidas */
+.bandeja-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.bandeja-lista li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 8px; }
+.bandeja-lista li.actual { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.bandeja-nombre { display: grid; gap: 1px; text-align: left; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: inherit; }
+.bandeja-nombre strong { font-weight: 620; text-decoration: underline; text-underline-offset: 3px; }
+.bandeja-nombre span { font-size: 12.5px; color: var(--text-mute); }
+@media print { .ficha-bandeja { display: none !important; } }

@@ -7,7 +7,7 @@ import { localeIntl, t } from "../i18n.js";
 import { dinero, fecha, mesAnio, mesCorto, numero, pct } from "../formato.js";
 import { obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
 import { rangoPredefinido } from "../historia.js";
-import { clientesVisibles } from "../roles.js";
+import { clientesVisibles, puedeVista } from "../roles.js";
 import { irA } from "../ruteo.js";
 import { boton, cabeceraVista, kpi, logoReporte, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas } from "../graficos.js";
@@ -15,7 +15,9 @@ import { tabla } from "../tabla.js";
 import { calculadora, fichaDePortal, finDeMes, grillaAnual, movimientosDelAnio, valoresCuota } from "../ficha.js";
 import { anillo, claseSector } from "./ficha-graficos.js";
 import { bloqueComparar } from "./ficha-comparar.js";
-import { abrirDeLaMarca, planillaCargada, tarjetaRevision, tarjetaSubida } from "./ficha-planilla.js";
+import {
+  abrirDeLaMarca, bandejaPlanillas, elegirPlanilla, planillaCargada, planillasCargadas, tarjetaRevision, tarjetaSubida,
+} from "./ficha-planilla.js";
 
 const ui = { id: null, periodo: "anio12", anioMov: null };
 const capital = (txt) => txt.charAt(0).toUpperCase() + txt.slice(1);
@@ -40,20 +42,29 @@ const monedaDe = (ficha) => (estado.moneda === "USD" && ficha.cuota.USD ? "USD" 
 
 // ---------- Encabezado ----------
 
+/** Abre la ficha de una de las planillas subidas. */
+function verPlanilla(id) {
+  elegirPlanilla(id);
+  Object.assign(ui, { id: "planilla", anioMov: null });
+  irA("ficha");
+}
+
 function selectorCartera(ficha, usuario) {
   const visibles = clientesVisibles(usuario);
-  const planilla = planillaCargada();
-  if (visibles.length < 2 && !planilla) return null;
+  const planillas = planillasCargadas();
+  if (visibles.length < 2 && !planillas.length) return null;
   return h("label", { class: "ficha-selector" },
     h("span", { class: "solo-lectores" }, t("ficha.cartera_de")),
     h("select", {
       class: "control", id: "ficha-cartera",
       onchange: (ev) => {
-        if (ev.target.value === "planilla") { ui.id = "planilla"; irA("ficha"); } else irA(`ficha-${ev.target.value}`);
+        const valor = ev.target.value;
+        if (valor.startsWith("planilla:")) verPlanilla(valor.slice(9)); else irA(`ficha-${valor}`);
       },
     },
     visibles.map((c) => h("option", { value: c.id, selected: c.id === ficha.id }, c.nombre)),
-    planilla ? h("option", { value: "planilla", selected: ficha.origen === "planilla" }, t("ficha.planilla_opcion", { archivo: planilla.archivo })) : null));
+    planillas.map((p) => h("option", { value: `planilla:${p.id}`, selected: ficha.origen === "planilla" && ficha.idPlanilla === p.id },
+      t("ficha.planilla_opcion", { archivo: p.ficha.archivo })))));
 }
 
 function encabezado(ficha, moneda, usuario) {
@@ -278,6 +289,7 @@ export function renderFicha(ruta) {
   return h("div", { class: "vista vista-ficha" },
     membrete(ficha),
     encabezado(ficha, moneda, usuario),
+    asesor ? bandejaPlanillas(ficha, { alElegir: verPlanilla, alLote: puedeVista(usuario, "fichas") ? () => irA("fichas") : null }) : null,
     ...cuerpoFicha(ficha, moneda, { asesor }),
     asesor ? tarjeta({ id: "ficha-subida-bloque", clase: "ficha-subida-tarjeta" }, tarjetaSubida(alCargar)) : null);
 }

@@ -5,7 +5,7 @@
 // VERSION y PRECACHE los escribe herramientas/generar_precache.py: no se editan a mano.
 
 // <generado>
-const VERSION = "portal-5d57768e96";
+const VERSION = "portal-167603cba6";
 const PRECACHE = [
   "./",
   "cuenta.css",
@@ -71,6 +71,7 @@ const PRECACHE = [
   "js/textos/resumen.js",
   "js/textos/revisar.js",
   "js/usuarios-store.js",
+  "js/vara.js",
   "js/vistas/cliente-cobros.js",
   "js/vistas/cliente-grafico.js",
   "js/vistas/cliente-renta-fija.js",

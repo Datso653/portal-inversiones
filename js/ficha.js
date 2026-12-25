@@ -9,6 +9,7 @@
 
 import { indiceDe } from "./historia.js";
 import { esExterno } from "./movimientos.js";
+import { componentesDe, factorVara } from "./vara.js";
 
 const MONEDAS = { ARS: "ars", USD: "usd" };
 
@@ -168,28 +169,58 @@ export function detalleEnDolar(anios, tcDe) {
 /** Contra qué se compara en cada moneda (el primero es la vara del veredicto). */
 export const COMPARAR = { ARS: ["inflacion", "dolar", "plazo_fijo"], USD: ["bonos_usd", "sp500", "plazo_fijo"] };
 
+/** Cómo leer el mercado en la moneda y el dólar de la ficha: serieDe(id) da la serie alineada a la historia. */
+function lectorMercado(ficha, moneda, mercado) {
+  const usaOficial = ficha.dolar !== "mep" && Array.isArray(mercado.oficial);
+  const tc = usaOficial ? mercado.oficial : mercado.mep;
+  const enMoneda = (ars) => (moneda === "USD" && ars ? ars.map((v, k) => (v === null ? null : v / tc[k])) : ars);
+  const cache = new Map();
+  const serieDe = (id) => {
+    if (id === "dolar" || id === "dolar_mep") return id === "dolar" ? tc : mercado.mep;
+    if (!cache.has(id)) cache.set(id, enMoneda(mercado.benchmarks?.[id]?.ars));
+    return cache.get(id);
+  };
+  return { serieDe, dolar: usaOficial ? "oficial" : "mep" };
+}
+
 /**
  * La cartera contra el mercado en el mismo tramo de la ficha [i0, i1].
  * mercado: { fechas, mep, oficial?, benchmarks: { id: { ars } } } (la historia semanal del portal).
+ * vara: contra qué se juzga (simple o compuesta, ver vara.js); va primera y el veredicto la usa.
  * En dólares todo se pasa con el dólar de la ficha (oficial o MEP), así se compara con la misma vara.
  * Null si el tramo empieza antes de la historia del mercado.
  */
-export function comparacion(ficha, moneda, i0, i1, mercado) {
+export function comparacion(ficha, moneda, i0, i1, mercado, vara = null) {
   const f = mercado?.fechas || [];
   const desde = ficha.fechas[i0];
   const hasta = ficha.fechas[i1];
   if (!f.length || desde < f[0] || i1 <= i0) return null;
   const j0 = indiceDe(f, desde);
   const j1 = Math.max(j0, indiceDe(f, hasta));
-  const usaOficial = ficha.dolar !== "mep" && Array.isArray(mercado.oficial);
-  const tc = usaOficial ? mercado.oficial : mercado.mep;
-  const variacion = (serie) => (serie?.[j0] && serie?.[j1] ? serie[j1] / serie[j0] - 1 : null);
-  const enMoneda = (ars) => (moneda === "USD" && ars ? ars.map((v, k) => (v === null ? null : v / tc[k])) : ars);
-  const filas = COMPARAR[moneda].map((id) => ({
-    id, rend: id === "dolar" ? variacion(tc) : variacion(enMoneda(mercado.benchmarks?.[id]?.ars)),
-  })).filter((x) => x.rend !== null);
+  const { serieDe, dolar } = lectorMercado(ficha, moneda, mercado);
+  const primera = vara === "dolar_mep" && dolar === "mep" ? "dolar" : vara;
+  const ids = [...new Set([primera || COMPARAR[moneda][0], ...COMPARAR[moneda]])];
+  const filas = ids.map((id) => {
+    const factor = factorVara(id, serieDe, j0, j1);
+    return { id, rend: factor === null ? null : factor - 1, compuesta: componentesDe(id).length > 1 };
+  }).filter((x) => x.rend !== null);
   const cuota = ficha.cuota[moneda];
-  return { desde, hasta, dolar: usaOficial ? "oficial" : "mep", cartera: cuota[i1] / cuota[i0] - 1, filas };
+  return { desde, hasta, dolar, cartera: cuota[i1] / cuota[i0] - 1, filas };
+}
+
+/**
+ * Índices y vara en base 100 desde el comienzo del tramo, en las fechas de la ficha (para el gráfico).
+ * Devuelve { id: [valores] } (null donde el índice todavía no existía) o null si el mercado no cubre el tramo.
+ */
+export function base100Mercado(ficha, moneda, i0, i1, mercado, ids) {
+  const f = mercado?.fechas || [];
+  if (!f.length || ficha.fechas[i0] < f[0]) return null;
+  const { serieDe } = lectorMercado(ficha, moneda, mercado);
+  const js = ficha.fechas.slice(i0, i1 + 1).map((iso) => indiceDe(f, iso));
+  return Object.fromEntries(ids.map((id) => [id, js.map((j) => {
+    const factor = factorVara(id, serieDe, js[0], j);
+    return factor === null ? null : 100 * factor;
+  })]));
 }
 
 // ---------- Armado desde el portal o desde la planilla ----------

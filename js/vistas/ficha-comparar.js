@@ -3,7 +3,10 @@
 import { h } from "../dom.js";
 import { t } from "../i18n.js";
 import { fecha, pct, puntosAbs } from "../formato.js";
-import { obtenerHistoria } from "../datos.js";
+import { BENCH_PERFIL, obtenerCliente, obtenerHistoria } from "../datos.js";
+import { estado, repintar } from "../estado.js";
+import { benchDe } from "../calculos.js";
+import { VARAS, elegirVara, varaElegida } from "../vara.js";
 import { tarjeta } from "../componentes.js";
 import { comparacion } from "../ficha.js";
 
@@ -26,9 +29,26 @@ function barras(items) {
 
 const nombre = (id, dolar) => t(`ficha.comp.${id}`, { dolar: t(`ficha.dolar.${dolar}`) });
 
+/** La vara de la ficha: la del cliente (elegida por el asesor o la de su perfil); una planilla suelta usa la de la moneda. */
+export function varaDeFicha(ficha) {
+  const c = ficha.origen === "portal" ? obtenerCliente(ficha.id) : null;
+  return c ? benchDe(c) : null;
+}
+
+/** Para el asesor: contra qué se mide este cliente (queda guardado para él). */
+function selectorVara(ficha) {
+  const c = obtenerCliente(ficha.id);
+  const elegida = varaElegida(c.id) || "perfil";
+  const delPerfil = t(`ficha.comp.${BENCH_PERFIL[c.perfil] || "inflacion"}`, { dolar: "MEP" });
+  return h("label", { class: "ficha-vara" }, h("span", {}, t("ficha.vara")),
+    h("select", { class: "control", id: "ficha-vara", onchange: (ev) => { elegirVara(c.id, ev.target.value); repintar(); } },
+      VARAS.map((v) => h("option", { value: v, selected: v === elegida },
+        v === "perfil" ? t("ficha.vara_perfil", { vara: delPerfil }) : t(`ficha.comp.${v}`, { dolar: "MEP" })))));
+}
+
 /** La tarjeta para el tramo [i0, i1] de la ficha, o nada si el mercado no llega a cubrirlo. */
-export function bloqueComparar(ficha, moneda, i0, i1) {
-  const comp = comparacion(ficha, moneda, i0, i1, obtenerHistoria());
+export function bloqueComparar(ficha, moneda, [i0, i1], { lote = false } = {}) {
+  const comp = comparacion(ficha, moneda, i0, i1, obtenerHistoria(), varaDeFicha(ficha));
   if (!comp || !comp.filas.length) return null;
   const items = [
     { etiqueta: t("ficha.comp.cartera"), valor: comp.cartera, cartera: true },
@@ -39,9 +59,11 @@ export function bloqueComparar(ficha, moneda, i0, i1) {
   const veredicto = t(dif >= 0 ? "ficha.comp_gano" : "ficha.comp_perdio", {
     ref: t(`ficha.comp_ref.${vara.id}`, { dolar: t(`ficha.dolar.${comp.dolar}`) }), pp: puntosAbs(dif),
   });
+  const asesor = estado.usuario?.rol !== "cliente";
   return tarjeta({
     titulo: t("ficha.comparar"), id: "ficha-comparar", clase: "ficha-comparar",
     nota: t("ficha.comparar_nota", { desde: fecha(comp.desde), hasta: fecha(comp.hasta) }),
+    acciones: asesor && !lote && ficha.origen === "portal" ? selectorVara(ficha) : null,
   },
   h("p", { class: `comp-veredicto ${dif >= 0 ? "pos" : "neg"}`, id: "ficha-comp-veredicto" }, veredicto),
   barras(items),

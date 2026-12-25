@@ -5,7 +5,7 @@ import { h } from "../dom.js";
 import { estado, repintar, setMoneda } from "../estado.js";
 import { localeIntl, t } from "../i18n.js";
 import { dinero, fecha, mesAnio, mesCorto, numero, pct } from "../formato.js";
-import { detalleDeCliente, obtenerCliente, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
+import { detalleDeCliente, obtenerCliente, obtenerHistoria, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
 import { selectorDolar } from "./selector-dolar.js";
 import { mayorCaida, rangoPredefinido } from "../historia.js";
 import { clientesVisibles, puedeVista } from "../roles.js";
@@ -13,14 +13,14 @@ import { irA } from "../ruteo.js";
 import { boton, cabeceraVista, kpi, logoReporte, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas } from "../graficos.js";
 import { tabla } from "../tabla.js";
-import { calculadora, fichaDePortal, finDeMes, grillaAnual, movimientosDelAnio, valoresCuota } from "../ficha.js";
+import { base100Mercado, calculadora, fichaDePortal, finDeMes, grillaAnual, movimientosDelAnio, valoresCuota } from "../ficha.js";
 import { anillo, claseSector } from "./ficha-graficos.js";
-import { bloqueComparar } from "./ficha-comparar.js";
+import { bloqueComparar, varaDeFicha } from "./ficha-comparar.js";
 import {
   abrirDeLaMarca, bandejaPlanillas, elegirPlanilla, planillaCargada, planillasCargadas, tarjetaRevision, tarjetaSubida,
 } from "./ficha-planilla.js";
 
-const ui = { id: null, periodo: "anio12", anioMov: null };
+const ui = { id: null, periodo: "anio12", anioMov: null, comparar: [] };
 const capital = (txt) => txt.charAt(0).toUpperCase() + txt.slice(1);
 /** Fecha corta con números (14/03/26): entra en la columna angosta de los valores. */
 const fechaNum = (iso) => new Intl.DateTimeFormat(localeIntl(), { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -114,22 +114,48 @@ function numerosPrincipales(ficha, moneda, actual) {
 /** Tramo del gráfico (y del bloque contra el mercado): los últimos 12 meses o desde el alta. */
 const tramoGrafico = (ficha) => (ui.periodo === "inicio" ? [0, ficha.fechas.length - 1] : rangoPredefinido(ficha.fechas, "anio12"));
 
+const COLOR_COMPARAR = { sp500: "var(--c-sp500)", nasdaq: "var(--c-bonos_ars)", vara: "var(--c-inflacion)" };
+
+/** Botones para sumar al gráfico, en base 100, el S&P 500, el Nasdaq-100 y la vara del cliente. */
+function chipsComparar(opciones) {
+  return h("div", { class: "ficha-chips", role: "group", "aria-label": t("ficha.comparar_con") },
+    h("span", {}, t("ficha.comparar_con")),
+    opciones.map((id) => {
+      const activo = ui.comparar.includes(id);
+      return h("button", {
+        type: "button", class: "chip-alternar", id: `ficha-comp-${id}`, "aria-pressed": activo ? "true" : "false",
+        onclick: () => { ui.comparar = activo ? ui.comparar.filter((x) => x !== id) : [...ui.comparar, id]; repintar(); },
+      }, h("span", { class: "punto-serie", style: { background: COLOR_COMPARAR[id] } }), id === "vara" ? t("ficha.vara_corta") : t(`ficha.comp.${id}`));
+    }));
+}
+
 function bloqueEvolucion(ficha, moneda, [i0, i1], lote) {
   const serie = ficha.cuota[moneda];
+  const vara = varaDeFicha(ficha);
+  const opciones = ["sp500", "nasdaq", ...(vara && vara !== "sp500" ? ["vara"] : [])];
+  const pedidas = ui.comparar.filter((id) => opciones.includes(id));
+  const ids = pedidas.map((id) => (id === "vara" ? vara : id));
+  const mercado = ids.length ? base100Mercado(ficha, moneda, i0, i1, obtenerHistoria(), ids) : null;
+  const cuota = serie.slice(i0, i1 + 1);
   const host = h("div", { class: "grafico-host" });
   graficoLineas(host, {
-    fechas: ficha.fechas.slice(i0, i1 + 1), altura: 300, sinEtiquetasFin: true, ariaLabel: t("ficha.grafico_aria"),
-    series: [{ id: "cuota", etiqueta: t("ficha.cuota"), valores: serie.slice(i0, i1 + 1), color: "var(--c-cartera)", ancho: 2.5, principal: true }],
+    fechas: ficha.fechas.slice(i0, i1 + 1), altura: 300, sinEtiquetasFin: !mercado, ariaLabel: t("ficha.grafico_aria"),
+    series: [
+      { id: "cuota", etiqueta: mercado ? t("ficha.comp.cartera") : t("ficha.cuota"), valores: mercado ? cuota.map((v) => (100 * v) / cuota[0]) : cuota, color: "var(--c-cartera)", ancho: 2.5, principal: true },
+      ...(mercado ? pedidas.map((id, k) => ({
+        id, etiqueta: id === "vara" ? t("ficha.vara_corta") : t(`ficha.comp.${id}`), valores: mercado[ids[k]], color: COLOR_COMPARAR[id], ancho: 1.8,
+      })) : []),
+    ],
     formatoEje: (v) => numero(v, v >= 1000 ? 0 : 1), formatoPunto: (v) => numero(v, 2),
   });
   const periodos = segmentado({
     etiqueta: t("ficha.evolucion"), activo: ui.periodo, idBase: "ficha-periodo", onCambio: (p) => { ui.periodo = p; repintar(); },
     opciones: [{ valor: "anio12", texto: t("ficha.p12") }, { valor: "inicio", texto: t("ficha.palta") }],
   });
-  return tarjeta({
-    titulo: t("ficha.evolucion"), acciones: lote ? null : periodos, id: "ficha-evolucion", clase: "ficha-evolucion",
-    nota: t(ficha.origen === "planilla" ? "ficha.evolucion_nota_planilla" : "ficha.evolucion_nota"),
-  }, host, lineaCaida(ficha, serie, i0, i1));
+  const nota = mercado ? t("ficha.evolucion_nota_base100", { desde: fecha(ficha.fechas[i0]) })
+    : t(ficha.origen === "planilla" ? "ficha.evolucion_nota_planilla" : "ficha.evolucion_nota");
+  return tarjeta({ titulo: t("ficha.evolucion"), acciones: lote ? null : periodos, id: "ficha-evolucion", clase: "ficha-evolucion", nota },
+    lote ? null : chipsComparar(opciones), host, lineaCaida(ficha, serie, i0, i1));
 }
 
 /** La peor caída del tramo, de pico a piso, con sus fechas (medida con los cierres de mes de la ficha). */
@@ -285,7 +311,7 @@ export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false } = {}
     asesor && !lote ? tarjetaRevision(ficha) : null,
     numerosPrincipales(ficha, moneda, grilla[grilla.length - 1]),
     h("div", { class: "ficha-fila" },
-      h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, ...tramo)),
+      h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote })),
       h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), lote ? null : bloqueCalculadora(ficha, moneda))),
     bloqueCartera(ficha),
     bloqueRendimientos(ficha, moneda, grilla),

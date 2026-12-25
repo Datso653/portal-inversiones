@@ -81,6 +81,7 @@ export const ES = {
   "bench.corto.plazo_fijo": "Plazo fijo",
   "bench.corto.dolar_mep": "Dólar MEP",
   "bench.corto.sp500": "S&P 500",
+  "bench.corto.mixto_usd": "50 % bonos USD + 50 % S&P",
   "bench.corto.bonos_usd": "Bonos USD",
   "bench.corto.bonos_ars": "Bonos $",
   "bench.corto.acciones_arg": "Acciones AR",

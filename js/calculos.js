@@ -2,6 +2,7 @@
 // No se recalcula ningún rendimiento neto de aportes (TWR): se usan los del archivo.
 import { estado } from "./estado.js";
 import { dinero } from "./formato.js";
+import { factorVara, varaElegida } from "./vara.js";
 import {
   obtenerMep, obtenerTc, obtenerFechas, obtenerMeta, ultimo, aMoneda, idxDeFecha, serieBench, serieCartera,
   clienteEnPantalla, dolarEnPantalla, detalleDeCliente, BENCH_PERFIL,
@@ -58,12 +59,14 @@ export function rendTenencia(t, moneda = estado.moneda) {
   return ((1 + t.rend_ars) * tc[0]) / tc[ultimo()] - 1;
 }
 
+/** Rendimiento de una vara (simple o compuesta) desde `desde` hasta el último dato del año. */
 export function rendBench(id, moneda = estado.moneda, desde = 0) {
-  const s = serieBench(id, moneda);
-  return s[s.length - 1] / s[desde] - 1;
+  const fin = obtenerFechas().length - 1;
+  return factorVara(id, (x) => serieBench(x, moneda), desde, fin) - 1;
 }
 
-export const benchDe = (c) => BENCH_PERFIL[c.perfil] || "inflacion"; // un perfil que el usuario inventó compara contra la inflación
+/** La vara del cliente: la que eligió el asesor o la de su perfil (un perfil inventado compara contra la inflación). */
+export const benchDe = (c) => varaElegida(c.id) || BENCH_PERFIL[c.perfil] || "inflacion";
 
 /** Diferencia (en fracción) entre el rendimiento neto y el del benchmark de su perfil. */
 export const difVsBench = (c, moneda = estado.moneda) => rendNeto(c, moneda) - rendBench(benchDe(c), moneda);

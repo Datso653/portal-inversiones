@@ -190,3 +190,20 @@ test("con otro dólar cambia el rendimiento en dólares (y en pesos no)", () => 
   cerca(a.meses[1].ars.rend, b.meses[1].ars.rend);
   cerca(a.totales.usd.rend, (1 + a.meses[0].usd.rend) * (1 + a.meses[1].usd.rend) - 1);
 });
+
+test("vara compuesta (50 % bonos en dólares + 50 % S&P 500): va primera, el veredicto la usa, y la base 100 arranca en 100", async () => {
+  const { base100Mercado } = await import("../js/ficha.js");
+  const mercado = {
+    fechas: ["2025-12-26", "2026-01-30", "2026-02-27"], mep: [1000, 1000, 1000], oficial: [1000, 1000, 1000],
+    benchmarks: { inflacion: { ars: [100, 103, 106] }, plazo_fijo: { ars: [100, 102, 104] }, bonos_usd: { ars: [100, 104, 110] }, sp500: { ars: [100, 90, 120] }, nasdaq: { ars: [100, 95, 130] } },
+  };
+  const ficha = { dolar: "mep", fechas: ["2025-12-31", "2026-01-31", "2026-02-28"], cuota: { ARS: [100, 101, 112], USD: [100, 101, 112] } };
+  const comp = comparacion(ficha, "USD", 0, 2, mercado, "mixto_usd");
+  assert.equal(comp.filas[0].id, "mixto_usd");
+  cerca(comp.filas[0].rend, 0.5 * 1.10 + 0.5 * 1.20 - 1); // comprado al empezar y quieto: 15 %
+  assert.deepEqual(comp.filas.slice(1).map((x) => x.id), ["bonos_usd", "sp500", "plazo_fijo"]);
+  const b = base100Mercado(ficha, "USD", 0, 2, mercado, ["sp500", "nasdaq", "mixto_usd"]);
+  [100, 90, 120].forEach((v, k) => cerca(b.sp500[k], v));
+  cerca(b.mixto_usd[1], 100 * (0.5 * 1.04 + 0.5 * 0.9));
+  cerca(b.nasdaq[2], 130);
+});

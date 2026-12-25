@@ -229,3 +229,12 @@
 .ficha-caida { margin-top: 10px; font-size: 14px; color: var(--text-dim); }
 .ficha-caida strong { font-variant-numeric: tabular-nums; }
 @media print { .ficha-caida { margin-top: 4px; font-size: 8.5pt; } }
+
+/* Sumar índices al gráfico y elegir la vara */
+.ficha-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -4px 0 10px; font-size: 13px; color: var(--text-mute); }
+.chip-alternar { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-dim); font: inherit; cursor: pointer; }
+.chip-alternar[aria-pressed="true"] { border-color: var(--text-dim); color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
+.punto-serie { width: 9px; height: 9px; border-radius: 50%; }
+.ficha-vara { display: grid; gap: 3px; font-size: 12.5px; color: var(--text-mute); }
+.ficha-vara .control { min-width: 0; max-width: 260px; font-size: 13.5px; padding-block: 6px; }
+@media print { .ficha-chips, .ficha-vara { display: none !important; } }

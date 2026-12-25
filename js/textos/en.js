@@ -81,6 +81,7 @@ export const EN = {
   "bench.corto.plazo_fijo": "Term deposit",
   "bench.corto.dolar_mep": "MEP dollar",
   "bench.corto.sp500": "S&P 500",
+  "bench.corto.mixto_usd": "50% USD bonds + 50% S&P",
   "bench.corto.bonos_usd": "USD bonds",
   "bench.corto.bonos_ars": "Peso bonds",
   "bench.corto.acciones_arg": "AR stocks",

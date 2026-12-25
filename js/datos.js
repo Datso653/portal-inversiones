@@ -10,6 +10,7 @@ import { aplicarReclasificaciones, conClaves, esExterno, movimientosDeSeries } f
 import { cambiosDe } from "./reclasificaciones.js";
 import { detalleEnDolar } from "./ficha.js";
 import { indiceDe } from "./historia.js";
+import { NOMBRES_VARA } from "./vara.js";
 
 let D = null; // datos cargados (privado: no se exporta)
 let importadas = []; // carteras que el usuario importó en esta sesión (viven solo en memoria)
@@ -113,7 +114,7 @@ export const obtenerClientes = () => D.clientes;
 export const obtenerCliente = (id) => D.porId[id] || null;
 /** { id: { es, en, fuente, origen, ars:[…], usd:[…] } } */
 export const obtenerBenchmarks = () => D.benchmarks;
-export const obtenerBenchmark = (id) => D.benchmarks[id];
+export const obtenerBenchmark = (id) => D.benchmarks[id] || NOMBRES_VARA[id];
 /** Nombres de las clases de activo: { id: [es, en] } */
 export const obtenerClases = () => D.clases;
 /** Mercado real del día (MEP, inflación, BADLAR, S&P 500, GD35, soja). */

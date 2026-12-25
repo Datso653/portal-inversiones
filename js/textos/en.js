@@ -223,7 +223,7 @@ export const EN = {
   "cliente.explica_sin_flujos": "This client had no deposits or withdrawals during the year, so the simple return and the return net of deposits are the same.",
   "cliente.porque": "Why did it return {rend}?",
   "cliente.porque_nota": "How much each holding added or took away, in points of the net return (in pesos).",
-  "cliente.porque_suma": "The bars add up to the return net of deposits ({rend}); there may be one-tenth differences from rounding.",
+  "cliente.porque_suma": "The bars are measured week by week; they may differ by a few tenths from the year's return, which follows the factsheet's month-by-month count.",
   "cliente.porque_pesos": "Attribution is calculated in pesos.",
   "cliente.tenencias": "Holdings",
   "cliente.tenencias_nota": "Return is shown in the chosen currency; contribution is always in pesos.",

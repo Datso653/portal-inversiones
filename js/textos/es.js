@@ -223,7 +223,7 @@ export const ES = {
   "cliente.explica_sin_flujos": "Este cliente no tuvo aportes ni retiros en el año, por eso el rendimiento simple y el neto de aportes coinciden.",
   "cliente.porque": "¿Por qué rindió {rend}?",
   "cliente.porque_nota": "Cuánto sumó o restó cada tenencia, en puntos del rendimiento neto de aportes (en pesos).",
-  "cliente.porque_suma": "Las barras suman el rendimiento neto de aportes ({rend}); puede haber diferencias de una décima por redondeo.",
+  "cliente.porque_suma": "Las barras se miden semana a semana; pueden diferir en unas décimas del rendimiento del año, que sale de la cuenta mes a mes de la ficha.",
   "cliente.porque_pesos": "La atribución se calcula en pesos.",
   "cliente.tenencias": "Tenencias",
   "cliente.tenencias_nota": "El rendimiento está en la moneda elegida; el aporte al rendimiento, siempre en pesos.",

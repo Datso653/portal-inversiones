@@ -13,7 +13,23 @@
 
 /* Evolución + columna de valores y calculadora */
 .ficha-fila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
-.ficha-columna { display: grid; gap: 16px; }
+.ficha-columna, .ficha-izquierda { display: grid; gap: 16px; }
+
+/* La cartera contra el mercado: veredicto en una línea y barras con el cero en su lugar */
+.comp-veredicto { margin: 2px 0 14px; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+.comp-veredicto.pos { color: var(--pos); }
+.comp-veredicto.neg { color: var(--warn); }
+.comp-barras { display: grid; gap: 9px; }
+.comp-fila { display: grid; grid-template-columns: minmax(120px, 30%) minmax(0, 1fr) 64px; align-items: center; gap: 12px; font-size: 14px; color: var(--text-dim); }
+.comp-pista { position: relative; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.comp-cero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--text-mute); }
+.comp-relleno { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: color-mix(in srgb, var(--text-mute) 70%, transparent); }
+.comp-fila.cartera { color: var(--text); font-weight: 650; }
+.comp-fila.cartera .comp-relleno { background: var(--c-cartera, var(--acento)); }
+.comp-valor { text-align: right; font-variant-numeric: tabular-nums; }
+.comp-fila:not(.cartera) .comp-valor { color: var(--text-dim); }
+.ficha-comparar .fuente-linea { margin-top: 12px; }
+
 .ficha-valores { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .ficha-valores th, .ficha-valores td { padding: 9px 4px; border-bottom: 1px solid var(--border); text-align: left; font-weight: 500; }
 .ficha-valores thead th { font-size: 13px; font-weight: 500; color: var(--text-mute); }
@@ -69,6 +85,28 @@
 /* Movimientos de la cuenta */
 .ficha-mov tbody tr:last-child td { border-top: 2px solid var(--border-hi); font-weight: 650; }
 .ficha-mov sup { color: var(--warn); font-weight: 800; margin-left: 2px; }
+/* En el celular: un renglón por mes (mes, al cierre y resultado); lo que entró o salió, abajo y chico */
+@media screen and (max-width: 760px) {
+  .ficha-mov.tabla.stack thead { display: block; }
+  .ficha-mov.tabla.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) 31% 31%; column-gap: 10px; row-gap: 1px;
+    margin: 0; padding: 9px 2px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+  .ficha-mov.tabla.stack th, .ficha-mov.tabla.stack td { display: block; width: auto; padding: 0; border: 0; text-align: left; }
+  .ficha-mov.tabla.stack .num { text-align: right; }
+  .ficha-mov.tabla.stack td::before { content: none; }
+  .ficha-mov.tabla.stack tr > :nth-child(2) { display: none; }
+  .ficha-mov.tabla.stack tr > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .ficha-mov.tabla.stack tbody tr > :nth-child(1) { font-size: 15px; font-weight: 600; }
+  .ficha-mov.tabla.stack tr > :nth-child(5) { grid-column: 2; grid-row: 1; }
+  .ficha-mov.tabla.stack tr > :nth-child(6) { grid-column: 3; grid-row: 1; }
+  .ficha-mov.tabla.stack thead tr > :nth-child(3), .ficha-mov.tabla.stack thead tr > :nth-child(4) { display: none; }
+  .ficha-mov.tabla.stack td:nth-child(3), .ficha-mov.tabla.stack td:nth-child(4) { grid-column: 1 / -1; text-align: left; font-size: 12.5px; color: var(--text-mute); }
+  .ficha-mov.tabla.stack td:nth-child(3)::before, .ficha-mov.tabla.stack td:nth-child(4)::before { content: attr(data-label) ": "; font-size: inherit; color: inherit; }
+  .ficha-mov.tabla.stack td.vacia { display: none; }
+  .ficha-mov.tabla.stack thead th { font-size: 12.5px; color: var(--text-mute); font-weight: 500; }
+  .ficha-mov.tabla.stack tbody tr:last-child { border-bottom: 0; border-top: 2px solid var(--border-hi); }
+  .ficha-mov.tabla.stack tbody tr:last-child td { border-top: 0; }
+  .grilla-rend tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg-elev); }
+}
 
 /* Para revisar (solo el asesor) */
 .ficha-revisar { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--warn) 7%, transparent), transparent 70%), var(--bg-elev); }
@@ -114,17 +152,68 @@
   .composicion { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .ficha-subida { grid-template-columns: minmax(0, 1fr); }
   .ficha-selector .control { min-width: 0; width: 100%; }
+  .comp-fila { grid-template-columns: minmax(96px, 34%) minmax(0, 1fr) 56px; gap: 8px; font-size: 13px; }
 }
 
-/* En papel: la ficha sola, en claro, sin controles ni lo que revisa el asesor. */
+/* Membrete (logo + fecha): solo en papel, salvo en el lote, que en pantalla ya se ve como hojas. */
+.ficha-membrete { display: none; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--text); }
+.ficha-membrete-fecha { font-size: 13px; color: var(--text-dim); }
+
+/* Fichas del mes: una hoja por cliente */
+.vista-fichas { display: grid; gap: 22px; }
+.lote-nota { margin: -6px 0 0; }
+.ficha-hoja { padding: 26px 28px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+.ficha-hoja .ficha-membrete { display: flex; }
+.ficha-hoja-cab h2 { font-size: clamp(30px, 3.2vw, 44px); font-weight: 630; line-height: 1; letter-spacing: -.05em; }
+.ficha-hoja-cab .bajada { margin-top: 6px; color: var(--text-dim); }
+
+/* En papel: la ficha en claro, sin controles ni lo que revisa el asesor, en dos hojas A4
+   (arriba los números, la evolución, el mercado, los valores y la cartera; atrás la grilla y los movimientos). */
 @media print {
-  .vista-ficha { gap: 10px; }
-  .vista-ficha .vista-acciones, .ficha-revisar, .ficha-subida-tarjeta, .vista-ficha .segmentado, .ficha-como, #ficha-calculadora { display: none !important; }
-  .vista-ficha .grafico-host { height: auto !important; min-height: 0 !important; }
-  .ficha-columna { grid-template-columns: minmax(0, 1fr); }
+  .vista-ficha { gap: 7px; font-size: 9pt; }
+  .vista-ficha .vista-acciones, .ficha-revisar, .ficha-subida-tarjeta, .vista-ficha .segmentado, .ficha-como, #ficha-calculadora,
+  .vista-fichas > .banner, .lote-nota { display: none !important; }
+  .ficha-membrete { display: flex !important; padding-bottom: 5px; border-bottom-color: #1F1A13; }
+  .ficha-membrete .logo-oscuro { display: none !important; }
+  .ficha-membrete .logo-claro { display: inline-block !important; }
+  .ficha-membrete .logo-imagen { max-height: 30px; width: auto; }
+  .ficha-membrete-fecha { font-size: 9pt; }
+  .vista-ficha > .banner { min-height: 0; margin: 0; padding: 2px 0 4px; border: 0; background: none; }
+  .vista-ficha > .banner > svg, .vista-ficha > .banner .arte-seccion { display: none !important; }
+  .vista-ficha > .banner h1 { font-size: 24pt; margin-bottom: 2px; }
+  .vista-ficha > .banner .bajada, .ficha-hoja-cab .bajada { font-size: 9.5pt; }
+  .ficha-hoja { padding: 0; border: 0; border-radius: 0; background: none; break-before: page; display: grid; gap: 7px; }
+  .ficha-hoja:first-of-type { break-before: auto; }
+  .ficha-hoja-cab h2 { font-size: 24pt; }
+  .vista-ficha .tarjeta { padding: 8px 12px; margin: 0; }
+  .vista-ficha .tarjeta-cab { margin-bottom: 5px; }
+  .vista-ficha .tarjeta h2 { font-size: 12pt; }
+  .vista-ficha .tarjeta .nota { font-size: 8pt; }
   .vista-ficha .tarjeta, .ficha-numeros .kpi { break-inside: avoid; }
-  .ficha-fila { grid-template-columns: minmax(0, 1fr); }
-  .vista-ficha .grafico-host svg { max-width: 100%; height: auto; }
-  .grilla-rend { min-width: 0; font-size: 8.5pt; }
-  .grilla-rend th, .grilla-rend td { padding: 5px 3px; }
+  .ficha-numeros { gap: 7px; }
+  .ficha-numeros .kpi { padding: 7px 12px; }
+  .ficha-numeros .kpi-valor { font-size: 20pt; }
+  /* Evolución a lo ancho; abajo, el mercado y los valores lado a lado */
+  .ficha-fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
+  .ficha-izquierda, .ficha-columna { display: contents; }
+  .ficha-fila .ficha-evolucion { grid-column: 1 / -1; }
+  .vista-ficha .grafico-host { height: auto !important; min-height: 0 !important; }
+  .vista-ficha .grafico-host svg { width: 100%; max-width: 100%; height: auto; max-height: 48mm; }
+  .comp-veredicto { font-size: 10.5pt; margin: 0 0 6px; }
+  .comp-barras { gap: 4px; }
+  .comp-fila { font-size: 8.5pt; grid-template-columns: 34% minmax(0, 1fr) 15%; gap: 6px; }
+  .comp-pista { height: 8px; }
+  .ficha-comparar .fuente-linea { margin-top: 5px; font-size: 7.5pt; }
+  .ficha-valores { font-size: 9pt; }
+  .ficha-valores th, .ficha-valores td { padding: 4px 3px; }
+  .composicion { gap: 14px; }
+  .composicion svg { width: 34mm; height: auto; }
+  .ficha-tenencias td, .ficha-tenencias th { padding: 3px 4px; font-size: 8.5pt; }
+  /* Atrás: grilla y movimientos */
+  .vista-ficha #ficha-rendimientos, .vista-ficha [id^="ficha-rendimientos--"] { break-before: page; }
+  .grilla-rend { min-width: 0; font-size: 8pt; }
+  .grilla-rend th, .grilla-rend td { padding: 4px 3px; }
+  .grilla-rend tbody th { position: static; }
+  .ficha-mov td, .ficha-mov th { padding: 3px 6px !important; font-size: 8.5pt; }
+  .ficha-legal { font-size: 7.5pt; }
 }

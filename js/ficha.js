@@ -7,6 +7,8 @@
 //     rendimiento del mes = (final − ingresos + egresos) ÷ inicial − 1, encadenado desde 100.
 //   Así la ficha da exactamente lo mismo que el Excel (el motor lo verifica contra la planilla).
 
+import { indiceDe } from "./historia.js";
+
 const MONEDAS = { ARS: "ars", USD: "usd" };
 
 /** Último día del mes "AAAA-MM". */
@@ -75,6 +77,35 @@ export function calculadora(fechas, cuota, desde, hasta) {
   const i0 = indice(desde);
   const i1 = Math.max(i0, indice(hasta));
   return { desde: fechas[i0], hasta: fechas[i1], inicio: cuota[i0], fin: cuota[i1], rend: cuota[i1] / cuota[i0] - 1 };
+}
+
+// ---------- La cartera contra el mercado ----------
+
+/** Contra qué se compara en cada moneda (el primero es la vara del veredicto). */
+export const COMPARAR = { ARS: ["inflacion", "dolar", "plazo_fijo"], USD: ["bonos_usd", "sp500", "plazo_fijo"] };
+
+/**
+ * La cartera contra el mercado en el mismo tramo de la ficha [i0, i1].
+ * mercado: { fechas, mep, oficial?, benchmarks: { id: { ars } } } (la historia semanal del portal).
+ * En dólares todo se pasa con el dólar de la ficha (oficial o MEP), así se compara con la misma vara.
+ * Null si el tramo empieza antes de la historia del mercado.
+ */
+export function comparacion(ficha, moneda, i0, i1, mercado) {
+  const f = mercado?.fechas || [];
+  const desde = ficha.fechas[i0];
+  const hasta = ficha.fechas[i1];
+  if (!f.length || desde < f[0] || i1 <= i0) return null;
+  const j0 = indiceDe(f, desde);
+  const j1 = Math.max(j0, indiceDe(f, hasta));
+  const usaOficial = ficha.dolar !== "mep" && Array.isArray(mercado.oficial);
+  const tc = usaOficial ? mercado.oficial : mercado.mep;
+  const variacion = (serie) => (serie?.[j0] && serie?.[j1] ? serie[j1] / serie[j0] - 1 : null);
+  const enMoneda = (ars) => (moneda === "USD" && ars ? ars.map((v, k) => (v === null ? null : v / tc[k])) : ars);
+  const filas = COMPARAR[moneda].map((id) => ({
+    id, rend: id === "dolar" ? variacion(tc) : variacion(enMoneda(mercado.benchmarks?.[id]?.ars)),
+  })).filter((x) => x.rend !== null);
+  const cuota = ficha.cuota[moneda];
+  return { desde, hasta, dolar: usaOficial ? "oficial" : "mep", cartera: cuota[i1] / cuota[i0] - 1, filas };
 }
 
 // ---------- Armado desde el portal o desde la planilla ----------

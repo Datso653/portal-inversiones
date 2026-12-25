@@ -15,9 +15,9 @@ export const MATRIZ = {
 
 /** Vistas que puede abrir cada rol. */
 const VISTAS_POR_ROL = {
-  admin: ["panel", "clientes", "cliente", "resumen", "trimestre", "revisar", "ficha", "pizarra", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
-  operador: ["panel", "clientes", "cliente", "resumen", "trimestre", "revisar", "ficha", "pizarra", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
-  contador: ["panel", "clientes", "cliente", "resumen", "ficha", "cruces", "reportes", "fuentes", "cuenta"],
+  admin: ["panel", "clientes", "cliente", "resumen", "trimestre", "revisar", "ficha", "fichas", "pizarra", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  operador: ["panel", "clientes", "cliente", "resumen", "trimestre", "revisar", "ficha", "fichas", "pizarra", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  contador: ["panel", "clientes", "cliente", "resumen", "ficha", "fichas", "cruces", "reportes", "fuentes", "cuenta"],
   cliente: ["resumen", "ficha", "reportes", "cuenta"],
 };
 

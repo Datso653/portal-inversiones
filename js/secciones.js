@@ -30,6 +30,7 @@ export const tintaSeccion = (id) => `tinta-${id}`;
 
 /** Sección a la que pertenece una vista ("cliente" vive dentro de Clientes, o es "Mi cartera"). */
 export function seccionDeVista(vista, usuario) {
+  if (vista === "fichas") return "clientes"; // el lote de fichas sale de la lista de clientes
   if (vista !== "cliente" && vista !== "resumen") return vista;
   return usuario && usuario.rol === "cliente" ? "cartera" : "clientes";
 }

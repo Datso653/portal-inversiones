@@ -9,11 +9,12 @@ import { obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
 import { rangoPredefinido } from "../historia.js";
 import { clientesVisibles } from "../roles.js";
 import { irA } from "../ruteo.js";
-import { boton, cabeceraVista, kpi, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
+import { boton, cabeceraVista, kpi, logoReporte, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas } from "../graficos.js";
 import { tabla } from "../tabla.js";
 import { calculadora, fichaDePortal, finDeMes, grillaAnual, movimientosDelAnio, valoresCuota } from "../ficha.js";
 import { anillo, claseSector } from "./ficha-graficos.js";
+import { bloqueComparar } from "./ficha-comparar.js";
 import { abrirDeLaMarca, planillaCargada, tarjetaRevision, tarjetaSubida } from "./ficha-planilla.js";
 
 const ui = { id: null, periodo: "anio12", anioMov: null };
@@ -89,9 +90,11 @@ function numerosPrincipales(ficha, moneda, actual) {
 
 // ---------- Evolución, valores y calculadora ----------
 
-function bloqueEvolucion(ficha, moneda) {
+/** Tramo del gráfico (y del bloque contra el mercado): los últimos 12 meses o desde el alta. */
+const tramoGrafico = (ficha) => (ui.periodo === "inicio" ? [0, ficha.fechas.length - 1] : rangoPredefinido(ficha.fechas, "anio12"));
+
+function bloqueEvolucion(ficha, moneda, [i0, i1], lote) {
   const serie = ficha.cuota[moneda];
-  const [i0, i1] = ui.periodo === "inicio" ? [0, ficha.fechas.length - 1] : rangoPredefinido(ficha.fechas, "anio12");
   const host = h("div", { class: "grafico-host" });
   graficoLineas(host, {
     fechas: ficha.fechas.slice(i0, i1 + 1), altura: 300, sinEtiquetasFin: true, ariaLabel: t("ficha.grafico_aria"),
@@ -103,7 +106,7 @@ function bloqueEvolucion(ficha, moneda) {
     opciones: [{ valor: "anio12", texto: t("ficha.p12") }, { valor: "inicio", texto: t("ficha.palta") }],
   });
   return tarjeta({
-    titulo: t("ficha.evolucion"), acciones: periodos, id: "ficha-evolucion", clase: "ficha-evolucion",
+    titulo: t("ficha.evolucion"), acciones: lote ? null : periodos, id: "ficha-evolucion", clase: "ficha-evolucion",
     nota: t(ficha.origen === "planilla" ? "ficha.evolucion_nota_planilla" : "ficha.evolucion_nota"),
   }, host);
 }
@@ -196,15 +199,15 @@ function etiquetaMes(f) {
   return parcial ? t("ficha.al_dia", { mes: nombre, dia: Number(f.fechaFin.slice(8)) }) : nombre;
 }
 
-function bloqueMovimientos(ficha, moneda) {
-  const mov = movimientosDelAnio(ficha, ui.anioMov, moneda);
+function bloqueMovimientos(ficha, moneda, lote) {
+  const mov = movimientosDelAnio(ficha, lote ? null : ui.anioMov, moneda);
   if (!mov) return null;
   const monto = (v) => (v ? dinero(v, moneda) : "—");
   const columnas = [
     { id: "mes", etiqueta: t("ficha.col_mes"), principal: true, render: (f) => (f.total ? t("ficha.total") : [etiquetaMes(f), f.ajuste ? h("sup", { title: t("ficha.ajustado") }, "*") : null]) },
     { id: "inicial", etiqueta: t("ficha.col_inicial"), num: true, render: (f) => dinero(f.inicial, moneda) },
-    { id: "ingresos", etiqueta: t("ficha.col_ingresos"), num: true, render: (f) => monto(f.ingresos) },
-    { id: "egresos", etiqueta: t("ficha.col_egresos"), num: true, render: (f) => monto(f.egresos) },
+    { id: "ingresos", etiqueta: t("ficha.col_ingresos"), num: true, ocultaVacia: true, render: (f) => monto(f.ingresos) },
+    { id: "egresos", etiqueta: t("ficha.col_egresos"), num: true, ocultaVacia: true, render: (f) => monto(f.egresos) },
     { id: "final", etiqueta: t("ficha.col_final"), num: true, render: (f) => dinero(f.final, moneda) },
     { id: "resultado", etiqueta: t("ficha.col_resultado"), num: true, render: (f) => h("span", { class: f.resultado >= 0 ? "pos" : "neg" }, dinero(f.resultado, moneda, { signo: true })) },
   ];
@@ -213,7 +216,7 @@ function bloqueMovimientos(ficha, moneda) {
     opciones: ficha.anios.map((a) => ({ valor: a.anio, texto: a.anio })),
   });
   return tarjeta({
-    titulo: t("ficha.movimientos"), acciones: anios, id: "ficha-movimientos",
+    titulo: t("ficha.movimientos"), acciones: lote ? null : anios, id: "ficha-movimientos",
     nota: t(ficha.origen === "planilla" ? "ficha.movimientos_nota_planilla" : "ficha.movimientos_nota", { moneda: t(`ficha.moneda.${moneda}`) }),
   }, tabla({ columnas, filas: [...mov.filas, { ...mov.total, total: true }], clase: "ficha-mov" }));
 }
@@ -234,6 +237,33 @@ function pie(ficha, moneda) {
     h("p", { class: "ficha-legal" }, t("ficha.legal")), poweredBy("en-ficha"));
 }
 
+// ---------- Cuerpo de la ficha (la vista y el lote de fichas) ----------
+
+/** Logo de la marca y fecha de la ficha: arriba de la hoja impresa. */
+export const membrete = (ficha) => h("div", { class: "ficha-membrete" }, logoReporte(),
+  h("span", { class: "ficha-membrete-fecha" }, t("ficha.membrete", { fecha: fecha(ficha.fechas[ficha.fechas.length - 1]) })));
+
+/**
+ * Todo lo que va debajo del encabezado. En el lote no van los controles (período, año, calculadora)
+ * ni lo que solo ve el asesor.
+ */
+export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false } = {}) {
+  const grilla = grillaAnual(ficha.fechas, ficha.cuota[moneda]);
+  if (!grilla.length) return [h("p", { class: "vacio" }, t("ficha.sin_datos"))];
+  const tramo = tramoGrafico(ficha);
+  return [
+    asesor && !lote ? tarjetaRevision(ficha) : null,
+    numerosPrincipales(ficha, moneda, grilla[grilla.length - 1]),
+    h("div", { class: "ficha-fila" },
+      h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, ...tramo)),
+      h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), lote ? null : bloqueCalculadora(ficha, moneda))),
+    bloqueCartera(ficha),
+    bloqueRendimientos(ficha, moneda, grilla),
+    bloqueMovimientos(ficha, moneda, lote),
+    pie(ficha, moneda),
+  ];
+}
+
 // ---------- Vista ----------
 
 export function renderFicha(ruta) {
@@ -245,18 +275,9 @@ export function renderFicha(ruta) {
   const ficha = fichaElegida(ruta, usuario);
   if (!ficha) return h("div", { class: "vista vista-ficha" }, h("p", { class: "vacio" }, t("ficha.sin_datos")));
   const moneda = monedaDe(ficha);
-  const grilla = grillaAnual(ficha.fechas, ficha.cuota[moneda]);
-  if (!grilla.length) {
-    return h("div", { class: "vista vista-ficha" }, encabezado(ficha, moneda, usuario), h("p", { class: "vacio" }, t("ficha.sin_datos")));
-  }
   return h("div", { class: "vista vista-ficha" },
+    membrete(ficha),
     encabezado(ficha, moneda, usuario),
-    asesor ? tarjetaRevision(ficha) : null,
-    numerosPrincipales(ficha, moneda, grilla[grilla.length - 1]),
-    h("div", { class: "ficha-fila" }, bloqueEvolucion(ficha, moneda), h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), bloqueCalculadora(ficha, moneda))),
-    bloqueCartera(ficha),
-    bloqueRendimientos(ficha, moneda, grilla),
-    bloqueMovimientos(ficha, moneda),
-    pie(ficha, moneda),
+    ...cuerpoFicha(ficha, moneda, { asesor }),
     asesor ? tarjeta({ id: "ficha-subida-bloque", clase: "ficha-subida-tarjeta" }, tarjetaSubida(alCargar)) : null);
 }

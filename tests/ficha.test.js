@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  agruparRevision, calculadora, fichaDePlanilla, nombreDePlanilla, fichaDePortal, finDeMes, grillaAnual, montosFuera, movimientosDelAnio, valoresCuota,
+  agruparRevision, calculadora, comparacion, fichaDePlanilla, nombreDePlanilla, fichaDePortal, finDeMes, grillaAnual, montosFuera, movimientosDelAnio, valoresCuota,
 } from "../js/ficha.js";
 
 const cerca = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) < tol, `${a} ≠ ${b}`);
@@ -121,4 +121,27 @@ test("con el dato del portal: cada cliente trae su detalle y la grilla coincide 
   // Y queda cerca de la cuotaparte semanal (la misma fórmula, con los flujos en su semana).
   const ultimoAnio = f.anios[0].totales.ars;
   assert.ok(Math.abs(ultimoAnio.rend - ultimoAnio.twr) < 0.02, `mensual ${ultimoAnio.rend} vs semanal ${ultimoAnio.twr}`);
+});
+
+test("la cartera contra el mercado: mismo tramo, en pesos y pasado a dólares", () => {
+  const mercado = {
+    fechas: ["2025-12-26", "2026-01-02", "2026-01-30", "2026-02-27"],
+    mep: [1000, 1010, 1050, 1100],
+    oficial: [900, 905, 930, 990],
+    benchmarks: { inflacion: { ars: [100, 101, 103, 106] }, plazo_fijo: { ars: [100, 100.5, 102, 104] }, bonos_usd: { ars: [null, 1000, 1080, 1210] }, sp500: { ars: [1000, 1000, 1100, 1210] } },
+  };
+  const ficha = { dolar: "oficial", fechas: ["2025-12-31", "2026-01-31", "2026-02-28"], cuota: { ARS: [100, 104, 110], USD: [100, 101, 99] } };
+  const ars = comparacion(ficha, "ARS", 0, 2, mercado);
+  // 31-dic cae en el último dato que no lo pasa (26-dic); 28-feb en el 27-feb.
+  assert.deepEqual([ars.desde, ars.hasta, ars.dolar], ["2025-12-31", "2026-02-28", "oficial"]);
+  cerca(ars.cartera, 0.10);
+  assert.deepEqual(ars.filas.map((x) => x.id), ["inflacion", "dolar", "plazo_fijo"]);
+  cerca(ars.filas[0].rend, 0.06);
+  cerca(ars.filas[1].rend, 990 / 900 - 1); // el dólar de la ficha, no el MEP
+  const usd = comparacion(ficha, "USD", 0, 2, mercado);
+  // Los bonos todavía no existían al empezar: no se comparan. El plazo fijo se pasa con el dólar oficial.
+  assert.deepEqual(usd.filas.map((x) => x.id), ["sp500", "plazo_fijo"]);
+  cerca(usd.filas[1].rend, (104 / 990) / (100 / 900) - 1);
+  // Un tramo que empieza antes de la historia del mercado no se compara.
+  assert.equal(comparacion({ ...ficha, fechas: ["2020-12-31", ...ficha.fechas.slice(1)] }, "ARS", 0, 2, mercado), null);
 });

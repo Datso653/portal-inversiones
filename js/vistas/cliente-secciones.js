@@ -7,7 +7,7 @@ import { obtenerClases, idxDeFecha } from "../datos.js";
 import { badgeOrigen, chip, nombrePerfil, tarjeta } from "../componentes.js";
 import { tabla } from "../tabla.js";
 import { barrasDivergentes, barrasPeso, barraLimite } from "../graficos.js";
-import { montoTxt, rendTenencia, aportesNetos } from "../calculos.js";
+import { montoTxt, rendNeto, rendTenencia, aportesNetos } from "../calculos.js";
 
 const claseNombre = (id) => loc(obtenerClases()[id]);
 const signoClase = (v) => (v >= 0 ? "pos" : "neg");
@@ -17,9 +17,9 @@ export function atribucion(c) {
   const items = c.tenencias.map((x) => ({ etiqueta: x.nombre, valor: x.contrib }));
   if (c.soja) items.push({ etiqueta: claseNombre("futuros"), valor: c.contrib_futuros });
   items.sort((a, b) => b.valor - a.valor);
-  return tarjeta({ titulo: t("cliente.porque", { rend: pct(c.rend_twr_ars) }), nota: t("cliente.porque_nota"), id: "cliente-atribucion" },
+  return tarjeta({ titulo: t("cliente.porque", { rend: pct(rendNeto(c, "ARS")) }), nota: t("cliente.porque_nota"), id: "cliente-atribucion" },
     barrasDivergentes(items.map((it) => ({ ...it, texto: `${puntos(it.valor)} ${t("u.pp")}` }))),
-    h("p", { class: "fuente-linea" }, t("cliente.porque_suma", { rend: pct(c.rend_twr_ars, 1, true) }),
+    h("p", { class: "fuente-linea" }, t("cliente.porque_suma"),
       estado.moneda === "USD" ? ` ${t("cliente.porque_pesos")}` : ""));
 }
 

@@ -4,7 +4,7 @@ import { estado } from "./estado.js";
 import { dinero } from "./formato.js";
 import {
   obtenerMep, obtenerTc, obtenerFechas, obtenerMeta, ultimo, aMoneda, idxDeFecha, serieBench, serieCartera,
-  clienteEnPantalla, dolarEnPantalla, BENCH_PERFIL,
+  clienteEnPantalla, dolarEnPantalla, dolarDeCliente, BENCH_PERFIL,
 } from "./datos.js";
 
 /** Monto en pesos → texto en la moneda activa (compacto por defecto). */
@@ -13,7 +13,23 @@ export const montoTxt = (valorARS, opciones = {}, i = ultimo(), moneda = estado.
 
 // ---------- Cartera de un cliente ----------
 
+/**
+ * Rendimiento del año con la cuenta mensual de la planilla del asesor, si la cartera la trae:
+ * es el mismo número que muestra su ficha (y su Excel). Null si no hay detalle del año en curso.
+ */
+function rendDePlanilla(c, moneda) {
+  const anio = c.detalle?.anios?.[0]; // del más nuevo al más viejo
+  const fechas = obtenerFechas();
+  if (!anio || anio.anio !== fechas[fechas.length - 1].slice(0, 4)) return null;
+  if (moneda === "USD" && c.detalle.dolar !== dolarDeCliente(c)) return null;
+  const rend = anio.totales?.[moneda === "USD" ? "usd" : "ars"]?.rend;
+  return Number.isFinite(rend) ? rend : null;
+}
+
+/** Rendimiento del año neto de aportes y retiros: el de la ficha si hay planilla; si no, el semanal del motor. */
 export function rendNeto(c, moneda = estado.moneda) {
+  const dePlanilla = rendDePlanilla(c, moneda);
+  if (dePlanilla !== null) return dePlanilla;
   if (moneda !== "USD") return c.rend_twr_ars;
   if (c !== clienteEnPantalla() || dolarEnPantalla() !== "oficial") return c.rend_twr_usd;
   const serie = serieCartera(c, moneda);

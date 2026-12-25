@@ -2,8 +2,9 @@
 import { h, montar } from "../dom.js";
 import { estado } from "../estado.js";
 import { t } from "../i18n.js";
-import { clientesVisibles } from "../roles.js";
-import { campo, cabeceraVista, tarjeta, icono } from "../componentes.js";
+import { clientesVisibles, puedeVista } from "../roles.js";
+import { boton, campo, cabeceraVista, tarjeta, icono } from "../componentes.js";
+import { irA } from "../ruteo.js";
 import { tablaClientes, opcionesOrden } from "../tablaClientes.js";
 
 const ORDEN_PERFILES = ["conservador", "moderado", "equilibrado", "agresivo", "dolarizado", "agro"];
@@ -55,7 +56,10 @@ export function renderClientes() {
 
   actualizar();
   return h("div", { class: "vista-clientes" },
-    cabeceraVista({ seccion: "clientes", titulo: t("clientes.titulo"), bajada: t("clientes.bajada") }),
+    cabeceraVista({
+      seccion: "clientes", titulo: t("clientes.titulo"), bajada: t("clientes.bajada"),
+      acciones: puedeVista(estado.usuario, "fichas") ? [boton(t("clientes.fichas"), { id: "clientes-fichas", icon: "imprimir", onclick: () => irA("fichas") })] : null,
+    }),
     tarjeta({ id: "clientes-lista" },
       h("div", { class: "filtros" }, buscador, filtro, ordenMovil),
       contador, zonaTabla,

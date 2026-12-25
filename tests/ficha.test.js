@@ -226,3 +226,20 @@ test("preguntas: qué movió el mes (estimado por clase) y qué sumó más en el
   assert.equal(e.mas.nombre, "GD35");
   assert.equal(e.menos.nombre, "GGAL");
 });
+
+test("financiamiento con cauciones: saldo vigente, tasa promedio ponderada y costo del año", async () => {
+  const { resumenFinanciamiento } = await import("../js/financiamiento.js");
+  const fin = { cauciones: [
+    { inicio: "2026-03-02", vencimiento: "2026-03-16", plazo: 14, monto: 100, tna: 0.30 },
+    { inicio: "2026-12-07", vencimiento: "2026-12-21", plazo: 14, monto: 300, tna: 0.25 },
+    { inicio: "2026-12-14", vencimiento: "2026-12-28", plazo: 14, monto: 100, tna: 0.29 },
+  ] };
+  const r = resumenFinanciamiento(fin, "2026-12-18");
+  assert.equal(r.saldo, 400);                         // las dos de diciembre siguen vigentes
+  cerca(r.tna, (300 * 0.25 + 100 * 0.29) / 400);
+  cerca(r.tnaAnio, (100 * 0.30 + 300 * 0.25 + 100 * 0.29) / 500);
+  // marzo entero (14 días) + lo devengado hasta hoy de las dos vigentes (11 y 4 días)
+  cerca(r.costo, (100 * 0.30 * 14 + 300 * 0.25 * 11 + 100 * 0.29 * 4) / 365);
+  assert.equal(r.maximo, 400);                        // las dos de diciembre a la vez
+  assert.equal(resumenFinanciamiento({ cauciones: [] }, "2026-12-18"), null);
+});

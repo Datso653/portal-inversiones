@@ -10,7 +10,8 @@ import { selectorDolar } from "./selector-dolar.js";
 import { mayorCaida, rangoPredefinido } from "../historia.js";
 import { clientesVisibles, puedeVista } from "../roles.js";
 import { irA } from "../ruteo.js";
-import { boton, cabeceraVista, kpi, logoReporte, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
+import { resumenFinanciamiento } from "../financiamiento.js";
+import { boton, cabeceraVista, chip, kpi, logoReporte, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas } from "../graficos.js";
 import { tabla } from "../tabla.js";
 import { base100Mercado, calculadora, fichaDePortal, finDeMes, grillaAnual, movimientosDelAnio, valoresCuota } from "../ficha.js";
@@ -100,10 +101,17 @@ function notaTenencia(ficha, moneda) {
 }
 
 function numerosPrincipales(ficha, moneda, actual) {
-  const n = ficha.fechas.length - 1;
   const conSalto = ficha.avisos.some((av) => av.codigo === "salto" && av.anio === actual.anio);
-  return h("div", { class: "ficha-numeros" },
-    kpi({ etiqueta: t("ficha.tenencia"), valor: dinero(ficha.valor[moneda], moneda), nota: notaTenencia(ficha, moneda), id: "ficha-tenencia" }),
+  const tenencia = kpi({ etiqueta: t("ficha.tenencia"), valor: dinero(ficha.valor[moneda], moneda), nota: notaTenencia(ficha, moneda), id: "ficha-tenencia" });
+  // Una cuenta empresa que se financia: lo que debe y a qué tasa, en lugar del rendimiento.
+  const fin = resumenFinanciamiento(ficha.financiamiento, ficha.fechas[ficha.fechas.length - 1]);
+  if (fin) {
+    return h("div", { class: "ficha-numeros" }, tenencia, kpi({
+      etiqueta: t("fin.kpi"), valor: dinero(fin.saldo, "ARS"), id: "ficha-financiamiento",
+      nota: fin.saldo ? t("fin.kpi_nota", { tna: pct(fin.tna, 1), anio: actual.anio, costo: dinero(fin.costo, "ARS") }) : t("fin.kpi_sin", { anio: actual.anio, costo: dinero(fin.costo, "ARS") }),
+    }));
+  }
+  return h("div", { class: "ficha-numeros" }, tenencia,
     kpi({
       etiqueta: t("ficha.rend_anio", { anio: actual.anio }), valor: pct(actual.ytd, 1, true), id: "ficha-rend-anio",
       tono: conSalto ? "revisar" : actual.ytd >= 0 ? "pos" : "neg", nota: t(conSalto ? "ficha.rend_revisar" : "ficha.rend_nota"),
@@ -202,6 +210,25 @@ function bloqueCalculadora(ficha, moneda) {
       h("label", {}, h("span", {}, t("ficha.desde")), desde),
       h("label", {}, h("span", {}, t("ficha.hasta")), hasta)),
     h("div", { class: "calc-salida" }, resultado, detalle));
+}
+
+// ---------- Financiamiento (cuentas empresa) ----------
+
+function bloqueFinanciamiento(ficha) {
+  const hoy = ficha.fechas[ficha.fechas.length - 1];
+  const fin = resumenFinanciamiento(ficha.financiamiento, hoy);
+  if (!fin) return null;
+  const columnas = [
+    { id: "inicio", etiqueta: t("fin.c_inicio"), principal: true, render: (x) => [fecha(x.inicio), x.vencimiento > hoy && x.inicio <= hoy ? [" ", chip(t("fin.vigente"), "warn")] : null] },
+    { id: "vence", etiqueta: t("fin.c_vence"), render: (x) => fecha(x.vencimiento) },
+    { id: "monto", etiqueta: t("fin.c_monto"), num: true, render: (x) => dinero(x.monto, "ARS") },
+    { id: "tna", etiqueta: t("fin.c_tna"), num: true, render: (x) => pct(x.tna, 1) },
+    { id: "interes", etiqueta: t("fin.c_interes"), num: true, render: (x) => dinero(x.interes ?? x.monto * x.tna * x.plazo / 365, "ARS") },
+  ];
+  const ultimas = [...fin.delAnio].reverse().slice(0, 6);
+  return tarjeta({ titulo: t("fin.titulo"), nota: t("fin.nota"), id: "ficha-cauciones", clase: "ficha-cauciones" },
+    h("p", { class: "fin-resumen" }, t("fin.resumen", { anio: hoy.slice(0, 4), n: fin.delAnio.length, maximo: dinero(fin.maximo, "ARS"), saldo: dinero(fin.saldo, "ARS"), tna: pct(fin.tnaAnio, 1), costo: dinero(fin.costo, "ARS") })),
+    tabla({ columnas, filas: ultimas, clase: "ficha-fin" }));
 }
 
 // ---------- Cartera ----------
@@ -312,6 +339,7 @@ export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false } = {}
     asesor && !lote ? tarjetaRevision(ficha) : null,
     numerosPrincipales(ficha, moneda, grilla[grilla.length - 1]),
     lote ? null : bloquePreguntas(ficha, moneda, grilla[grilla.length - 1]),
+    bloqueFinanciamiento(ficha),
     h("div", { class: "ficha-fila" },
       h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote })),
       h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), lote ? null : bloqueCalculadora(ficha, moneda))),

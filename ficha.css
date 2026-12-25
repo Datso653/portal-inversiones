@@ -244,3 +244,5 @@
 .preg5-respuesta { margin-top: 14px; max-width: 80ch; font-size: 16px; line-height: 1.5; color: var(--text); }
 @media (max-width: 640px) { .preg5-botones .chip-alternar { font-size: 13.5px; } .preg5-respuesta { font-size: 15px; } }
 @media print { .ficha-preguntas { display: none !important; } }
+.fin-resumen { margin: 0 0 10px; color: var(--text-dim); }
+.fin-celda .sub { font-size: 12.5px; color: var(--text-mute); }

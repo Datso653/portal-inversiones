@@ -1,8 +1,9 @@
 // Tabla de clientes compartida por el panel y la lista de clientes.
 import { h } from "./dom.js";
 import { t } from "./i18n.js";
-import { pct, puntos } from "./formato.js";
-import { ultimo } from "./datos.js";
+import { dinero, pct, puntos } from "./formato.js";
+import { obtenerMeta, ultimo } from "./datos.js";
+import { resumenFinanciamiento } from "./financiamiento.js";
 import { chip, chipPerfil } from "./componentes.js";
 import { obtenerMarca } from "./marca.js";
 import { montoTxt, rendNeto, difVsBench, benchDe, estadoCliente } from "./calculos.js";
@@ -46,14 +47,22 @@ export function columnasClientes() {
     {
       id: "rend", etiqueta: t("col.rend_neto"), num: true, ordenable: true,
       valor: (c) => rendNeto(c),
-      render: (c) => h("span", { class: signoClase(rendNeto(c)) }, pct(rendNeto(c), 1, true)),
+      render: (c) => {
+        // Una cuenta empresa que se financia muestra lo que debe y a qué tasa, en lugar del rendimiento.
+        const fin = resumenFinanciamiento(c.financiamiento, obtenerMeta().asof);
+        if (fin) {
+          return h("span", { class: "dif fin-celda" }, h("span", {}, dinero(fin.saldo, "ARS")),
+            h("span", { class: "sub" }, t("fin.celda", { tna: pct(fin.tna ?? fin.tnaAnio, 1) })));
+        }
+        return h("span", { class: signoClase(rendNeto(c)) }, pct(rendNeto(c), 1, true));
+      },
     },
     {
       id: "dif", etiqueta: t("col.vs_bench"), num: true, ordenable: true,
       valor: (c) => difVsBench(c),
-      render: (c) => h("span", { class: "dif" },
+      render: (c) => (c.financiamiento ? "—" : h("span", { class: "dif" },
         h("span", { class: signoClase(difVsBench(c)) }, `${puntos(difVsBench(c))} ${t("u.pp")}`),
-        h("span", { class: "sub" }, `${t("comun.vs")} ${t(`bench.corto.${benchDe(c)}`)}`)),
+        h("span", { class: "sub" }, `${t("comun.vs")} ${t(`bench.corto.${benchDe(c)}`)}`))),
     },
     {
       id: "estado", etiqueta: t("col.estado"), ordenable: true,

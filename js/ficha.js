@@ -251,7 +251,7 @@ export function fichaDePortal(c, hc, anios = c.detalle?.anios || []) {
   return {
     origen: "portal", id: c.id, nombre: c.nombre, perfil: c.perfil, alta: hc.alta || hc.fechas[0], dolar: hc.dolar,
     ...(mensual || { fechas: hc.fechas, cuota: hc.cuota, valor: { ARS: hc.valor.ARS[n], USD: hc.valor.USD[n] } }),
-    anios, tenencias: c.tenencias || [],
+    anios, tenencias: c.tenencias || [], financiamiento: c.financiamiento || null,
     avisos: anios.flatMap((x) => x.avisos.map((av) => ({ ...av, anio: x.anio }))), revision: [],
     dietz: anios.length ? controlDietz(anios, flujosDe(c)) : [],
   };

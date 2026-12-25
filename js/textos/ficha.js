@@ -143,6 +143,8 @@ export const FICHA_ES = {
   "lote.nota": "Abajo está cómo queda cada una. Filtrá por perfil si querés mandar solo algunas.",
   "lote.guardar": "Guardar las {n} en PDF",
   "lote.archivo": "Fichas {marca} al {fecha}",
+  "parte.fichas": "Las fichas del mes de los {n} clientes, listas para mandar",
+  "parte.fichas_det": "Todas en un PDF, una hoja por cliente, con los datos al {fecha}.",
 };
 
 export const FICHA_EN = {
@@ -150,7 +152,7 @@ export const FICHA_EN = {
   "nav.sub.ficha": "Like a fund's",
   "clientes.caso_real": "Real case",
 
-  "ficha.bajada": "{perfil} profile · client since {alta} · {dolar} dollar",
+  "ficha.bajada": "Profile: {perfil} · client since {alta} · {dolar} dollar",
   "ficha.subir": "Upload spreadsheet",
   "ficha.bajada_planilla": "Account {comitente} · spreadsheet “{archivo}”, read in your browser: it never leaves this computer",
   "ficha.cartera_de": "Portfolio",
@@ -289,4 +291,6 @@ export const FICHA_EN = {
   "lote.nota": "Below is how each one looks. Filter by profile if you only want to send some.",
   "lote.guardar": "Save all {n} as PDF",
   "lote.archivo": "{marca} factsheets as of {fecha}",
+  "parte.fichas": "This month's factsheets for all {n} clients, ready to send",
+  "parte.fichas_det": "All in one PDF, one page per client, with data as of {fecha}.",
 };

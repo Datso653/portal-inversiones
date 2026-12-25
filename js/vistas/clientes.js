@@ -5,14 +5,14 @@ import { t } from "../i18n.js";
 import { clientesVisibles, puedeVista } from "../roles.js";
 import { boton, campo, cabeceraVista, tarjeta, icono } from "../componentes.js";
 import { irA } from "../ruteo.js";
-import { tablaClientes, opcionesOrden } from "../tablaClientes.js";
+import { tablaClientes, opcionesOrden, filtrarClientes } from "../tablaClientes.js";
+import { prepararLote } from "./fichas-lote.js";
 
 const ORDEN_PERFILES = ["conservador", "moderado", "equilibrado", "agresivo", "dolarizado", "agro"];
 
 // Se recuerdan los filtros mientras se navega y al cambiar idioma o moneda.
 const ui = { buscar: "", perfil: "todos", orden: { col: "nombre", dir: 1 } };
 
-const sinAcentos = (txt) => txt.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export function renderClientes() {
   const todos = clientesVisibles(estado.usuario);
@@ -20,9 +20,7 @@ export function renderClientes() {
   const contador = h("p", { class: "nota", role: "status", id: "cuenta-clientes" });
 
   function actualizar() {
-    const q = sinAcentos(ui.buscar.trim());
-    const filtrados = todos.filter((c) =>
-      (ui.perfil === "todos" || c.perfil === ui.perfil) && (!q || sinAcentos(c.nombre).includes(q)));
+    const filtrados = filtrarClientes(todos, ui);
     contador.textContent = t("clientes.cuenta", { n: filtrados.length, total: todos.length });
     montar(zonaTabla, tablaClientes({
       clientes: filtrados, orden: ui.orden, vacio: t("clientes.sin_resultados"),
@@ -58,7 +56,7 @@ export function renderClientes() {
   return h("div", { class: "vista-clientes" },
     cabeceraVista({
       seccion: "clientes", titulo: t("clientes.titulo"), bajada: t("clientes.bajada"),
-      acciones: puedeVista(estado.usuario, "fichas") ? [boton(t("clientes.fichas"), { id: "clientes-fichas", icon: "imprimir", onclick: () => irA("fichas") })] : null,
+      acciones: puedeVista(estado.usuario, "fichas") ? [boton(t("clientes.fichas"), { id: "clientes-fichas", icon: "imprimir", onclick: () => { prepararLote(ui); irA("fichas"); } })] : null,
     }),
     tarjeta({ id: "clientes-lista" },
       h("div", { class: "filtros" }, buscador, filtro, ordenMovil),

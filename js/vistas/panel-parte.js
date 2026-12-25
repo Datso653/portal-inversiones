@@ -7,6 +7,8 @@ import {
   obtenerAgenda, obtenerMep, obtenerMeta, obtenerBenchmark,
 } from "../datos.js";
 import { kpi, tarjeta, tareaFila } from "../componentes.js";
+import { estado } from "../estado.js";
+import { puedeVista } from "../roles.js";
 import { serieAUM, variacionSemanal, diasHasta } from "../calculos.js";
 import { equilibrioCerTasaFija } from "../calculos-rf.js";
 import { serieIndicador } from "../calculos-cruces.js";
@@ -47,6 +49,12 @@ function pendientes(clientes, alertas) {
     .sort((a, b) => a.dias - b.dias);
   for (const { e, dias } of proximos) {
     items.push({ tipo: dias <= DIAS_URGENTE ? "alerta" : "fecha", titulo: `${loc(e)} · ${cuando(dias)}`, detalle: fecha(e.fecha) });
+  }
+  if (clientes.length && puedeVista(estado.usuario, "fichas")) {
+    items.push({
+      tipo: "accion", titulo: t("parte.fichas", { n: clientes.length }),
+      detalle: t("parte.fichas_det", { fecha: fecha(obtenerMeta().asof) }), destino: "fichas",
+    });
   }
   const bajo = alertas.filter((x) => x.tipo === "bajo");
   if (bajo.length) {

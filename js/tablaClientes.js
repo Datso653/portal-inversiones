@@ -13,6 +13,14 @@ const signoClase = (v) => (v >= 0 ? "pos" : "neg");
 const destino = (c) => `#${obtenerMarca().abrirCliente === "ficha" ? "ficha" : "cliente"}-${c.id}`;
 const ORDEN_ESTADO = { limite: 0, bajo: 1, ok: 2 };
 
+const sinAcentos = (txt) => txt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Clientes de un perfil ("todos" = cualquiera) cuyo nombre contiene `buscar` (sin importar tildes ni mayúsculas). */
+export function filtrarClientes(clientes, { perfil = "todos", buscar = "" } = {}) {
+  const q = sinAcentos(buscar.trim());
+  return clientes.filter((c) => (perfil === "todos" || c.perfil === perfil) && (!q || sinAcentos(c.nombre).includes(q)));
+}
+
 export function chipEstadoCliente(c) {
   const e = estadoCliente(c);
   const tono = { limite: "neg", bajo: "warn", ok: "pos" }[e];

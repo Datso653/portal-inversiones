@@ -8,6 +8,8 @@ import { CATALOGO_BONOS } from "./catalogo-bonos.js";
 import { dolarDe } from "./dolar.js";
 import { aplicarReclasificaciones, conClaves, esExterno, movimientosDeSeries } from "./movimientos.js";
 import { cambiosDe } from "./reclasificaciones.js";
+import { detalleEnDolar } from "./ficha.js";
+import { indiceDe } from "./historia.js";
 
 let D = null; // datos cargados (privado: no se exporta)
 let importadas = []; // carteras que el usuario importó en esta sesión (viven solo en memoria)
@@ -257,6 +259,23 @@ export function obtenerBenchmarkHistoria(id, moneda, hc) {
   if (!serie) return null;
   const tramo = serie.slice(hc.desde, hc.desde + hc.fechas.length); // puede traer null donde el índice todavía no existía
   return enOficial ? tramo.map((v, i) => (v === null ? null : v / hc.tc[i])) : tramo;
+}
+
+const detallesEnDolar = new Map();
+/**
+ * El detalle mes a mes del cliente con los dólares del tipo que tiene elegido: si no es el del dato,
+ * se vuelve a pasar a dólares con esa serie (los pesos no cambian).
+ */
+export function detalleDeCliente(c) {
+  const anios = c.detalle?.anios || [];
+  const dolar = dolarDeCliente(c);
+  if (!anios.length || c.detalle.dolar === dolar || !D.historia) return anios;
+  const clave = `${c.id}|${dolar}`;
+  if (!detallesEnDolar.has(clave)) {
+    const serie = dolar === "oficial" ? D.historia.oficial : D.historia.mep;
+    detallesEnDolar.set(clave, detalleEnDolar(anios, (iso) => serie[indiceDe(D.historia.fechas, iso)]));
+  }
+  return detallesEnDolar.get(clave);
 }
 
 export const obtenerComparablesFci = () => lista(D.comparables_fci);

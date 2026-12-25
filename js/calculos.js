@@ -4,7 +4,7 @@ import { estado } from "./estado.js";
 import { dinero } from "./formato.js";
 import {
   obtenerMep, obtenerTc, obtenerFechas, obtenerMeta, ultimo, aMoneda, idxDeFecha, serieBench, serieCartera,
-  clienteEnPantalla, dolarEnPantalla, dolarDeCliente, BENCH_PERFIL,
+  clienteEnPantalla, dolarEnPantalla, detalleDeCliente, BENCH_PERFIL,
 } from "./datos.js";
 
 /** Monto en pesos → texto en la moneda activa (compacto por defecto). */
@@ -18,10 +18,9 @@ export const montoTxt = (valorARS, opciones = {}, i = ultimo(), moneda = estado.
  * es el mismo número que muestra su ficha (y su Excel). Null si no hay detalle del año en curso.
  */
 function rendDePlanilla(c, moneda) {
-  const anio = c.detalle?.anios?.[0]; // del más nuevo al más viejo
+  const anio = detalleDeCliente(c)[0]; // del más nuevo al más viejo, con el dólar elegido para el cliente
   const fechas = obtenerFechas();
   if (!anio || anio.anio !== fechas[fechas.length - 1].slice(0, 4)) return null;
-  if (moneda === "USD" && c.detalle.dolar !== dolarDeCliente(c)) return null;
   const rend = anio.totales?.[moneda === "USD" ? "usd" : "ars"]?.rend;
   return Number.isFinite(rend) ? rend : null;
 }

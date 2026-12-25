@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  agruparRevision, calculadora, comparacion, fichaDePlanilla, nombreDePlanilla, fichaDePortal, finDeMes, grillaAnual, montosFuera, movimientosDelAnio, valoresCuota,
+  agruparRevision, calculadora, comparacion, controlDietz, detalleEnDolar, dietzModificado, fichaDePlanilla, nombreDePlanilla, fichaDePortal, finDeMes, grillaAnual, montosFuera, movimientosDelAnio, valoresCuota,
 } from "../js/ficha.js";
 
 const cerca = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) < tol, `${a} ≠ ${b}`);
@@ -144,4 +144,49 @@ test("la cartera contra el mercado: mismo tramo, en pesos y pasado a dólares", 
   cerca(usd.filas[1].rend, (104 / 990) / (100 / 900) - 1);
   // Un tramo que empieza antes de la historia del mercado no se compara.
   assert.equal(comparacion({ ...ficha, fechas: ["2020-12-31", ...ficha.fechas.slice(1)] }, "ARS", 0, 2, mercado), null);
+});
+
+test("Dietz con días reales: un aporte el día 3 pesa casi entero; el día 28, casi nada (como la planilla)", () => {
+  // Mes de 30 días: arranca con 1.000, entran 1.000 y cierra en 2.100 → ganó 100.
+  const mes = { inicial: 1000, final: 2100, desde: "2026-03-31", hasta: "2026-04-30" };
+  const planilla = (mes.final - 1000) / mes.inicial - 1; // todo a fin de mes: 10 %
+  const temprano = dietzModificado(mes, [{ fecha: "2026-04-03", monto: 1000 }]).rend;
+  const tarde = dietzModificado(mes, [{ fecha: "2026-04-28", monto: 1000 }]).rend;
+  cerca(temprano, 100 / (1000 + 1000 * 27 / 30));   // ≈ 5,3 %: la plata estuvo casi todo el mes
+  cerca(tarde, 100 / (1000 + 1000 * 2 / 30));       // ≈ 9,4 %: casi lo mismo que la planilla
+  assert.ok(Math.abs(planilla - temprano) > 0.005 && Math.abs(planilla - tarde) < Math.abs(planilla - temprano));
+  // Un retiro resta del denominador por los días que ya no estuvo.
+  cerca(dietzModificado({ inicial: 2000, final: 1050, desde: "2026-03-31", hasta: "2026-04-30" }, [{ fecha: "2026-04-16", monto: -1000 }]).rend, 50 / (2000 - 1000 * 14 / 30));
+});
+
+test("el control marca solo los meses con movimientos que se alejan más de medio punto", () => {
+  const mes = (periodo, inicial, ingresos, final, fecha_fin) => ({ periodo, fecha_fin, ars: { inicial, ingresos, egresos: 0, final, rend: (final - ingresos) / inicial - 1 } });
+  const anios = [{ anio: "2026", meses: [
+    mes("2026-03", 1000, 0, 1010, "2026-03-31"),
+    mes("2026-04", 1010, 1000, 2110, "2026-04-30"),   // aporte el 3 → se marca
+    mes("2026-05", 2110, 1000, 3160, "2026-05-29"),   // aporte el 28 → casi igual, no se marca
+  ] }];
+  const marcados = controlDietz(anios, [{ fecha: "2026-04-03", monto: 1000 }, { fecha: "2026-05-28", monto: 1000 }]);
+  assert.deepEqual(marcados.map((m) => m.periodo), ["2026-04"]);
+  assert.equal(marcados[0].flujos[0].fecha, "2026-04-03");
+});
+
+test("con otro dólar cambia el rendimiento en dólares (y en pesos no)", () => {
+  const ars = (inicial, ingresos, final) => ({ inicial, ingresos, egresos: 0, final, resultado: final - inicial - ingresos, rend: (final - ingresos) / inicial - 1 });
+  const anios = [{ anio: "2026", totales: {}, meses: [
+    { periodo: "2026-01", fecha_inicio: "2025-12-31", fecha_fin: "2026-01-30", ars: ars(1000, 0, 1100) },
+    { periodo: "2026-02", fecha_fin: "2026-02-27", ars: ars(1100, 500, 1650) },
+  ] }];
+  const oficial = { "2025-12-31": 1000, "2026-01-30": 1050, "2026-02-27": 1100 };
+  const mep = { "2025-12-31": 1200, "2026-01-30": 1200, "2026-02-27": 1380 }; // el MEP sube 15 % en el año; el oficial, 10 %
+  const [a] = detalleEnDolar(anios, (f) => oficial[f]);
+  const [b] = detalleEnDolar(anios, (f) => mep[f]);
+  // Enero: la tenencia al empezar va al dólar del cierre anterior; la del cierre, al del cierre.
+  cerca(a.meses[0].usd.rend, (1100 / 1050) / (1000 / 1000) - 1);
+  cerca(b.meses[0].usd.rend, (1100 / 1200) / (1000 / 1200) - 1);
+  // Febrero: el ingreso se pasa al dólar del cierre del mes, como la planilla.
+  cerca(a.meses[1].usd.rend, (1650 / 1100 - 500 / 1100) / (1100 / 1050) - 1);
+  assert.ok(Math.abs(a.totales.usd.rend - b.totales.usd.rend) > 0.01, "el año en dólares depende del dólar elegido");
+  cerca(a.meses[1].ars.rend, b.meses[1].ars.rend);
+  cerca(a.totales.usd.rend, (1 + a.meses[0].usd.rend) * (1 + a.meses[1].usd.rend) - 1);
 });

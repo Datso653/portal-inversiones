@@ -4,7 +4,7 @@
 import { h } from "../dom.js";
 import { repintar } from "../estado.js";
 import { t } from "../i18n.js";
-import { dinero, mesAnio, pct } from "../formato.js";
+import { dinero, mesAnio, numero, pct } from "../formato.js";
 import { boton, chip, icono, tarjeta } from "../componentes.js";
 import { detalleEnPython } from "../importar/pyodide.js";
 import { agruparRevision, fichaDePlanilla, montosFuera } from "../ficha.js";
@@ -265,16 +265,30 @@ function textoRevision(r, ficha) {
   }
 }
 
+/** Un mes donde la cuenta con los días reales se aleja más de medio punto de la de la planilla. */
+function itemDietz(m) {
+  const movs = m.flujos.map((f) => t(f.monto > 0 ? "ficha.dietz_entro" : "ficha.dietz_salio", { monto: dinero(Math.abs(f.monto), "ARS"), dia: Number(f.fecha.slice(8)) }));
+  return h("li", { class: "aviso-dietz" }, icono("buscar", 16), h("div", {},
+    h("strong", {}, t("ficha.dietz", { mes: mesCap(m.periodo), dietz: pct(m.dietz, 2, true), planilla: pct(m.planilla, 2, true) })),
+    h("span", {}, t("ficha.dietz_detalle", { movs: lista(movs), pp: numero(Math.abs(m.dif) * 100, 1) }))));
+}
+
 /** Lo que el asesor revisa antes de mandar la ficha. null si no hay nada. */
 export function tarjetaRevision(ficha) {
   const esPlanilla = ficha.origen === "planilla";
   const anotados = esPlanilla ? Object.entries(actual()?.ajustes || {}) : [];
   const saltos = ficha.avisos.filter((av) => av.codigo === "salto");
   const tropiezos = esPlanilla ? agruparRevision(ficha.revision).map((r) => textoRevision(r, ficha)).filter(Boolean) : [];
-  if (!saltos.length && !anotados.length && !esPlanilla) return null;
+  const dietz = ficha.dietz || [];
+  if (!saltos.length && !anotados.length && !esPlanilla && !dietz.length) return null;
   return tarjeta({ titulo: t("ficha.revisar"), nota: t("ficha.revisar_nota"), id: "ficha-revisar", clase: "ficha-revisar" },
     saltos.length || anotados.length
       ? h("ul", { class: "ficha-avisos" }, saltos.map((av) => itemSalto(av, esPlanilla)), anotados.map(([p, m]) => itemAnotado(p, m)))
+      : null,
+    dietz.length
+      ? h("div", { class: "ficha-control-dias", id: "ficha-control-dias" },
+        h("h3", {}, t("ficha.dietz_titulo")), h("p", { class: "nota" }, t("ficha.dietz_nota")),
+        h("ul", { class: "ficha-tropiezos" }, dietz.map(itemDietz)))
       : null,
     esPlanilla
       ? h("div", { class: "ficha-planilla-revision", id: "ficha-planilla-revision" },

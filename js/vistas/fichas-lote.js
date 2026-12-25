@@ -4,7 +4,7 @@ import { h } from "../dom.js";
 import { estado, repintar, setMoneda } from "../estado.js";
 import { t } from "../i18n.js";
 import { fecha } from "../formato.js";
-import { obtenerHistoriaCliente, obtenerMeta, usarDolarDe } from "../datos.js";
+import { detalleDeCliente, obtenerHistoriaCliente, obtenerMeta, usarDolarDe } from "../datos.js";
 import { obtenerMarca } from "../marca.js";
 import { clientesVisibles } from "../roles.js";
 import { filtrarClientes } from "../tablaClientes.js";
@@ -46,7 +46,7 @@ function hojaDePlanilla(p, monedaPedida) {
 
 function hojaDe(c, monedaPedida) {
   usarDolarDe(c);
-  const ficha = fichaDePortal(c, obtenerHistoriaCliente(c));
+  const ficha = fichaDePortal(c, obtenerHistoriaCliente(c), detalleDeCliente(c));
   const moneda = monedaPedida === "USD" && ficha.cuota.USD ? "USD" : "ARS";
   const bajada = t("ficha.bajada", { perfil: nombrePerfil(ficha.perfil).toLowerCase(), alta: fecha(ficha.alta), dolar: t(`ficha.dolar.${ficha.dolar}`) });
   return sufijarIds(h("section", { class: "ficha-hoja vista-ficha", "aria-label": c.nombre },

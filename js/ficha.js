@@ -8,6 +8,7 @@
 //   Así la ficha da exactamente lo mismo que el Excel (el motor lo verifica contra la planilla).
 
 import { indiceDe } from "./historia.js";
+import { esExterno } from "./movimientos.js";
 
 const MONEDAS = { ARS: "ars", USD: "usd" };
 
@@ -79,6 +80,89 @@ export function calculadora(fechas, cuota, desde, hasta) {
   return { desde: fechas[i0], hasta: fechas[i1], inicio: cuota[i0], fin: cuota[i1], rend: cuota[i1] / cuota[i0] - 1 };
 }
 
+// ---------- Control de la fórmula mensual: Dietz modificado con días reales ----------
+
+const dias = (a, b) => (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5;
+/** Diferencia (en fracción) a partir de la cual un mes se marca para revisar: medio punto. */
+export const UMBRAL_DIETZ = 0.005;
+
+/**
+ * Rendimiento de un mes con Dietz modificado: cada aporte o retiro pesa por los días que estuvo en la cuenta.
+ * mes: { inicial, final, desde, hasta } (desde = cierre anterior, hasta = cierre del mes); flujos: [{ fecha, monto }] (+ entra, − sale).
+ * La fórmula de la planilla es el caso en que todo entra el último día (peso 0).
+ */
+export function dietzModificado({ inicial, final, desde, hasta }, flujos) {
+  const largo = dias(desde, hasta);
+  const delMes = flujos.filter((f) => f.fecha > desde && f.fecha <= hasta);
+  const neto = delMes.reduce((acc, f) => acc + f.monto, 0);
+  const pesado = delMes.reduce((acc, f) => acc + f.monto * (largo > 0 ? dias(f.fecha, hasta) / largo : 0), 0);
+  return { rend: (final - inicial - neto) / (inicial + pesado), flujos: delMes };
+}
+
+/** Aportes y retiros de un cliente del portal, con su fecha (en pesos). */
+export function flujosDe(c) {
+  const todos = c.detalle_movimientos || c.movimientos || [];
+  return todos.filter((m) => esExterno(m.tipo))
+    .map((m) => ({ fecha: m.fecha, monto: (m.tipo === "retiro" ? -1 : 1) * Math.abs(m.monto_ars ?? m.monto) }));
+}
+
+/**
+ * Meses con movimientos donde la fórmula de la planilla (todo a fin de mes) y Dietz con días reales
+ * difieren más que `umbral`. La de la planilla sigue siendo la oficial: esto es un control.
+ */
+export function controlDietz(anios, flujos, umbral = UMBRAL_DIETZ) {
+  const meses = [...anios].reverse().flatMap((a) => a.meses);
+  const marcados = [];
+  meses.forEach((m, k) => {
+    if (!m.ars.ingresos && !m.ars.egresos) return; // sin movimientos dan lo mismo
+    const [a, mm] = m.periodo.split("-").map(Number);
+    const anterior = meses[k - 1];
+    const desde = k === 0 ? (m.fecha_inicio || new Date(Date.UTC(a, mm - 1, 0)).toISOString().slice(0, 10))
+      : (anterior.fecha_fin || finDeMes(anterior.periodo));
+    const hasta = m.fecha_fin || finDeMes(m.periodo);
+    const dietz = dietzModificado({ inicial: m.ars.inicial, final: m.ars.final, desde, hasta }, flujos);
+    const dif = m.ars.rend - dietz.rend;
+    if (Math.abs(dif) > umbral) marcados.push({ periodo: m.periodo, planilla: m.ars.rend, dietz: dietz.rend, dif, flujos: dietz.flujos });
+  });
+  return marcados;
+}
+
+// ---------- Los dólares con otro tipo de cambio ----------
+
+/**
+ * El detalle mes a mes pasado a dólares con otra serie de tipo de cambio, con la convención de la planilla:
+ * la tenencia al empezar va al dólar del cierre anterior; ingresos, egresos y tenencia al cierre, al del cierre del mes.
+ * tcDe(fecha) → tipo de cambio del último dato que no pasa esa fecha. Los pesos no cambian.
+ */
+export function detalleEnDolar(anios, tcDe) {
+  const meses = [...anios].reverse().flatMap((a) => a.meses);
+  const desdeDe = new Map(meses.map((m, k) => {
+    const [a, mm] = m.periodo.split("-").map(Number);
+    const anterior = meses[k - 1];
+    return [m.periodo, k === 0 ? (m.fecha_inicio || new Date(Date.UTC(a, mm - 1, 0)).toISOString().slice(0, 10)) : (anterior.fecha_fin || finDeMes(anterior.periodo))];
+  }));
+  const mesEnDolar = (m) => {
+    const tcIni = tcDe(desdeDe.get(m.periodo));
+    const tcFin = tcDe(m.fecha_fin || finDeMes(m.periodo));
+    const u = { inicial: m.ars.inicial / tcIni, ingresos: m.ars.ingresos / tcFin, egresos: m.ars.egresos / tcFin, final: m.ars.final / tcFin };
+    u.resultado = u.final - u.inicial - u.ingresos + u.egresos;
+    u.rend = (u.final - u.ingresos + u.egresos) / u.inicial - 1;
+    return { ...m, tc_inicio: tcIni, tc_fin: tcFin, var_tc: tcFin / tcIni - 1, usd: u };
+  };
+  return anios.map((anio) => {
+    const ms = anio.meses.map(mesEnDolar);
+    const suma = (campo) => ms.reduce((acc, m) => acc + m.usd[campo], 0);
+    const inicial = ms[0].usd.inicial;
+    const final = ms[ms.length - 1].usd.final;
+    const usd = {
+      ...anio.totales?.usd, inicial, final, ingresos: suma("ingresos"), egresos: suma("egresos"), resultado: suma("resultado"),
+      rend: ms.reduce((acc, m) => acc * (1 + m.usd.rend), 1) - 1,
+    };
+    usd.rend_simple = usd.resultado / inicial;
+    return { ...anio, meses: ms, totales: { ...anio.totales, usd } };
+  });
+}
+
 // ---------- La cartera contra el mercado ----------
 
 /** Contra qué se compara en cada moneda (el primero es la vara del veredicto). */
@@ -130,14 +214,15 @@ export function serieMensual(anios) {
 }
 
 /** Ficha de un cliente del portal: el detalle mes a mes que trae el dato (o, si no lo trae, su historia semanal). */
-export function fichaDePortal(c, hc) {
+export function fichaDePortal(c, hc, anios = c.detalle?.anios || []) {
   const n = hc.fechas.length - 1;
-  const mensual = c.detalle?.anios?.length ? serieMensual(c.detalle.anios) : null;
+  const mensual = anios.length ? serieMensual(anios) : null;
   return {
     origen: "portal", id: c.id, nombre: c.nombre, perfil: c.perfil, alta: hc.alta || hc.fechas[0], dolar: hc.dolar,
     ...(mensual || { fechas: hc.fechas, cuota: hc.cuota, valor: { ARS: hc.valor.ARS[n], USD: hc.valor.USD[n] } }),
-    anios: c.detalle?.anios || [], tenencias: c.tenencias || [],
-    avisos: (c.detalle?.anios || []).flatMap((x) => x.avisos.map((av) => ({ ...av, anio: x.anio }))), revision: [],
+    anios, tenencias: c.tenencias || [],
+    avisos: anios.flatMap((x) => x.avisos.map((av) => ({ ...av, anio: x.anio }))), revision: [],
+    dietz: anios.length ? controlDietz(anios, flujosDe(c)) : [],
   };
 }
 

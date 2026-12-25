@@ -5,8 +5,9 @@ import { h } from "../dom.js";
 import { estado, repintar, setMoneda } from "../estado.js";
 import { localeIntl, t } from "../i18n.js";
 import { dinero, fecha, mesAnio, mesCorto, numero, pct } from "../formato.js";
-import { obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
-import { rangoPredefinido } from "../historia.js";
+import { detalleDeCliente, obtenerCliente, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
+import { selectorDolar } from "./selector-dolar.js";
+import { mayorCaida, rangoPredefinido } from "../historia.js";
 import { clientesVisibles, puedeVista } from "../roles.js";
 import { irA } from "../ruteo.js";
 import { boton, cabeceraVista, kpi, logoReporte, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
@@ -35,7 +36,7 @@ function fichaElegida(ruta, usuario) {
   if (!c) return null;
   ui.id = c.id;
   usarDolarDe(c);
-  return fichaDePortal(c, obtenerHistoriaCliente(c));
+  return fichaDePortal(c, obtenerHistoriaCliente(c), detalleDeCliente(c));
 }
 
 const monedaDe = (ficha) => (estado.moneda === "USD" && ficha.cuota.USD ? "USD" : "ARS");
@@ -80,6 +81,7 @@ function encabezado(ficha, moneda, usuario) {
     seccion: "ficha", titulo: ficha.nombre, bajada,
     acciones: [
       asesor ? selectorCartera(ficha, usuario) : null, monedas,
+      asesor && ficha.origen === "portal" ? selectorDolar(obtenerCliente(ficha.id), repintar, "ficha-dolar") : null,
       asesor ? boton(t("ficha.subir"), { id: "ficha-ir-subir", icon: "subir", onclick: () => document.getElementById("ficha-subida")?.scrollIntoView({ behavior: "smooth" }) }) : null,
       boton(t("ficha.pdf"), { id: "ficha-pdf", icon: "imprimir", onclick: () => window.print() }),
     ],
@@ -88,11 +90,19 @@ function encabezado(ficha, moneda, usuario) {
 
 // ---------- Números de arriba ----------
 
+/** «Al 18-dic-2026»; en dólares, además, qué dólar y a cuánto (el del último cierre de la ficha). */
+function notaTenencia(ficha, moneda) {
+  const al = fecha(ficha.fechas[ficha.fechas.length - 1]);
+  const tc = ficha.anios[0]?.meses?.at(-1)?.tc_fin;
+  if (moneda !== "USD" || !tc) return t("ficha.tenencia_nota", { fecha: al });
+  return t("ficha.tenencia_nota_usd", { fecha: al, dolar: t(`ficha.dolar.${ficha.dolar}`), tc: numero(tc, 2) });
+}
+
 function numerosPrincipales(ficha, moneda, actual) {
   const n = ficha.fechas.length - 1;
   const conSalto = ficha.avisos.some((av) => av.codigo === "salto" && av.anio === actual.anio);
   return h("div", { class: "ficha-numeros" },
-    kpi({ etiqueta: t("ficha.tenencia"), valor: dinero(ficha.valor[moneda], moneda), nota: t("ficha.tenencia_nota", { fecha: fecha(ficha.fechas[n]) }), id: "ficha-tenencia" }),
+    kpi({ etiqueta: t("ficha.tenencia"), valor: dinero(ficha.valor[moneda], moneda), nota: notaTenencia(ficha, moneda), id: "ficha-tenencia" }),
     kpi({
       etiqueta: t("ficha.rend_anio", { anio: actual.anio }), valor: pct(actual.ytd, 1, true), id: "ficha-rend-anio",
       tono: conSalto ? "revisar" : actual.ytd >= 0 ? "pos" : "neg", nota: t(conSalto ? "ficha.rend_revisar" : "ficha.rend_nota"),
@@ -119,7 +129,16 @@ function bloqueEvolucion(ficha, moneda, [i0, i1], lote) {
   return tarjeta({
     titulo: t("ficha.evolucion"), acciones: lote ? null : periodos, id: "ficha-evolucion", clase: "ficha-evolucion",
     nota: t(ficha.origen === "planilla" ? "ficha.evolucion_nota_planilla" : "ficha.evolucion_nota"),
-  }, host);
+  }, host, lineaCaida(ficha, serie, i0, i1));
+}
+
+/** La peor caída del tramo, de pico a piso, con sus fechas (medida con los cierres de mes de la ficha). */
+function lineaCaida(ficha, serie, i0, i1) {
+  const caida = mayorCaida(serie, i0, i1);
+  if (caida.valor > -0.0005) return h("p", { class: "ficha-caida", id: "ficha-caida" }, t("ficha.caida_no"));
+  return h("p", { class: "ficha-caida", id: "ficha-caida" },
+    h("span", {}, t("ficha.caida")), " ", h("strong", { class: "neg" }, pct(caida.valor, 1, true)), " ",
+    h("span", {}, t("ficha.caida_fechas", { pico: fecha(ficha.fechas[caida.pico]), piso: fecha(ficha.fechas[caida.valle]) })));
 }
 
 function bloqueValores(ficha, moneda) {

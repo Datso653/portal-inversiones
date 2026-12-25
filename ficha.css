@@ -226,3 +226,6 @@
 .bandeja-nombre strong { font-weight: 620; text-decoration: underline; text-underline-offset: 3px; }
 .bandeja-nombre span { font-size: 12.5px; color: var(--text-mute); }
 @media print { .ficha-bandeja { display: none !important; } }
+.ficha-caida { margin-top: 10px; font-size: 14px; color: var(--text-dim); }
+.ficha-caida strong { font-variant-numeric: tabular-nums; }
+@media print { .ficha-caida { margin-top: 4px; font-size: 8.5pt; } }

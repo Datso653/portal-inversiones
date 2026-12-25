@@ -5,10 +5,10 @@
 // El objeto cliente tiene la forma exacta de datos.json (ver datos/armar_datos.py).
 import { estado } from "./estado.js";
 import { CATALOGO_BONOS } from "./catalogo-bonos.js";
-import { dolarDe } from "./dolar.js";
+import { dolarDe, TIPOS_DOLAR } from "./dolar.js";
 import { aplicarReclasificaciones, conClaves, esExterno, movimientosDeSeries } from "./movimientos.js";
 import { cambiosDe } from "./reclasificaciones.js";
-import { detalleEnDolar } from "./ficha.js";
+import { detalleEnDolar, primeraFechaDelDetalle } from "./ficha.js";
 import { indiceDe } from "./historia.js";
 import { NOMBRES_VARA } from "./vara.js";
 
@@ -90,16 +90,51 @@ function prepararMovimientos(c) {
 
 let enPantalla = null; // cliente cuya ficha o reporte se está viendo (null = vistas que suman clientes: MEP)
 
-const hayOficial = () => Boolean(D.historia?.oficial || D.oficial);
-export const hayDolarOficial = hayOficial;
-/** Con qué dólar se valúa a este cliente: "oficial" | "mep". */
-export const dolarDeCliente = (c) => dolarDe(c, hayOficial() && !c.importada);
+/** Un dólar en toda la historia semanal (oficial, MEP, blue…; null antes de que exista la serie, o si no viene). */
+const dolarHistoria = (tipo) => D.historia?.[tipo] || (tipo === "mep" ? D.mep : null);
+
+const dolaresDelAnio = new WeakMap(); // por objeto historia: { tipo: serie en la grilla del año }
+/** El mismo dólar en la grilla del año (el tramo final de la historia). */
+function dolarDelAnio(tipo) {
+  if (tipo === "mep") return D.mep;
+  if (!D.historia) return D[tipo] || null;
+  if (!dolaresDelAnio.has(D.historia)) dolaresDelAnio.set(D.historia, {});
+  const cache = dolaresDelAnio.get(D.historia);
+  if (!(tipo in cache)) {
+    const k = D.historia.fechas.indexOf(D.fechas[0]);
+    cache[tipo] = k >= 0 && D.historia[tipo] ? D.historia[tipo].slice(k, k + D.fechas.length) : D[tipo] || null;
+  }
+  return cache[tipo];
+}
+
+/** ¿El dato trae algún dólar además del MEP? (si no, no hay nada que elegir ni que aclarar) */
+export const hayOtrosDolares = () => TIPOS_DOLAR.some((tipo) => tipo !== "mep" && Boolean(dolarHistoria(tipo)));
+
+/** Primera fecha de la historia con dato de ese dólar (el cripto arranca en 2023). */
+export function primeraFechaDolar(tipo) {
+  const serie = dolarHistoria(tipo);
+  const i = serie ? serie.findIndex((v) => v !== null && v !== undefined) : -1;
+  return i < 0 ? null : (D.historia?.fechas || D.fechas)[i];
+}
+
+/**
+ * Los dólares con serie para todo el período de la cuenta: desde su alta o el primer mes de su detalle,
+ * lo que sea antes. MEP siempre; una cartera importada trae solo el MEP.
+ */
+export function dolaresDisponibles(c) {
+  if (c.importada || !D.historia) return ["mep"];
+  const desde = [c.alta, primeraFechaDelDetalle(c.detalle?.anios || [])].filter(Boolean).sort()[0] || D.historia.fechas[0];
+  const j = indiceDe(D.historia.fechas, desde);
+  return TIPOS_DOLAR.filter((tipo) => tipo === "mep" || (dolarHistoria(tipo)?.[j] ?? null) !== null);
+}
+/** Con qué dólar se valúa a este cliente: "oficial" | "mep" | "blue" | … (ver dolar.js). */
+export const dolarDeCliente = (c) => dolarDe(c, dolaresDisponibles(c));
 /** La aplicación lo fija al dibujar una vista de un solo cliente. */
 export const usarDolarDe = (c) => { enPantalla = c; };
 export const dolarEnPantalla = () => (enPantalla ? dolarDeCliente(enPantalla) : "mep");
 export const clienteEnPantalla = () => enPantalla;
 /** Tipo de cambio de la grilla del año según lo que se esté viendo. */
-export const obtenerTc = () => (dolarEnPantalla() === "oficial" && D.oficial ? D.oficial : D.mep);
+export const obtenerTc = () => dolarDelAnio(dolarEnPantalla()) || D.mep;
 
 // ---------- Lectura (lo que consumen las vistas) ----------
 
@@ -216,17 +251,18 @@ function historiaDelDato(c) {
   const fin = desde + h.valor_ars.length;
   const tramo = (serie) => serie.slice(desde, fin);
   const mep = tramo(D.historia.mep);
-  const dolar = D.historia.oficial && dolarDeCliente(c) === "oficial" ? "oficial" : "mep";
-  const tc = dolar === "oficial" ? tramo(D.historia.oficial) : mep;
-  // En oficial, cada serie en dólares sale del dato o, si falta, de los pesos y el tipo de cambio.
+  const dolar = dolarDeCliente(c);
+  const tc = dolar === "mep" ? mep : tramo(dolarHistoria(dolar));
+  // Con otro dólar, cada serie en dólares sale del dato (el oficial viene calculado) o de los pesos y el tipo de cambio.
   const enDolares = () => {
     if (dolar === "mep") return { valor: h.valor_usd, cuota: h.cuota_usd, aportes: h.aportes_usd, retiros: h.retiros_usd };
     const dividir = (serie) => serie.map((v, i) => v / tc[i]);
+    const hecha = (campo) => h[`${campo}_usd_${dolar}`];
     return {
-      valor: h.valor_usd_oficial || dividir(h.valor_ars),
-      cuota: h.cuota_usd_oficial || h.cuota_ars.map((v, i) => (v * tc[0]) / tc[i]),
-      aportes: h.aportes_usd_oficial || dividir(h.aportes_ars),
-      retiros: h.retiros_usd_oficial || dividir(h.retiros_ars),
+      valor: hecha("valor") || dividir(h.valor_ars),
+      cuota: hecha("cuota") || h.cuota_ars.map((v, i) => (v * tc[0]) / tc[i]),
+      aportes: hecha("aportes") || dividir(h.aportes_ars),
+      retiros: hecha("retiros") || dividir(h.retiros_ars),
     };
   };
   const usd = enDolares();
@@ -255,11 +291,11 @@ export function obtenerHistoriaCliente(c, { original = false } = {}) {
 /** Serie de un índice de mercado alineada a las fechas de una historia de cliente (o null). */
 export function obtenerBenchmarkHistoria(id, moneda, hc) {
   const fuente = hc.completa ? D.historia.benchmarks : D.benchmarks;
-  const enOficial = moneda === "USD" && hc.dolar === "oficial";
-  const serie = fuente[id]?.[moneda === "USD" && !enOficial ? "usd" : "ars"];
+  const otroDolar = moneda === "USD" && hc.dolar !== "mep"; // el índice en dólares viene al MEP: con otro, se pasa desde los pesos
+  const serie = fuente[id]?.[moneda === "USD" && !otroDolar ? "usd" : "ars"];
   if (!serie) return null;
   const tramo = serie.slice(hc.desde, hc.desde + hc.fechas.length); // puede traer null donde el índice todavía no existía
-  return enOficial ? tramo.map((v, i) => (v === null ? null : v / hc.tc[i])) : tramo;
+  return otroDolar ? tramo.map((v, i) => (v === null ? null : v / hc.tc[i])) : tramo;
 }
 
 const detallesEnDolar = new Map();
@@ -267,16 +303,33 @@ const detallesEnDolar = new Map();
  * El detalle mes a mes del cliente con los dólares del tipo que tiene elegido: si no es el del dato,
  * se vuelve a pasar a dólares con esa serie (los pesos no cambian).
  */
-export function detalleDeCliente(c) {
+export const detalleDeCliente = (c) => detalleConDolar(c, dolarDeCliente(c));
+
+/** El detalle mes a mes del cliente pasado a dólares con un dólar dado (para comparar dólares en la ficha). */
+export function detalleConDolar(c, dolar) {
   const anios = c.detalle?.anios || [];
-  const dolar = dolarDeCliente(c);
-  if (!anios.length || c.detalle.dolar === dolar || !D.historia) return anios;
+  const serie = dolarHistoria(dolar);
+  if (!anios.length || c.detalle.dolar === dolar || !D.historia || !serie) return anios;
   const clave = `${c.id}|${dolar}`;
   if (!detallesEnDolar.has(clave)) {
-    const serie = dolar === "oficial" ? D.historia.oficial : D.historia.mep;
     detallesEnDolar.set(clave, detalleEnDolar(anios, (iso) => serie[indiceDe(D.historia.fechas, iso)]));
   }
   return detallesEnDolar.get(clave);
+}
+
+/**
+ * Cada dólar para un cliente: a cuánto estaba en `iso` y cuánto le da el último año del detalle en dólares con él.
+ * [{ tipo, tc, rend, disponible }] — para que el asesor elija con los números a la vista.
+ */
+export function dolaresParaCliente(c, iso) {
+  const disponibles = dolaresDisponibles(c);
+  return TIPOS_DOLAR.map((tipo) => {
+    const serie = dolarHistoria(tipo);
+    const disponible = disponibles.includes(tipo);
+    const tc = serie && D.historia ? serie[indiceDe(D.historia.fechas, iso)] : null;
+    const rend = disponible ? detalleConDolar(c, tipo)[0]?.totales?.usd?.rend : null;
+    return { tipo, tc: tc ?? null, rend: Number.isFinite(rend) ? rend : null, disponible };
+  });
 }
 
 export const obtenerComparablesFci = () => lista(D.comparables_fci);
@@ -303,12 +356,13 @@ export const aMoneda = (valorARS, i = ultimo(), moneda = estado.moneda) =>
   moneda === "USD" ? valorARS / obtenerTc()[i] : valorARS;
 
 export const serieValor = (c, moneda = estado.moneda) => c.valor_ars.map((v, i) => aMoneda(v, i, moneda));
-const aOficial = (serie) => serie.map((v, i) => (v * D.oficial[0]) / D.oficial[i]);
-const conOficial = (moneda) => moneda === "USD" && dolarEnPantalla() === "oficial" && Boolean(D.oficial);
+/** Un índice en pesos del año pasado a dólares con el dólar de lo que se está viendo (los "usd" del dato son al MEP). */
+const aDolarEnPantalla = (serie) => { const tc = obtenerTc(); return serie.map((v, i) => (v * tc[0]) / tc[i]); };
+const conOtroDolar = (moneda) => moneda === "USD" && dolarEnPantalla() !== "mep" && obtenerTc() !== D.mep;
 export const serieCartera = (c, moneda = estado.moneda) =>
-  (conOficial(moneda) ? aOficial(c.twr_ars) : moneda === "USD" ? c.twr_usd : c.twr_ars);
+  (conOtroDolar(moneda) ? aDolarEnPantalla(c.twr_ars) : moneda === "USD" ? c.twr_usd : c.twr_ars);
 export const serieBench = (id, moneda = estado.moneda) =>
-  (conOficial(moneda) ? aOficial(D.benchmarks[id].ars) : D.benchmarks[id][moneda === "USD" ? "usd" : "ars"]);
+  (conOtroDolar(moneda) ? aDolarEnPantalla(D.benchmarks[id].ars) : D.benchmarks[id][moneda === "USD" ? "usd" : "ars"]);
 
 /** Índice de la grilla donde arranca cada período del gráfico. */
 export function inicioPeriodo(periodo) {

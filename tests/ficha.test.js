@@ -243,3 +243,39 @@ test("financiamiento con cauciones: saldo vigente, tasa promedio ponderada y cos
   assert.equal(r.maximo, 400);                        // las dos de diciembre a la vez
   assert.equal(resumenFinanciamiento({ cauciones: [] }, "2026-12-18"), null);
 });
+
+test("cualquier dólar de la historia: la ficha al blue compara con el blue; la planilla, con el oficial; sin serie, MEP", () => {
+  const mercado = {
+    fechas: ["2025-12-26", "2026-01-30", "2026-02-27"],
+    mep: [1000, 1050, 1100], oficial: [900, 950, 990], blue: [1200, 1260, 1380],
+    benchmarks: { inflacion: { ars: [100, 103, 106] }, plazo_fijo: { ars: [100, 102, 104] }, sp500: { ars: [1000, 1000, 1100] } },
+  };
+  const ficha = { dolar: "blue", fechas: ["2025-12-31", "2026-01-31", "2026-02-28"], cuota: { ARS: [100, 104, 110], USD: [100, 101, 99] } };
+  const blue = comparacion(ficha, "ARS", 0, 2, mercado);
+  assert.equal(blue.dolar, "blue");
+  cerca(blue.filas.find((x) => x.id === "dolar").rend, 1380 / 1200 - 1);
+  cerca(comparacion(ficha, "USD", 0, 2, mercado).filas.find((x) => x.id === "plazo_fijo").rend, (104 / 1380) / (100 / 1200) - 1);
+  assert.equal(comparacion({ ...ficha, dolar: "planilla" }, "ARS", 0, 2, mercado).dolar, "oficial");
+  assert.equal(comparacion({ ...ficha, dolar: "cripto" }, "ARS", 0, 2, mercado).dolar, "mep");
+});
+
+test("primera fecha del detalle: el inicio del primer mes o, si no lo trae, el cierre del mes anterior", async () => {
+  const { primeraFechaDelDetalle } = await import("../js/ficha.js");
+  const anios = (inicio) => [{ anio: "2026", meses: [{ periodo: "2026-01" }] }, { anio: "2025", meses: [{ periodo: "2025-03", fecha_inicio: inicio }, { periodo: "2025-04" }] }];
+  assert.equal(primeraFechaDelDetalle(anios("2025-03-07")), "2025-03-07");
+  assert.equal(primeraFechaDelDetalle(anios(undefined)), "2025-02-28");
+  assert.equal(primeraFechaDelDetalle([]), null);
+});
+
+test("el dólar del cliente: el elegido si hay serie para todo su período; si no, el del dato; si tampoco, MEP", async () => {
+  const { dolarDe, elegirDolar, TIPOS_DOLAR } = await import("../js/dolar.js");
+  assert.deepEqual(TIPOS_DOLAR, ["oficial", "mayorista", "mep", "ccl", "blue", "cripto", "tarjeta"]);
+  const c = { id: "test-dolar", dolar_valuacion: "oficial" };
+  assert.equal(dolarDe(c, ["mep", "oficial", "blue"]), "oficial");
+  elegirDolar(c.id, "blue");
+  assert.equal(dolarDe(c, ["mep", "oficial", "blue"]), "blue");
+  elegirDolar(c.id, "cripto");                       // el cripto arranca en 2023: para una cuenta de 2021 no hay serie
+  assert.equal(dolarDe(c, ["mep", "oficial", "blue"]), "oficial");
+  assert.equal(dolarDe(c, ["mep"]), "mep");
+  elegirDolar(c.id, null);
+});

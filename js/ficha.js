@@ -130,6 +130,18 @@ export function controlDietz(anios, flujos, umbral = UMBRAL_DIETZ) {
 
 // ---------- Los dólares con otro tipo de cambio ----------
 
+/** Fecha del tipo de cambio de la tenencia inicial del primer mes: su fecha de inicio o el cierre del mes anterior. */
+function inicioDelPrimerMes(m) {
+  const [a, mm] = m.periodo.split("-").map(Number);
+  return m.fecha_inicio || new Date(Date.UTC(a, mm - 1, 0)).toISOString().slice(0, 10);
+}
+
+/** La primera fecha en la que el detalle necesita tipo de cambio (null si no tiene meses). */
+export function primeraFechaDelDetalle(anios) {
+  const m = anios.at(-1)?.meses?.[0];
+  return m ? inicioDelPrimerMes(m) : null;
+}
+
 /**
  * El detalle mes a mes pasado a dólares con otra serie de tipo de cambio, con la convención de la planilla:
  * la tenencia al empezar va al dólar del cierre anterior; ingresos, egresos y tenencia al cierre, al del cierre del mes.
@@ -138,9 +150,8 @@ export function controlDietz(anios, flujos, umbral = UMBRAL_DIETZ) {
 export function detalleEnDolar(anios, tcDe) {
   const meses = [...anios].reverse().flatMap((a) => a.meses);
   const desdeDe = new Map(meses.map((m, k) => {
-    const [a, mm] = m.periodo.split("-").map(Number);
     const anterior = meses[k - 1];
-    return [m.periodo, k === 0 ? (m.fecha_inicio || new Date(Date.UTC(a, mm - 1, 0)).toISOString().slice(0, 10)) : (anterior.fecha_fin || finDeMes(anterior.periodo))];
+    return [m.periodo, k === 0 ? inicioDelPrimerMes(m) : (anterior.fecha_fin || finDeMes(anterior.periodo))];
   }));
   const mesEnDolar = (m) => {
     const tcIni = tcDe(desdeDe.get(m.periodo));
@@ -169,25 +180,29 @@ export function detalleEnDolar(anios, tcDe) {
 /** Contra qué se compara en cada moneda (el primero es la vara del veredicto). */
 export const COMPARAR = { ARS: ["inflacion", "dolar", "plazo_fijo"], USD: ["bonos_usd", "sp500", "plazo_fijo"] };
 
+/** La planilla del asesor pasa los pesos a dólares con el oficial: contra el mercado se compara con el mismo. */
+const DOLAR_DE_PLANILLA = "oficial";
+
 /** Cómo leer el mercado en la moneda y el dólar de la ficha: serieDe(id) da la serie alineada a la historia. */
 function lectorMercado(ficha, moneda, mercado) {
-  const usaOficial = ficha.dolar !== "mep" && Array.isArray(mercado.oficial);
-  const tc = usaOficial ? mercado.oficial : mercado.mep;
-  const enMoneda = (ars) => (moneda === "USD" && ars ? ars.map((v, k) => (v === null ? null : v / tc[k])) : ars);
+  const pedido = ficha.dolar === "planilla" ? DOLAR_DE_PLANILLA : ficha.dolar;
+  const dolar = pedido !== "mep" && Array.isArray(mercado[pedido]) ? pedido : "mep";
+  const tc = mercado[dolar];
+  const enMoneda = (ars) => (moneda === "USD" && ars ? ars.map((v, k) => (v === null || !tc[k] ? null : v / tc[k])) : ars);
   const cache = new Map();
   const serieDe = (id) => {
     if (id === "dolar" || id === "dolar_mep") return id === "dolar" ? tc : mercado.mep;
     if (!cache.has(id)) cache.set(id, enMoneda(mercado.benchmarks?.[id]?.ars));
     return cache.get(id);
   };
-  return { serieDe, dolar: usaOficial ? "oficial" : "mep" };
+  return { serieDe, dolar };
 }
 
 /**
  * La cartera contra el mercado en el mismo tramo de la ficha [i0, i1].
- * mercado: { fechas, mep, oficial?, benchmarks: { id: { ars } } } (la historia semanal del portal).
+ * mercado: { fechas, mep, oficial?, blue?, …, benchmarks: { id: { ars } } } (la historia semanal del portal).
  * vara: contra qué se juzga (simple o compuesta, ver vara.js); va primera y el veredicto la usa.
- * En dólares todo se pasa con el dólar de la ficha (oficial o MEP), así se compara con la misma vara.
+ * En dólares todo se pasa con el dólar de la ficha (oficial, MEP, blue…), así se compara con la misma vara.
  * Null si el tramo empieza antes de la historia del mercado.
  */
 export function comparacion(ficha, moneda, i0, i1, mercado, vara = null) {

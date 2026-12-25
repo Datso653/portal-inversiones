@@ -31,7 +31,7 @@ export function rendNeto(c, moneda = estado.moneda) {
   const dePlanilla = rendDePlanilla(c, moneda);
   if (dePlanilla !== null) return dePlanilla;
   if (moneda !== "USD") return c.rend_twr_ars;
-  if (c !== clienteEnPantalla() || dolarEnPantalla() !== "oficial") return c.rend_twr_usd;
+  if (c !== clienteEnPantalla() || dolarEnPantalla() === "mep") return c.rend_twr_usd;
   const serie = serieCartera(c, moneda);
   return serie[serie.length - 1] / serie[0] - 1;
 }

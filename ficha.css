@@ -246,4 +246,19 @@
 @media print { .ficha-preguntas { display: none !important; } }
 .fin-resumen { margin: 0 0 10px; color: var(--text-dim); }
 .fin-celda .sub { font-size: 12.5px; color: var(--text-mute); }
-@media print { .ficha-lo-que-ve { display: none !important; } }
+@media print { .ficha-lo-que-ve, .ficha-dolares { display: none !important; } }
+.tabla-dolares td:last-child, .tabla-dolares th:last-child { text-align: right; }
+.tabla-dolares .btn { padding: 4px 12px; }
+/* En el celular sigue siendo una tabla (una fila por dólar), no una tarjeta por dólar. */
+@media (max-width: 640px) {
+  .tabla.stack.tabla-dolares { display: table; }
+  .tabla.stack.tabla-dolares thead { display: table-header-group; }
+  .tabla.stack.tabla-dolares tbody { display: table-row-group; }
+  .tabla.stack.tabla-dolares tr { display: table-row; border: 0; margin: 0; padding: 0; background: none; }
+  .tabla.stack.tabla-dolares td { display: table-cell; width: auto; padding: 8px 4px; font-size: 13.5px; border-bottom: 1px solid var(--border); }
+  .tabla.stack.tabla-dolares td::before { content: none; }
+  .tabla.stack.tabla-dolares td.num { text-align: right; white-space: nowrap; }
+  .tabla.stack.tabla-dolares td.principal { font-size: 13.5px; padding-top: 8px; }
+  .tabla-dolares th { padding: 6px 4px; font-size: 12px; }
+  .tabla-dolares .btn { padding: 3px 8px; font-size: 13px; }
+}

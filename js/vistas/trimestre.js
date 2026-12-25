@@ -2,7 +2,7 @@
 import { h, montar } from "../dom.js";
 import { t } from "../i18n.js";
 import { pct, fecha } from "../formato.js";
-import { obtenerClientes, obtenerHistoria, obtenerHistoriaCliente, hayDolarOficial } from "../datos.js";
+import { obtenerClientes, obtenerHistoria, obtenerHistoriaCliente, hayOtrosDolares } from "../datos.js";
 import { selectorDolar, notaCepo, conCepo } from "./selector-dolar.js";
 import { trimestresCerrados, rangoTrimestre, rangoPredefinido, rendimiento, finDeTrimestre, idTrimestre } from "../historia.js";
 import { crearToken, DIAS_VIGENCIA } from "../enlaces.js";
@@ -66,7 +66,7 @@ function columnas(trimestre, copiar, alCambiarDolar) {
   return [
     { id: "c", etiqueta: t("tri.cliente"), principal: true, render: (f) => h("a", { href: `#resumen-${f.c.id}` }, f.c.nombre) },
     rend("trim"), rend("anio"), rend("inicio"),
-    ...(elegido.moneda === "USD" && hayDolarOficial()
+    ...(elegido.moneda === "USD" && hayOtrosDolares()
       ? [{ id: "d", etiqueta: t("dolar.columna"), render: (f) => selectorDolar(f.c, alCambiarDolar) }] : []),
     {
       id: "e", etiqueta: t("tri.enlace"),

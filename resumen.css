@@ -110,7 +110,7 @@ body[data-modo="enlace"] .vista { padding: 16px var(--canal) 40px; }
 
 /* Dólar de valuación, perfil y vista Revisar */
 .linea-dolar { margin: 4px 0 0; }
-.selector-dolar { width: fit-content; }
+.selector-dolar { width: auto; max-width: 100%; }
 .foto-perfil { margin-top: 12px; }
 .foto-perfil p { margin: 0 0 4px; }
 .barra-revisar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }

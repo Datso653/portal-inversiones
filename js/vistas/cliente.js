@@ -15,6 +15,10 @@ import { rentaFija } from "./cliente-renta-fija.js";
 import { cobros } from "./cliente-cobros.js";
 
 const signoClase = (v) => (v >= 0 ? "pos" : "neg");
+/** Cómo se nombran los dólares del cliente en pantalla: "dólares MEP", "dólar blue"… */
+const nombreDolar = () => t(`ficha.dolar.${dolarEnPantalla()}`);
+const enDolares = () => (dolarEnPantalla() === "mep" ? t("moneda.dolares") : t("moneda.dolar_de", { dolar: nombreDolar() }));
+const etiquetaUsd = () => (dolarEnPantalla() === "mep" ? t("cliente.kpi_usd") : t("cliente.kpi_usd_de", { dolar: nombreDolar() }));
 
 function encabezadoCliente(c) {
   const usuario = estado.usuario;
@@ -63,7 +67,7 @@ export function renderCliente({ id }) {
     h("div", { class: "grid grid-kpi-5" },
       kpi({
         id: "kpi-twr", etiqueta: t("cliente.kpi_twr"), valor: pct(net, 1, true), tono: `grande ${signoClase(net)}`,
-        nota: t("cliente.kpi_twr_nota", { moneda: t(moneda !== "USD" ? "moneda.pesos" : dolarEnPantalla() === "oficial" ? "moneda.dolares_oficial" : "moneda.dolares") }),
+        nota: t("cliente.kpi_twr_nota", { moneda: moneda !== "USD" ? t("moneda.pesos") : enDolares() }),
       }),
       kpi({
         id: "kpi-simple", etiqueta: t("cliente.kpi_simple"), valor: pct(rendSimple(c), 1, true), tono: signoClase(rendSimple(c)),
@@ -78,7 +82,7 @@ export function renderCliente({ id }) {
         nota: t("cliente.kpi_aportes_nota"),
       }),
       kpi({
-        id: "kpi-otra", etiqueta: t(otraMoneda !== "USD" ? "cliente.kpi_ars" : dolarEnPantalla() === "oficial" ? "cliente.kpi_usd_oficial" : "cliente.kpi_usd"),
+        id: "kpi-otra", etiqueta: otraMoneda !== "USD" ? t("cliente.kpi_ars") : etiquetaUsd(),
         valor: pct(rendNeto(c, otraMoneda), 1, true), tono: signoClase(rendNeto(c, otraMoneda)),
         nota: t("cliente.kpi_otra_nota"),
       })),

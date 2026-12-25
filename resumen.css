@@ -129,3 +129,19 @@ body[data-modo="enlace"] .vista { padding: 16px var(--canal) 40px; }
 .inicio-serie { stroke: var(--bg-elev); stroke-width: 2; }
 .inicio-guia { stroke-width: 1.2; stroke-dasharray: 3 4; opacity: .7; }
 .inicio-serie-txt { font-size: 12px; font-weight: 650; paint-order: stroke; stroke: var(--bg-elev); stroke-width: 4px; stroke-linejoin: round; }
+
+/* «Más fondos»: el chip que muestra u oculta el resto de los fondos */
+.foto-chip-mas { border-style: dashed; color: var(--text-dim); }
+/* Contra otros fondos: en el celular sigue siendo tabla, se desliza de costado con el nombre fijo */
+@media (max-width: 640px) {
+  .tabla-desliza { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
+  .tabla.stack.tabla-fondos { display: table; min-width: 520px; }
+  .tabla.stack.tabla-fondos thead { display: table-header-group; }
+  .tabla.stack.tabla-fondos tbody { display: table-row-group; }
+  .tabla.stack.tabla-fondos tr { display: table-row; border: 0; margin: 0; padding: 0; background: none; }
+  .tabla.stack.tabla-fondos td { display: table-cell; width: auto; padding: 8px 6px; font-size: 13.5px; border-bottom: 1px solid var(--border); }
+  .tabla.stack.tabla-fondos td::before { content: none; }
+  .tabla.stack.tabla-fondos td.num { text-align: right; white-space: nowrap; }
+  .tabla.stack.tabla-fondos td.principal { position: sticky; left: 0; background: var(--bg-elev, var(--bg)); font-size: 13.5px; min-width: 130px; max-width: 150px; }
+  .tabla-fondos th { padding: 6px; font-size: 12px; white-space: nowrap; }
+}

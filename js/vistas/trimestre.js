@@ -4,7 +4,7 @@ import { t } from "../i18n.js";
 import { pct, fecha } from "../formato.js";
 import { obtenerClientes, obtenerHistoria, obtenerHistoriaCliente, hayOtrosDolares } from "../datos.js";
 import { selectorDolar, notaCepo, conCepo } from "./selector-dolar.js";
-import { trimestresCerrados, rangoTrimestre, rangoPredefinido, rendimiento, finDeTrimestre, idTrimestre } from "../historia.js";
+import { trimestresCerrados, rendimientosDelTrimestre, finDeTrimestre, idTrimestre } from "../historia.js";
 import { crearToken, DIAS_VIGENCIA } from "../enlaces.js";
 import { estadoEnvio, marcarEnvio } from "../envios.js";
 import { copiarTexto } from "../portapapeles.js";
@@ -18,13 +18,8 @@ const TONO = { no: "neutro", enviado: "warn", abierto: "pos" };
 /** Una fila por cliente; sin rango si la cuenta todavía no existía ese trimestre. */
 function armarFilas(trimestre) {
   return obtenerClientes().map((c) => {
-    const hc = obtenerHistoriaCliente(c);
-    const rango = rangoTrimestre(hc.fechas, trimestre);
-    if (!rango) return { c, rendimientos: null, enlace: null };
-    const [i0, i1] = rango;
-    const cuota = hc.cuota[elegido.moneda];
-    const [a0] = rangoPredefinido(hc.fechas, "ytd", i1);
-    return { c, enlace: null, rendimientos: { trim: rendimiento(cuota, i0, i1), anio: rendimiento(cuota, a0, i1), inicio: rendimiento(cuota, 0, i1) } };
+    const rendimientos = rendimientosDelTrimestre(obtenerHistoriaCliente(c), trimestre, elegido.moneda);
+    return { c, enlace: null, rendimientos };
   });
 }
 
@@ -39,9 +34,11 @@ const lineaDe = (f, trimestre) => t("tri.linea", { nombre: f.c.nombre, trimestre
 
 function descargarCsv(filas, trimestre) {
   const celda = (v) => `"${String(v).replace(/"/g, '""')}"`;
-  const cabecera = ["tri.cliente", "tri.rend_trim", "tri.rend_anio", "tri.rend_inicio", "tri.estado", "tri.enlace"].map((k) => t(k));
+  const cabecera = ["tri.cliente", "tri.rend_trim", "tri.rend_previo", "tri.rend_anio", "tri.rend_inicio", "tri.estado", "tri.enlace"]
+    .map((k) => t(k, { anio: trimestre.anio - 1 }));
+  const opcional = (v) => (v === null ? "" : pct(v));
   const cuerpo = filas.filter((f) => f.enlace).map((f) => [
-    f.c.nombre, pct(f.rendimientos.trim), pct(f.rendimientos.anio), pct(f.rendimientos.inicio),
+    f.c.nombre, pct(f.rendimientos.trim), opcional(f.rendimientos.previo), pct(f.rendimientos.anio), pct(f.rendimientos.inicio),
     t(`tri.estado.${estadoEnvio(f.c.id, idTrimestre(trimestre))}`), f.enlace,
   ]);
   const texto = [cabecera, ...cuerpo].map((fila) => fila.map(celda).join(";")).join("\r\n");
@@ -53,10 +50,10 @@ function descargarCsv(filas, trimestre) {
 function columnas(trimestre, copiar, alCambiarDolar) {
   const id = idTrimestre(trimestre);
   const rend = (clave) => ({
-    id: clave, etiqueta: t(`tri.rend_${clave}`), num: true,
+    id: clave, etiqueta: t(`tri.rend_${clave}`, { anio: trimestre.anio - 1 }), num: true,
     render: (f) => {
-      const v = f.rendimientos?.[clave === "trim" ? "trim" : clave];
-      return v === undefined ? "—" : h("span", { class: v >= 0 ? "pos" : "neg" }, pct(v, 1, true));
+      const v = f.rendimientos?.[clave];
+      return v === undefined || v === null ? "—" : h("span", { class: v >= 0 ? "pos" : "neg" }, pct(v, 1, true));
     },
   });
   const estadoDe = (f) => {
@@ -65,13 +62,14 @@ function columnas(trimestre, copiar, alCambiarDolar) {
   };
   return [
     { id: "c", etiqueta: t("tri.cliente"), principal: true, render: (f) => h("a", { href: `#resumen-${f.c.id}` }, f.c.nombre) },
-    rend("trim"), rend("anio"), rend("inicio"),
+    rend("trim"), rend("previo"), rend("anio"), rend("inicio"),
     ...(elegido.moneda === "USD" && hayOtrosDolares()
       ? [{ id: "d", etiqueta: t("dolar.columna"), render: (f) => selectorDolar(f.c, alCambiarDolar) }] : []),
     {
       id: "e", etiqueta: t("tri.enlace"),
       render: (f) => (f.enlace
         ? h("span", { class: "tri-enlace" },
+          h("a", { class: "btn btn-fantasma", id: `guion-${f.c.id}`, href: `#guion-${f.c.id}` }, t("tri.guion")),
           boton(t("tri.copiar"), { id: `copiar-${f.c.id}`, icon: "copiar", onclick: () => copiar([f], f.enlace) }),
           h("a", { class: "btn btn-fantasma", id: `abrir-${f.c.id}`, href: f.enlace, target: "_blank", rel: "noopener" }, t("tri.abrir")))
         : h("span", { class: "sub" }, t("tri.sin_cuenta"))),

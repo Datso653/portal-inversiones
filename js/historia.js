@@ -25,9 +25,40 @@ export function rangoPredefinido(fechas, id, hasta = fechas.length - 1) {
   return [Math.min(indiceDe(fechas, corte), Math.max(0, hasta - 1)), hasta];
 }
 
+/**
+ * [desde, hasta] de un período predefinido en una historia semanal. Si la historia trae los cierres de mes de la
+ * planilla (`h.cierres`), el período arranca en un cierre de mes, igual que en la ficha: así el número es el mismo.
+ */
+export function rangoDe(h, id, hasta = h.fechas.length - 1) {
+  if (!h.cierres?.length || id === "inicio") return rangoPredefinido(h.fechas, id, hasta);
+  const [j0] = rangoPredefinido(h.cierres, id, indiceDe(h.cierres, h.fechas[hasta]));
+  return [Math.min(indiceDe(h.fechas, h.cierres[j0]), Math.max(0, hasta - 1)), hasta];
+}
+
 /** Qué período predefinido coincide con el rango elegido (o null si se movió la barra). */
-export const periodoDe = (fechas, i0, i1) =>
-  PERIODOS.find((id) => { const [a, b] = rangoPredefinido(fechas, id, i1); return a === i0 && b === i1; }) || null;
+export const periodoDe = (fechas, i0, i1, rango = (id, hasta) => rangoPredefinido(fechas, id, hasta)) =>
+  PERIODOS.find((id) => { const [a, b] = rango(id, i1); return a === i0 && b === i1; }) || null;
+
+/**
+ * La cuota semanal llevada a la mensual de la planilla (la fórmula de Nico): en cada cierre de mes vale lo mismo
+ * que la mensual y, entre dos cierres, conserva el recorrido de la semanal repartiendo la diferencia en partes iguales.
+ * `cierres`: fechas de la mensual (la primera es el inicio); `mensual`: su cuota. Queda en la escala de la mensual.
+ */
+export function anclarCuota(fechas, cuota, cierres, mensual) {
+  const out = new Array(cuota.length);
+  let k0 = indiceDe(fechas, cierres[0]);
+  let m0 = mensual[0];
+  for (let i = 0; i <= k0; i += 1) out[i] = (m0 * cuota[i]) / cuota[k0];
+  for (let j = 1; j < cierres.length; j += 1) {
+    const k1 = indiceDe(fechas, cierres[j]);
+    if (k1 <= k0) continue; // dos cierres en la misma semana: queda el primero
+    const ajuste = mensual[j] / m0 / (cuota[k1] / cuota[k0]);
+    for (let i = k0 + 1; i <= k1; i += 1) out[i] = m0 * (cuota[i] / cuota[k0]) * ajuste ** ((i - k0) / (k1 - k0));
+    [k0, m0] = [k1, mensual[j]];
+  }
+  for (let i = k0 + 1; i < cuota.length; i += 1) out[i] = (m0 * cuota[i]) / cuota[k0];
+  return out;
+}
 
 export const base100 = (serie, i0, i1) => serie.slice(i0, i1 + 1).map((v) => (100 * v) / serie[i0]);
 export const rendimiento = (serie, i0, i1) => serie[i1] / serie[i0] - 1;
@@ -133,6 +164,27 @@ export function trimestresCerrados(fechas, cuantos = 8) {
     t = anterior(t);
   }
   return lista;
+}
+
+/** El mismo trimestre del año anterior. */
+export const mismoDelAnioAnterior = ({ anio, q }) => ({ anio: anio - 1, q });
+
+/**
+ * Lo que se cuenta de un trimestre (tabla del trimestre, enlace y guion): el trimestre, el mismo del año anterior
+ * (null si la cuenta no lo tuvo entero), lo que va del año y desde el inicio. Null si la cuenta todavía no existía.
+ */
+export function rendimientosDelTrimestre(h, trimestre, moneda) {
+  const rango = rangoTrimestre(h.fechas, trimestre);
+  if (!rango) return null;
+  const [i0, i1] = rango;
+  const cuota = h.cuota[moneda];
+  const previo = mismoDelAnioAnterior(trimestre);
+  const rangoPrevio = h.fechas[0] <= finDeTrimestre(anterior(previo)) ? rangoTrimestre(h.fechas, previo) : null;
+  const [a0] = rangoDe(h, "ytd", i1);
+  return {
+    i0, i1, trim: rendimiento(cuota, i0, i1), previo: rangoPrevio ? rendimiento(cuota, ...rangoPrevio) : null,
+    anio: rendimiento(cuota, a0, i1), inicio: rendimiento(cuota, 0, i1),
+  };
 }
 
 /** [desde, hasta] del trimestre dentro de una historia; null si la cuenta todavía no existía. */

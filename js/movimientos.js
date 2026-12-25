@@ -77,19 +77,46 @@ export function aplicarReclasificaciones(h, movs, cambios) {
     }
     series.aportes[moneda] = aportes;
     series.retiros[moneda] = retiros;
-    cuota[moneda] = encadenar(h.valor[moneda], aportes, retiros);
+    // El efecto de la reclasificación se aplica sobre la cuota que ya trae la historia (la de la planilla, si la hay):
+    // cuota nueva = cuota × (encadenada con los flujos nuevos / encadenada con los de antes).
+    const antes = encadenar(h.valor[moneda], h.aportes[moneda], h.retiros[moneda]);
+    const despues = encadenar(h.valor[moneda], aportes, retiros);
+    cuota[moneda] = h.cuota[moneda].map((v, i) => (v * despues[i]) / antes[i]);
   }
   return { ...h, ...series, cuota };
 }
 
 const enRango = (fecha, desde, hasta) => fecha > desde && fecha <= hasta;
+const diasEntre = (a, b) => Math.round((new Date(`${b}T00:00:00Z`) - new Date(`${a}T00:00:00Z`)) / 864e5);
+
+/**
+ * Plata que sale de la cuenta y vuelve por el mismo monto (±1 %) dentro de `dias` (o entra y vuelve a salir): suele
+ * ser una transferencia entre cuentas del mismo dueño —por ejemplo, garantías de futuros de la empresa— y no un
+ * retiro y un aporte. `tipoDe(m)`: la clasificación vigente (con lo que ya reclasificó el asesor). Cada movimiento
+ * entra en un solo par. Devuelve [{ primero, segundo, dias }] por fecha.
+ */
+export function idasYVueltas(movs, tipoDe = (m) => m.tipo, { tolerancia = 0.01, dias = 180 } = {}) {
+  const externos = movs.filter((m) => esExterno(tipoDe(m)) && Math.abs(m.monto_ars) > 0)
+    .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+  const usados = new Set();
+  const pares = [];
+  for (const a of externos) {
+    if (usados.has(a)) continue;
+    const b = externos.find((x) => !usados.has(x) && x.fecha > a.fecha && tipoDe(x) !== tipoDe(a)
+      && diasEntre(a.fecha, x.fecha) <= dias && Math.abs(Math.abs(x.monto_ars) / Math.abs(a.monto_ars) - 1) <= tolerancia);
+    if (!b) continue;
+    usados.add(a).add(b);
+    pares.push({ primero: a, segundo: b, dias: diasEntre(a.fecha, b.fecha) });
+  }
+  return pares;
+}
 
 /** Instrumentos que estuvieron en la cuenta en algún momento del período. */
 export const instrumentosDelPeriodo = (instrumentos, desde, hasta) =>
   instrumentos.filter((x) => (!x.desde || x.desde <= hasta) && (!x.hasta || x.hasta >= desde));
 
-/** Avisos de una cuenta en el período [i0, i1] de su historia (en la moneda de valuación). */
-export function avisosDe({ h, movs, instrumentos = [], tieneFuturos = false }, i0, i1) {
+/** Avisos de una cuenta en el período [i0, i1] de su historia (en la moneda de valuación). `cambios`: lo reclasificado. */
+export function avisosDe({ h, movs, instrumentos = [], tieneFuturos = false, cambios = {} }, i0, i1) {
   const avisos = [];
   const cuota = h.cuota.USD;
   for (let i = i0 + 1; i <= i1; i += 1) {
@@ -106,9 +133,14 @@ export function avisosDe({ h, movs, instrumentos = [], tieneFuturos = false }, i
       avisos.push({ tipo: "clasificacion", fecha: m.fecha, mov: m });
     }
   }
-  const futuros = delPeriodo.some((m) => m.tipo === "resultado_futuros")
+  const tipoDe = (m) => cambios[m.clave] || m.tipo;
+  for (const par of idasYVueltas(movs, tipoDe)) {
+    if (enRango(par.primero.fecha, desde, hasta) || enRango(par.segundo.fecha, desde, hasta)) avisos.push({ tipo: "ida_vuelta", par });
+  }
+  const deFuturos = delPeriodo.filter((m) => m.tipo === "resultado_futuros");
+  const futuros = deFuturos.length
     || instrumentosDelPeriodo(instrumentos, desde, hasta).some((x) => FUTUROS.test(`${x.instrumento} ${x.nombre}`))
     || tieneFuturos;
-  if (futuros) avisos.push({ tipo: "futuros" });
+  if (futuros) avisos.push({ tipo: "futuros", resultado: deFuturos.length ? deFuturos.reduce((t, m) => t + m.monto_ars, 0) : null });
   return avisos;
 }

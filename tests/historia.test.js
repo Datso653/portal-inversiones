@@ -59,3 +59,30 @@ test("el enlace válido se lee; alterado o vencido, no", async () => {
   assert.equal((await leerToken(token.slice(0, -1), hoy)).motivo, "alterado");
   assert.equal((await leerToken(token, new Date("2027-02-01T00:00:00Z"))).motivo, "vencido");
 });
+
+test("cuota anclada a la planilla: en cada cierre vale lo mismo que la mensual y entre cierres sigue a la semanal", async () => {
+  const { anclarCuota } = await import("../js/historia.js");
+  const fechas = ["2026-01-02", "2026-01-09", "2026-01-16", "2026-01-30", "2026-02-06", "2026-02-27", "2026-03-06"];
+  const semanal = [100, 101, 99, 102, 103, 104, 105];
+  const cierres = ["2026-01-02", "2026-01-30", "2026-02-27"];   // el inicio y dos cierres de mes
+  const mensual = [100, 101.5, 104.2];                           // la planilla (flujos a fin de mes): otro número
+  const a = anclarCuota(fechas, semanal, cierres, mensual);
+  const cerca = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, `${x} ≠ ${y}`);
+  cerca(a[0], 100); cerca(a[3], 101.5); cerca(a[5], 104.2);       // los cierres, exactos
+  assert.ok(a[2] < a[1]);                                        // la semana que bajó sigue bajando
+  cerca(a[6] / a[5], 105 / 104);                                 // después del último cierre, la semanal tal cual
+});
+
+test("los períodos de una historia con planilla arrancan en un cierre de mes; el trimestre se compara con el del año anterior", async () => {
+  const { rangoDe, rendimientosDelTrimestre } = await import("../js/historia.js");
+  const fechas = ["2025-03-28", "2025-06-27", "2025-09-26", "2025-11-28", "2025-12-12", "2025-12-30", "2026-03-27", "2026-06-26", "2026-09-25", "2026-11-27", "2026-12-18"];
+  const cuota = [100, 102, 104, 105, 104, 106, 108, 110, 109, 112, 113];
+  const h = { fechas, cuota: { USD: cuota }, cierres: ["2025-03-28", "2025-06-27", "2025-09-26", "2025-11-28", "2025-12-30", "2026-03-27", "2026-06-26", "2026-09-25", "2026-11-27", "2026-12-18"] };
+  assert.deepEqual(rangoDe(h, "anio12"), [3, 10]);               // desde el cierre de noviembre, como la ficha
+  assert.deepEqual(rangoDe({ ...h, cierres: null }, "anio12"), [4, 10]); // sin planilla: la semana del 18-dic (12-dic acá)
+  assert.deepEqual(rangoDe(h, "ytd"), [5, 10]);
+  const r = rendimientosDelTrimestre(h, { anio: 2026, q: 3 }, "USD");
+  assert.ok(Math.abs(r.trim - (109 / 110 - 1)) < 1e-12);
+  assert.ok(Math.abs(r.previo - (104 / 102 - 1)) < 1e-12);      // tercer trimestre de 2025
+  assert.equal(rendimientosDelTrimestre(h, { anio: 2025, q: 2 }, "USD").previo, null); // en 2024 la cuenta no existía
+});

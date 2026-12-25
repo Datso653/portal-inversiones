@@ -2,13 +2,13 @@
 import { h } from "../dom.js";
 import { estado, repintar } from "../estado.js";
 import { t } from "../i18n.js";
-import { pct, fecha, mesAnio } from "../formato.js";
+import { pct, fecha, mesAnio, dinero } from "../formato.js";
 import { obtenerCliente, obtenerHistoriaCliente, obtenerMovimientos, usarDolarDe } from "../datos.js";
-import { rangoPredefinido, rendimiento, PERIODOS } from "../historia.js";
+import { rangoDe, rendimiento, PERIODOS } from "../historia.js";
 import { avisosDe, TOPE_SEMANA, TOPE_MES } from "../movimientos.js";
-import { cambiosDe } from "../reclasificaciones.js";
+import { cambiosDe, reclasificar } from "../reclasificaciones.js";
 import { carterasAccesibles } from "../roles.js";
-import { campo, cabeceraVista, kpi, tarjeta, icono } from "../componentes.js";
+import { boton, campo, cabeceraVista, kpi, tarjeta, icono } from "../componentes.js";
 import { lineaDolar, selectorDolar, notaCepo, conCepo } from "./selector-dolar.js";
 import { tablaMovimientos, tablaInstrumentos } from "./revisar-tablas.js";
 
@@ -18,10 +18,10 @@ const MAX_AVISOS = 4; // por cliente en el resumen; el resto se ve al entrar
 /** Lo que hace falta para revisar una cuenta en el período elegido. */
 function analizar(c) {
   const hc = obtenerHistoriaCliente(c);
-  const [i0, i1] = rangoPredefinido(hc.fechas, ui.periodo);
+  const [i0, i1] = rangoDe(hc, ui.periodo);
   const movs = obtenerMovimientos(c);
   const instrumentos = c.instrumentos_periodo || [];
-  const avisos = avisosDe({ h: hc, movs, instrumentos, tieneFuturos: Boolean(c.soja) }, i0, i1);
+  const avisos = avisosDe({ h: hc, movs, instrumentos, tieneFuturos: Boolean(c.soja), cambios: cambiosDe(c.id) }, i0, i1);
   return { c, h: hc, i0, i1, movs, instrumentos, avisos };
 }
 
@@ -30,8 +30,34 @@ const como = (tipo) => t(`revisar.como.${tipo}`);
 function textoAviso(a) {
   if (a.tipo === "semana") return t("revisar.aviso.semana", { fecha: fecha(a.fecha), valor: pct(a.valor, 1, true) });
   if (a.tipo === "mes") return t("revisar.aviso.mes", { mes: mesAnio(a.fecha), valor: pct(a.valor, 1, true) });
-  if (a.tipo === "futuros") return t("revisar.aviso.futuros");
+  if (a.tipo === "futuros") {
+    return a.resultado === null ? t("revisar.aviso.futuros") : t("revisar.aviso.futuros_resultado", { monto: dinero(a.resultado, "ARS", { signo: true }) });
+  }
+  if (a.tipo === "ida_vuelta") return textoIdaVuelta(a.par);
   return t("revisar.aviso.clasificacion", { fecha: fecha(a.fecha), original: como(a.mov.clasificacion_original), sugerido: como(a.mov.tipo) });
+}
+
+/** «Salieron $ X el … y volvieron $ Y el … (N días)» (o al revés: entraron y volvieron a salir). */
+function textoIdaVuelta({ primero, segundo, dias }) {
+  const clave = primero.tipo === "retiro" || primero.monto_ars < 0 ? "revisar.aviso.ida_vuelta" : "revisar.aviso.vuelta_ida";
+  return t(clave, {
+    monto: dinero(Math.abs(primero.monto_ars), "ARS"), desde: fecha(primero.fecha),
+    monto2: dinero(Math.abs(segundo.monto_ars), "ARS"), hasta: fecha(segundo.fecha), dias,
+  });
+}
+
+/** Para la cuenta elegida: cada ida y vuelta con el botón para marcar los dos movimientos como transferencia interna. */
+function tarjetaIdasYVueltas({ c, avisos }) {
+  const pares = avisos.filter((a) => a.tipo === "ida_vuelta").map((a) => a.par);
+  if (!pares.length) return null;
+  const marcar = (par) => {
+    [par.primero, par.segundo].forEach((m) => reclasificar(c.id, m.clave, "transferencia_interna", m.tipo));
+    repintar();
+  };
+  return tarjeta({ titulo: t("revisar.idas_t"), nota: t("revisar.idas_nota"), id: "revisar-idas" },
+    h("ul", { class: "lista-avisos" }, pares.map((par, k) => h("li", { id: `ida-vuelta-${k}` },
+      h("span", {}, textoIdaVuelta(par)), " ",
+      boton(t("revisar.idas_marcar"), { id: `ida-vuelta-marcar-${k}`, tono: "primario", onclick: () => marcar(par) })))));
 }
 
 function elegir(id) {
@@ -102,6 +128,7 @@ export function renderRevisar({ id }) {
       selectorDolar(actual.c, repintar, "revisar-dolar"),
       h("a", { class: "btn btn-fantasma", href: `#cliente-${actual.c.id}` }, actual.c.nombre, icono("flecha", 16))),
     antesDespues(actual),
+    tarjetaIdasYVueltas(actual),
     tablaMovimientos(actual, ui, cambiosDe(actual.c.id)),
     tablaInstrumentos(actual));
 }

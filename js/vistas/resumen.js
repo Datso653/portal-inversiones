@@ -6,7 +6,7 @@ import { pct, dinero, fecha, mesAnio } from "../formato.js";
 import { obtenerCliente, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
 import { lineaDolar, notaCepo, conCepo } from "./selector-dolar.js";
 import { comparacionInicial } from "./resumen-series.js";
-import { PERIODOS, rangoPredefinido, resumenPeriodo } from "../historia.js";
+import { PERIODOS, rangoDe, rendimientosDelTrimestre, resumenPeriodo } from "../historia.js";
 import { periodosDe } from "../periodos-cliente.js";
 import { boton, icono, segmentado, conPunto, logoReporte } from "../componentes.js";
 import { selectorIdioma, selectorTema } from "../encabezado.js";
@@ -26,6 +26,15 @@ function estadoDe(clave, tope, rango, comparar) {
     memoria.set(clave, { i0, i1, moneda: "USD", pestana: "cuota", comparar, pregunta: null });
   }
   return memoria.get(clave);
+}
+
+/** En la foto del enlace: cómo había dado el mismo trimestre del año anterior (nada si la cuenta no lo tuvo entero). */
+function comparadoConElAnioAnterior(hc, trimestre, moneda) {
+  const r = trimestre ? rendimientosDelTrimestre(hc, trimestre, moneda) : null;
+  if (!r || r.previo === null) return null;
+  return h("p", { class: "foto-comparado", id: "foto-comparado" },
+    t("foto.trim_previo", { anio: trimestre.anio - 1 }), " ",
+    h("strong", { class: `num ${r.previo < 0 ? "neg" : "pos"}` }, pct(r.previo, 1, true)), ".");
 }
 
 /** La frase en criollo debajo del número grande. */
@@ -65,15 +74,19 @@ export function fotoCliente({ id, enlace = null, rango = null, detalle = false }
   // El cliente ve solo los períodos que eligió su asesor; si no ve «desde el alta», arranca en el primero que ve.
   const permitidos = estado.usuario?.rol === "cliente" ? periodosDe(c.id) : PERIODOS;
   const tope0 = hc.fechas.length - 1;
-  const elegido = rango ? rango(hc.fechas) : (permitidos.includes("inicio") ? null : rangoPredefinido(hc.fechas, permitidos[0], tope0));
+  const elegido = rango ? rango(hc.fechas) : (permitidos.includes("inicio") ? null : rangoDe(hc, permitidos[0], tope0));
   const tope = rango && elegido ? elegido[1] : tope0; // el enlace no muestra nada posterior al trimestre
   const st = estadoDe(`${id}|${enlace ? enlace.clave : "propio"}`, tope, elegido, comparacionInicial(c));
 
   const valor = h("span", { class: "foto-valor num", id: "foto-valor" });
   const frase = h("p", { class: "foto-relato", id: "foto-relato" });
+  const comparado = h("div", {});
   const cepo = h("div", {});
   const tarjetas = h("div", { class: "grid foto-kpis" });
-  const periodo = selectorPeriodo({ fechas: hc.fechas, tope, permitidos, onCambio: (i0, i1) => { Object.assign(st, { i0, i1 }); pintar(); } });
+  const periodo = selectorPeriodo({
+    fechas: hc.fechas, tope, permitidos, rango: (pid, hasta) => rangoDe(hc, pid, hasta),
+    onCambio: (i0, i1) => { Object.assign(st, { i0, i1 }); pintar(); },
+  });
   const grafico = graficoResumen({ estadoVista: st, onCambio: () => pintar() });
   const preguntas = preguntasResumen({ estadoVista: st });
   const barra = controles({
@@ -85,6 +98,7 @@ export function fotoCliente({ id, enlace = null, rango = null, detalle = false }
     const modelo = { c, hc, moneda: st.moneda, i0: st.i0, i1: st.i1, r: resumenPeriodo(hc, st.moneda, st.i0, st.i1) };
     montar(valor, conPunto(dinero(hc.valor[st.moneda][tope], st.moneda, { completo: true })));
     montar(frase, relato(modelo));
+    montar(comparado, comparadoConElAnioAnterior(hc, enlace?.trimestre, st.moneda));
     montar(cepo, conCepo(hc, st.moneda, st.i0) ? notaCepo(hc.fechas[st.i0]) : null);
     montar(tarjetas, tarjetasResumen(modelo));
     periodo.actualizar(st.i0, st.i1);
@@ -101,6 +115,7 @@ export function fotoCliente({ id, enlace = null, rango = null, detalle = false }
         barra.nodo),
       h("h1", {}, h("span", { class: "foto-antes" }, t("foto.vale")), " ", valor),
       frase,
+      comparado,
       lineaDolar(c),
       cepo,
       hc.completa ? null : h("p", { class: "nota" }, icono("info", 14), t("foto.sin_historia", { fecha: fecha(hc.alta) }))),

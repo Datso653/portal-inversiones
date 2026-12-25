@@ -5,8 +5,9 @@ import { dinero } from "./formato.js";
 import { factorVara, varaElegida } from "./vara.js";
 import {
   obtenerMep, obtenerTc, obtenerFechas, obtenerMeta, ultimo, aMoneda, idxDeFecha, serieBench, serieCartera,
-  clienteEnPantalla, dolarEnPantalla, detalleDeCliente, BENCH_PERFIL,
+  clienteEnPantalla, dolarEnPantalla, detalleDeCliente, obtenerHistoriaCliente, BENCH_PERFIL,
 } from "./datos.js";
+import { rangoDe } from "./historia.js";
 
 /** Monto en pesos → texto en la moneda activa (compacto por defecto). */
 export const montoTxt = (valorARS, opciones = {}, i = ultimo(), moneda = estado.moneda) =>
@@ -22,6 +23,13 @@ function rendDePlanilla(c, moneda) {
   const anio = detalleDeCliente(c)[0]; // del más nuevo al más viejo, con el dólar elegido para el cliente
   const fechas = obtenerFechas();
   if (!anio || anio.anio !== fechas[fechas.length - 1].slice(0, 4)) return null;
+  // De la historia anclada a la planilla: el mismo número que la ficha y Mi cartera, con lo reclasificado incluido.
+  const hc = obtenerHistoriaCliente(c);
+  const cuota = hc.cierres ? hc.cuota[moneda === "USD" ? "USD" : "ARS"] : null;
+  if (cuota) {
+    const [i0, i1] = rangoDe(hc, "ytd");
+    return cuota[i1] / cuota[i0] - 1;
+  }
   const rend = anio.totales?.[moneda === "USD" ? "usd" : "ars"]?.rend;
   return Number.isFinite(rend) ? rend : null;
 }

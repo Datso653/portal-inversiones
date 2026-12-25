@@ -259,16 +259,67 @@ export function serieMensual(anios) {
   };
 }
 
+/**
+ * Si la historia semanal viene anclada a esta misma planilla (datos.js), la cuota de cada cierre se lee de ella: es la
+ * de la planilla y, si el asesor reclasificó un movimiento en Revisar, ya trae ese efecto. Así el número es uno solo.
+ */
+function conCuotaDeLaHistoria(mensual, hc) {
+  const mismos = hc?.cierres?.length === mensual.fechas.length && hc.cierres.every((f, j) => f === mensual.fechas[j]);
+  if (!mismos) return mensual;
+  const leer = (moneda) => {
+    if (!mensual.cuota[moneda] || !hc.cuota[moneda]) return mensual.cuota[moneda];
+    const serie = mensual.fechas.map((f) => hc.cuota[moneda][indiceDe(hc.fechas, f)]);
+    return serie.map((v) => (100 * v) / serie[0]);
+  };
+  return { ...mensual, cuota: { ARS: leer("ARS"), USD: leer("USD") } };
+}
+
 /** Ficha de un cliente del portal: el detalle mes a mes que trae el dato (o, si no lo trae, su historia semanal). */
 export function fichaDePortal(c, hc, anios = c.detalle?.anios || []) {
   const n = hc.fechas.length - 1;
-  const mensual = anios.length ? serieMensual(anios) : null;
+  const mensual = anios.length ? conCuotaDeLaHistoria(serieMensual(anios), hc) : null;
   return {
     origen: "portal", id: c.id, nombre: c.nombre, perfil: c.perfil, alta: hc.alta || hc.fechas[0], dolar: hc.dolar,
     ...(mensual || { fechas: hc.fechas, cuota: hc.cuota, valor: { ARS: hc.valor.ARS[n], USD: hc.valor.USD[n] } }),
     anios, tenencias: c.tenencias || [], financiamiento: c.financiamiento || null,
     avisos: anios.flatMap((x) => x.avisos.map((av) => ({ ...av, anio: x.anio }))), revision: [],
     dietz: anios.length ? controlDietz(anios, flujosDe(c)) : [],
+  };
+}
+
+/** Totales de un año armados con sus meses (para un año cortado a mitad de camino). Null si falta la moneda. */
+function totalesDeMeses(meses, clave) {
+  const ms = meses.map((m) => m[clave]);
+  if (!ms.length || ms.some((x) => !x)) return null;
+  const suma = (campo) => ms.reduce((acc, x) => acc + (x[campo] || 0), 0);
+  const inicial = ms[0].inicial;
+  const resultado = suma("resultado");
+  return {
+    inicial, final: ms[ms.length - 1].final, ingresos: suma("ingresos"), egresos: suma("egresos"), resultado,
+    rend: ms.reduce((acc, x) => acc * (1 + x.rend), 1) - 1, rend_simple: inicial ? resultado / inicial : null,
+  };
+}
+
+/**
+ * La ficha cortada en una fecha: nada posterior (para el enlace del trimestre). El año cortado se vuelve a sumar con
+ * sus meses; la cartera de hoy queda como está (los datos no traen la composición de cada cierre).
+ */
+export function fichaHasta(ficha, iso) {
+  const k = indiceDe(ficha.fechas, iso);
+  if (k >= ficha.fechas.length - 1) return ficha;
+  const periodo = ficha.fechas[k].slice(0, 7);
+  const anios = ficha.anios.map((a) => {
+    const meses = a.meses.filter((m) => m.periodo <= periodo);
+    if (meses.length === a.meses.length) return a;
+    return { ...a, meses, totales: { ars: totalesDeMeses(meses, "ars"), usd: totalesDeMeses(meses, "usd") } };
+  }).filter((a) => a.meses.length);
+  const ultimo = anios[0]?.meses?.at(-1);
+  return {
+    ...ficha, anios, fechas: ficha.fechas.slice(0, k + 1),
+    cuota: { ARS: ficha.cuota.ARS.slice(0, k + 1), USD: ficha.cuota.USD ? ficha.cuota.USD.slice(0, k + 1) : null },
+    valor: ultimo ? { ARS: ultimo.ars.final, USD: ultimo.usd ? ultimo.usd.final : null } : ficha.valor,
+    avisos: ficha.avisos.filter((av) => !av.periodo || av.periodo <= periodo),
+    dietz: (ficha.dietz || []).filter((d) => d.periodo <= periodo),
   };
 }
 

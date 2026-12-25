@@ -8,8 +8,8 @@ import { CATALOGO_BONOS } from "./catalogo-bonos.js";
 import { dolarDe, TIPOS_DOLAR } from "./dolar.js";
 import { aplicarReclasificaciones, conClaves, esExterno, movimientosDeSeries } from "./movimientos.js";
 import { cambiosDe } from "./reclasificaciones.js";
-import { detalleEnDolar, primeraFechaDelDetalle } from "./ficha.js";
-import { indiceDe } from "./historia.js";
+import { detalleEnDolar, primeraFechaDelDetalle, serieMensual } from "./ficha.js";
+import { anclarCuota, indiceDe } from "./historia.js";
 import { NOMBRES_VARA } from "./vara.js";
 
 let D = null; // datos cargados (privado: no se exporta)
@@ -266,12 +266,26 @@ function historiaDelDato(c) {
     };
   };
   const usd = enDolares();
+  const fechas = tramo(D.historia.fechas);
   return {
-    completa: true, desde, alta: c.alta || D.historia.fechas[desde],
-    fechas: tramo(D.historia.fechas), mep, tc, dolar,
-    valor: porMonedas(h.valor_ars, usd.valor), cuota: porMonedas(h.cuota_ars, usd.cuota),
+    completa: true, desde, alta: c.alta || D.historia.fechas[desde], fechas, mep, tc, dolar,
+    valor: porMonedas(h.valor_ars, usd.valor),
     aportes: porMonedas(h.aportes_ars, usd.aportes), retiros: porMonedas(h.retiros_ars, usd.retiros),
+    ...cuotaDeLaPlanilla(c, fechas, porMonedas(h.cuota_ars, usd.cuota)),
   };
+}
+
+/**
+ * Un solo rendimiento en todas las pantallas: si el cliente tiene el detalle mes a mes (la fórmula de Nico), la cuota
+ * semanal se ancla a esa mensual en cada cierre de mes y la historia lleva los cierres (para cortar los períodos ahí).
+ * Sin detalle, la cuota semanal del dato tal cual.
+ */
+function cuotaDeLaPlanilla(c, fechas, cuota) {
+  const anios = detalleDeCliente(c);
+  if (!anios.length) return { cuota, cierres: null };
+  const mensual = serieMensual(anios);
+  const anclar = (moneda) => (cuota[moneda] && mensual.cuota[moneda] ? anclarCuota(fechas, cuota[moneda], mensual.fechas, mensual.cuota[moneda]) : cuota[moneda]);
+  return { cuota: porMonedas(anclar("ARS"), anclar("USD")), cierres: mensual.fechas, cuotaSemanal: cuota };
 }
 
 /** Todos los movimientos de una cuenta (el detalle del dato o, si no lo trae, los aportes y retiros semanales). */

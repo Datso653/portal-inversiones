@@ -24,9 +24,11 @@ function tengo(ficha, moneda) {
 function gane(ficha, moneda, actual) {
   const tot = ficha.anios.find((x) => x.anio === actual.anio)?.totales?.[moneda === "USD" ? "usd" : "ars"];
   if (!tot) return null;
+  const montos = { ingresos: dinero(tot.ingresos, moneda), egresos: dinero(tot.egresos, moneda) };
+  const cuales = tot.ingresos && tot.egresos ? "ambos" : tot.ingresos ? "puso" : tot.egresos ? "saco" : null;
   return t(tot.resultado >= 0 ? "preg5.gane_r" : "preg5.perdi_r", {
     anio: actual.anio, resultado: dinero(Math.abs(tot.resultado), moneda, { completo: true }), rend: pct(actual.ytd, 1, true),
-    ingresos: dinero(tot.ingresos, moneda), egresos: dinero(tot.egresos, moneda),
+    flujos: cuales ? t(`preg5.flujos_${cuales}`, montos) : "",
   });
 }
 
@@ -58,18 +60,26 @@ function contra(ficha, actual) {
     + vs(inf, "preg5.contra_inf_gano", "preg5.contra_inf_perdio") + vs(usd, "preg5.contra_usd_gano", "preg5.contra_usd_perdio");
 }
 
+/** Lo que más sumó y, si algo restó, lo que más restó (si nada restó, lo dice: no llama «restó» a lo que sumó poco). */
 function activo(ficha) {
   const e = extremosDelAnio(ficha.tenencias);
   if (!e) return null;
-  return t("preg5.activo_r", { mas: e.mas.nombre, pp: puntosAbs(e.mas.contrib), rend: pct(e.mas.rend_ars, 1, true), menos: e.menos.nombre, pp2: puntosAbs(e.menos.contrib) });
+  const base = { mas: e.mas.nombre, pp: puntosAbs(e.mas.contrib), rend: pct(e.mas.rend_ars, 1, true) };
+  if (e.mas === e.menos) return t("preg5.activo_uno", base);
+  return t(e.menos.contrib < 0 ? "preg5.activo_r" : "preg5.activo_r_sin_resta", { ...base, menos: e.menos.nombre, pp2: puntosAbs(e.menos.contrib) });
+}
+
+/** Las cinco respuestas ({ id: texto o null }); las usa la tarjeta del cliente y el guion del asesor. */
+export function respuestasDelCliente(ficha, moneda, actual) {
+  return {
+    tengo: tengo(ficha, moneda), gane: gane(ficha, moneda, actual), mes: ficha.fechas.length > 2 ? mes(ficha, moneda) : null,
+    contra: contra(ficha, actual), activo: activo(ficha),
+  };
 }
 
 /** La tarjeta, con la grilla del año (`actual` es su último renglón). Nada en el lote ni en papel. */
 export function bloquePreguntas(ficha, moneda, actual) {
-  const respuestas = {
-    tengo: tengo(ficha, moneda), gane: gane(ficha, moneda, actual), mes: ficha.fechas.length > 2 ? mes(ficha, moneda) : null,
-    contra: contra(ficha, actual), activo: activo(ficha),
-  };
+  const respuestas = respuestasDelCliente(ficha, moneda, actual);
   const ids = Object.keys(respuestas).filter((id) => respuestas[id]);
   if (!ids.length) return null;
   if (!ids.includes(ui.abierta)) [ui.abierta] = ids;

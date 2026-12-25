@@ -279,3 +279,19 @@ test("el dólar del cliente: el elegido si hay serie para todo su período; si n
   assert.equal(dolarDe(c, ["mep"]), "mep");
   elegirDolar(c.id, null);
 });
+
+test("la ficha cortada al cierre del trimestre no muestra nada posterior y vuelve a sumar el año", async () => {
+  const { fichaHasta } = await import("../js/ficha.js");
+  const mes = (periodo, rend, ingresos = 0) => ({ periodo, ars: { inicial: 100, final: 100 * (1 + rend) + ingresos, ingresos, egresos: 0, resultado: 100 * rend, rend } });
+  const anios = [{ anio: "2026", meses: [mes("2026-08", 0.01), mes("2026-09", 0.02, 50), mes("2026-10", -0.03)], totales: { ars: { rend: 9 } } }];
+  const ficha = { fechas: ["2026-07-31", "2026-08-28", "2026-09-25", "2026-10-30"], cuota: { ARS: [100, 101, 103.02, 99.93], USD: null },
+    valor: { ARS: 1, USD: null }, anios, avisos: [{ codigo: "salto", periodo: "2026-10" }], dietz: [] };
+  const q3 = fichaHasta(ficha, "2026-09-30");
+  assert.deepEqual(q3.fechas, ["2026-07-31", "2026-08-28", "2026-09-25"]);
+  assert.equal(q3.anios[0].meses.length, 2);
+  assert.ok(Math.abs(q3.anios[0].totales.ars.rend - (1.01 * 1.02 - 1)) < 1e-12);
+  assert.equal(q3.anios[0].totales.ars.ingresos, 50);
+  assert.equal(q3.valor.ARS, 152);
+  assert.equal(q3.avisos.length, 0);
+  assert.equal(fichaHasta(ficha, "2026-12-31"), ficha); // sin nada que cortar, la misma
+});

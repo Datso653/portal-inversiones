@@ -6,7 +6,7 @@ import { pct } from "../formato.js";
 import { tarjeta } from "../componentes.js";
 import { tabla } from "../tabla.js";
 import { obtenerComparablesFci, obtenerPromedioRentaDolar, obtenerPromediosFci } from "../datos.js";
-import { indiceDe, rangoPredefinido, rendimiento } from "../historia.js";
+import { indiceDe, rangoDe, rendimiento } from "../historia.js";
 import { esDolar } from "./resumen-series.js";
 
 const PLAZOS = ["unMes", "noventaDias", "cientoOchentaDias", "enElAnio", "doceMeses"];
@@ -15,7 +15,7 @@ const MESES = { unMes: 1, noventaDias: 3, cientoOchentaDias: 6, doceMeses: 12 };
 /** Rendimiento de la cartera (en dólares) en el mismo plazo; null si la cuenta es más nueva. */
 function propioEn(plazo, hc, tope, moneda = "USD") {
   let i0;
-  if (plazo === "enElAnio") i0 = rangoPredefinido(hc.fechas, "ytd", tope)[0];
+  if (plazo === "enElAnio") i0 = rangoDe(hc, "ytd", tope)[0];
   else {
     const corte = new Date(`${hc.fechas[tope]}T00:00:00Z`);
     corte.setUTCMonth(corte.getUTCMonth() - MESES[plazo]);
@@ -49,5 +49,5 @@ export function tablaFondos(hc, tope) {
       .map((p) => ({ id: p, etiqueta: t(`foto.${p}`), num: true, render: (x) => celda(x.valores[p]) })),
   ];
   return tarjeta({ titulo: t("foto.fondos"), nota: t("foto.fondos_nota"), id: "foto-fondos" },
-    tabla({ columnas, filas, clase: "stack", caption: t("foto.fondos") }));
+    h("div", { class: "tabla-desliza" }, tabla({ columnas, filas, clase: "stack tabla-fondos", caption: t("foto.fondos") })));
 }

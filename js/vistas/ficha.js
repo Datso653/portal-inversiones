@@ -20,11 +20,12 @@ import { anillo, claseSector } from "./ficha-graficos.js";
 import { bloqueComparar, varaDeFicha } from "./ficha-comparar.js";
 import { bloquePreguntas } from "./ficha-preguntas.js";
 import { tarjetaDolares } from "./ficha-dolares.js";
+import { bloqueSumoResto } from "./ficha-sumo.js";
 import {
   abrirDeLaMarca, bandejaPlanillas, elegirPlanilla, planillaCargada, planillasCargadas, tarjetaRevision, tarjetaSubida,
 } from "./ficha-planilla.js";
 
-const ui = { id: null, periodo: "anio12", anioMov: null, comparar: [] };
+const ui = { id: null, periodo: "anio12", anioMov: null, comparar: [], comoCliente: false };
 const capital = (txt) => txt.charAt(0).toUpperCase() + txt.slice(1);
 /** Fecha corta con números (14/03/26): entra en la columna angosta de los valores. */
 const fechaNum = (iso) => new Intl.DateTimeFormat(localeIntl(), { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -86,6 +87,8 @@ function encabezado(ficha, moneda, usuario) {
     acciones: [
       asesor ? selectorCartera(ficha, usuario) : null, monedas,
       asesor && ficha.origen === "portal" ? selectorDolar(obtenerCliente(ficha.id), repintar, "ficha-dolar") : null,
+      asesor && ficha.origen === "portal" && puedeVista(usuario, "guion")
+        ? h("a", { class: "btn btn-fantasma", id: "ficha-guion", href: `#guion-${ficha.id}` }, t("ficha.guion")) : null,
       asesor ? boton(t("ficha.subir"), { id: "ficha-ir-subir", icon: "subir", onclick: () => document.getElementById("ficha-subida")?.scrollIntoView({ behavior: "smooth" }) }) : null,
       boton(t("ficha.pdf"), { id: "ficha-pdf", icon: "imprimir", onclick: () => window.print() }),
     ],
@@ -125,7 +128,7 @@ function numerosPrincipales(ficha, moneda, actual) {
 /** Los períodos del gráfico que ve quien mira: el cliente, solo los que le eligió su asesor. */
 function periodosFicha(ficha) {
   const todos = ["anio12", "inicio"];
-  if (estado.usuario?.rol !== "cliente") return todos;
+  if (estado.usuario?.rol !== "cliente" && !ui.comoCliente) return todos;
   const ve = todos.filter((p) => periodosDe(ficha.id).includes(p));
   return ve.length ? ve : ["anio12"];
 }
@@ -353,7 +356,9 @@ export const membrete = (ficha) => h("div", { class: "ficha-membrete" }, logoRep
  * Todo lo que va debajo del encabezado. En el lote no van los controles (período, año, calculadora)
  * ni lo que solo ve el asesor.
  */
-export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false } = {}) {
+/** `comoCliente`: se ve como la ve el cliente aunque no haya nadie adentro (el enlace del trimestre). */
+export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false, comoCliente = false } = {}) {
+  ui.comoCliente = comoCliente;
   const grilla = grillaAnual(ficha.fechas, ficha.cuota[moneda]);
   if (!grilla.length) return [h("p", { class: "vacio" }, t("ficha.sin_datos"))];
   if (!periodosFicha(ficha).includes(ui.periodo)) [ui.periodo] = periodosFicha(ficha);
@@ -368,6 +373,7 @@ export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false } = {}
     h("div", { class: "ficha-fila" },
       h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote })),
       h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), lote ? null : bloqueCalculadora(ficha, moneda))),
+    asesor && !lote ? bloqueSumoResto(ficha, moneda, tramo) : null,
     bloqueCartera(ficha),
     bloqueRendimientos(ficha, moneda, grilla),
     bloqueMovimientos(ficha, moneda, lote),

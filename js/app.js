@@ -23,6 +23,7 @@ import { renderRevisar } from "./vistas/revisar.js";
 import { renderFicha } from "./vistas/ficha.js";
 import { renderPizarra } from "./vistas/pizarra.js";
 import { renderFichasLote } from "./vistas/fichas-lote.js";
+import { renderGuion } from "./vistas/guion.js";
 import { renderEnlace } from "./vistas/enlace-publico.js";
 import { renderCruces } from "./vistas/cruces.js";
 import { renderLimites } from "./vistas/limites.js";
@@ -34,7 +35,7 @@ import { renderCuenta } from "./vistas/cuenta.js";
 
 const VISTAS = {
   inicio: renderInicio, ingreso: renderIngreso, panel: renderPanel, clientes: renderClientes, cliente: renderCliente,
-  resumen: renderResumen, trimestre: renderTrimestre, revisar: renderRevisar, ficha: renderFicha, fichas: renderFichasLote, pizarra: renderPizarra, enlace: renderEnlace,
+  resumen: renderResumen, trimestre: renderTrimestre, revisar: renderRevisar, ficha: renderFicha, fichas: renderFichasLote, guion: renderGuion, pizarra: renderPizarra, enlace: renderEnlace,
   cruces: renderCruces, limites: renderLimites, usuarios: renderUsuarios, reportes: renderReportes, fuentes: renderFuentes, importar: renderImportar, cuenta: renderCuenta,
 };
 
@@ -96,7 +97,7 @@ function resolverRuta() {
     return irA(inicioDe(usuario));
   } else if ((pedida.vista === "cliente" || pedida.vista === "resumen") && !pedida.id) {
     return irA(usuario.rol === "cliente" ? inicioDe(usuario) : "clientes");
-  } else if (!puedeVista(usuario, pedida.vista) || (["cliente", "resumen", "revisar", "ficha"].includes(pedida.vista) && pedida.id && !puedeVerCliente(usuario, pedida.id))) {
+  } else if (!puedeVista(usuario, pedida.vista) || (["cliente", "resumen", "revisar", "ficha", "guion"].includes(pedida.vista) && pedida.id && !puedeVerCliente(usuario, pedida.id))) {
     toast(t("app.sin_acceso"), "neg");
     return irA(inicioDe(usuario));
   }

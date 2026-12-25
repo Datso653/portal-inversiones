@@ -38,6 +38,7 @@ function barraDeHojas(hoja) {
 }
 
 export function renderReportes({ id }) {
+  const esCliente = estado.usuario.rol === "cliente";
   const hoja = hojaActiva();
   const visibles = carterasAccesibles(estado.usuario);
   const cliente = obtenerCliente(visibles.some((c) => c.id === id) ? id : visibles[0].id);
@@ -55,18 +56,18 @@ export function renderReportes({ id }) {
     h("textarea", { id: "resumen-texto", class: "control", rows: 8, readonly: true }));
 
   return h("div", { class: "vista-reportes" },
-    cabeceraVista({ seccion: "reportes", titulo: t("reportes.titulo"), bajada: t("reportes.bajada") }),
+    cabeceraVista({ seccion: "reportes", titulo: t("reportes.titulo"), bajada: t(esCliente ? "reportes.bajada_cliente" : "reportes.bajada") }),
     h("div", { class: "barra-reportes" },
-      selector,
+      esCliente && carterasAccesibles(estado.usuario).length < 2 ? null : selector,
       boton(t("reportes.descargar_pdf"), {
         tono: "primario", id: "descargar-pdf", icon: "imprimir",
         onclick: () => imprimirComoPdf(t("imprimir.archivo", { titulo: t(`reportes.hoja_${hoja}`), nombre: cliente.nombre })),
       }),
-      hoja === "mensual"
+      hoja === "mensual" && !esCliente
         ? boton(t("reportes.copiar"), { id: "copiar-resumen", icon: "copiar", onclick: () => copiar(textoResumen(cliente), respaldo, cliente) })
         : null),
     barraDeHojas(hoja),
-    h("p", { class: "nota" }, icono("info", 14), t("reportes.nota_pdf_nuevo")),
+    h("p", { class: "nota" }, icono("info", 14), t(esCliente ? "reportes.nota_pdf_cliente" : "reportes.nota_pdf_nuevo")),
     respaldo,
     hoja === "mensual" ? hojaReporte(cliente) : hojaContador(cliente));
 }

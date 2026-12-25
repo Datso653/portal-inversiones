@@ -246,7 +246,13 @@
 @media print { .ficha-preguntas { display: none !important; } }
 .fin-resumen { margin: 0 0 10px; color: var(--text-dim); }
 .fin-celda .sub { font-size: 12.5px; color: var(--text-mute); }
-@media print { .ficha-lo-que-ve, .ficha-dolares { display: none !important; } }
+@media print { .ficha-lo-que-ve, .ficha-dolares, .ficha-sumo { display: none !important; } }
+.sumo-partes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px 28px; }
+.sumo-parte h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--text-dim); }
+.sumo-lista { list-style: none; margin: 0; padding: 0; }
+.sumo-fila { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.sumo-fila .num { white-space: nowrap; font-weight: 600; }
+.sumo-nombre .sub { color: var(--text-mute); font-size: 13px; }
 .tabla-dolares td:last-child, .tabla-dolares th:last-child { text-align: right; }
 .tabla-dolares .btn { padding: 4px 12px; }
 /* En el celular sigue siendo una tabla (una fila por dólar), no una tarjeta por dólar. */
@@ -262,3 +268,27 @@
   .tabla-dolares th { padding: 6px 4px; font-size: 12px; }
   .tabla-dolares .btn { padding: 3px 8px; font-size: 13px; }
 }
+
+/* Guion de la revisión (asesor) */
+.vista-guion { display: grid; gap: 18px; }
+.guion-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.guion-frases { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; font-size: 16px; line-height: 1.5; }
+.guion-preguntas { margin: 0; display: grid; gap: 4px 0; }
+.guion-preguntas dt { font-weight: 600; margin-top: 10px; }
+.guion-preguntas dd { margin: 0; color: var(--text-dim); line-height: 1.5; }
+.guion-antes { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; line-height: 1.45; }
+.guion-r-config { color: var(--text-dim); }
+.guion-links { margin: 12px 0 0; font-size: 14px; }
+.vista-guion .tarjeta p { margin: 0 0 10px; line-height: 1.5; }
+@media print {
+  .vista-guion .vista-acciones, .guion-links { display: none !important; }
+  .vista-guion .tarjeta { break-inside: avoid; }
+  .guion-frases { font-size: 11pt; }
+}
+
+/* Enlace del trimestre: pestañas Resumen / Ficha */
+.enlace-pestanas { display: flex; justify-content: center; margin: 4px 0 16px; }
+.enlace-ficha { display: grid; gap: 18px; }
+.enlace-ficha-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.enlace-ficha-cab h2 { margin: 0; font-size: clamp(26px, 3vw, 38px); letter-spacing: -.03em; }
+@media print { .enlace-pestanas { display: none !important; } }

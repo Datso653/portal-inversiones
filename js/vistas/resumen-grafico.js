@@ -80,9 +80,16 @@ export function graficoResumen({ estadoVista, onCambio }) {
       h("span", { class: "punto", "aria-hidden": "true" }), texto,
       valores ? h("strong", { class: "num" }, pct(rendSerie(valores), 1, true)) : null,
       valores && desde ? h("small", { class: "chip-desde" }, t("foto.desde_fondo", { fecha: `${mesCorto(desde)} ${desde.slice(2, 4)}` })) : null);
+    // Las referencias y los fondos elegidos, a la vista; el resto de los fondos, detrás de «Más fondos».
+    const ocultables = opciones.filter((o) => o.esFondo && !estadoVista.comparar.has(o.id));
+    const visibles = estadoVista.verFondos ? opciones : opciones.filter((o) => !ocultables.includes(o));
+    const mas = ocultables.length ? h("button", {
+      type: "button", class: "foto-chip foto-chip-mas", id: "foto-mas-fondos", "aria-expanded": String(Boolean(estadoVista.verFondos)),
+      onclick: () => { estadoVista.verFondos = !estadoVista.verFondos; onCambio(); document.getElementById("foto-mas-fondos")?.focus(); },
+    }, t(estadoVista.verFondos ? "foto.menos_fondos" : "foto.mas_fondos", { n: ocultables.length })) : null;
     montar(chips,
       referencia("var(--c-cartera)", t("foto.cartera"), propio, null),
-      opciones.map((o) => {
+      visibles.map((o) => {
         const marcada = estadoVista.comparar.has(o.id) && !!o.serie;
         const color = series.find((x) => x.id === o.id)?.color || "var(--text-mute)";
         return referencia(color, o.etiqueta, marcada ? o.serie : null, {
@@ -91,7 +98,8 @@ export function graficoResumen({ estadoVista, onCambio }) {
           title: !o.serie ? t("foto.sin_datos_periodo") : o.esFondo && lleno && !marcada ? t("foto.max_fondos") : null,
           onclick: () => alternar(o, opciones),
         }, o.desde);
-      }));
+      }),
+      mas);
     faltan.hidden = !opciones.some((o) => o.desde && estadoVista.comparar.has(o.id));
   }
 

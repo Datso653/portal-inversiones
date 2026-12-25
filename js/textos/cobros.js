@@ -53,6 +53,8 @@ export const COBROS_ES = {
   "reportes.hoja_contador": "Resumen para el contador",
   "reportes.descargar_pdf": "Descargar PDF",
   "reportes.nota_pdf_nuevo": "«Descargar PDF» abre la impresión del navegador: elegí «Guardar como PDF». En la versión final se arma y se manda por mail automáticamente.",
+  "reportes.nota_pdf_cliente": "«Descargar PDF» abre la impresión del navegador: elegí «Guardar como PDF».",
+  "reportes.bajada_cliente": "Tu reporte del mes, listo para guardar en PDF. Y, si lo necesitás, el resumen para tu contador.",
   "imprimir.bloqueada": "Este visor bloquea la impresión. Abrí el portal en su dirección propia y usá «Descargar PDF», o Ctrl+P (Cmd+P en Mac).",
   "imprimir.archivo": "{titulo} - {nombre}",
 };
@@ -111,6 +113,8 @@ export const COBROS_EN = {
   "reportes.hoja_contador": "Accountant's summary",
   "reportes.descargar_pdf": "Download PDF",
   "reportes.nota_pdf_nuevo": "“Download PDF” opens the browser's print dialog: choose “Save as PDF”. In the final version it is built and emailed automatically.",
+  "reportes.nota_pdf_cliente": "“Download PDF” opens the browser's print dialog: choose “Save as PDF”.",
+  "reportes.bajada_cliente": "Your monthly report, ready to save as PDF. And, if you need it, the summary for your accountant.",
   "imprimir.bloqueada": "This viewer blocks printing. Open the portal at its own address and use “Download PDF”, or Ctrl+P (Cmd+P on Mac).",
   "imprimir.archivo": "{titulo} - {nombre}",
 };

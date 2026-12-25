@@ -7,7 +7,8 @@ import { localeIntl, t } from "../i18n.js";
 import { dinero, fecha, mesAnio, mesCorto, numero, pct } from "../formato.js";
 import { detalleDeCliente, obtenerCliente, obtenerHistoria, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
 import { selectorDolar } from "./selector-dolar.js";
-import { mayorCaida, rangoPredefinido } from "../historia.js";
+import { mayorCaida, PERIODOS, rangoPredefinido } from "../historia.js";
+import { alternarPeriodo, periodosDe } from "../periodos-cliente.js";
 import { clientesVisibles, puedeVista } from "../roles.js";
 import { irA } from "../ruteo.js";
 import { resumenFinanciamiento } from "../financiamiento.js";
@@ -120,6 +121,26 @@ function numerosPrincipales(ficha, moneda, actual) {
 
 // ---------- Evolución, valores y calculadora ----------
 
+/** Los períodos del gráfico que ve quien mira: el cliente, solo los que le eligió su asesor. */
+function periodosFicha(ficha) {
+  const todos = ["anio12", "inicio"];
+  if (estado.usuario?.rol !== "cliente") return todos;
+  const ve = todos.filter((p) => periodosDe(ficha.id).includes(p));
+  return ve.length ? ve : ["anio12"];
+}
+
+/** Para el asesor: qué períodos ve este cliente en Mi cartera y en su ficha. */
+function tarjetaLoQueVe(ficha) {
+  const ve = periodosDe(ficha.id);
+  return tarjeta({ titulo: t("ficha.ve_titulo", { nombre: ficha.nombre }), nota: t("ficha.ve_nota"), id: "ficha-lo-que-ve", clase: "ficha-lo-que-ve" },
+    h("div", { class: "ficha-chips", role: "group", "aria-label": t("ficha.ve_titulo", { nombre: ficha.nombre }) },
+      h("span", {}, t("ficha.ve_periodos")),
+      PERIODOS.map((id) => h("button", {
+        type: "button", class: "chip-alternar", id: `ficha-ve-${id}`, "aria-pressed": ve.includes(id) ? "true" : "false",
+        onclick: () => { alternarPeriodo(ficha.id, id); repintar(); },
+      }, t(`foto.periodo.${id}`)))));
+}
+
 /** Tramo del gráfico (y del bloque contra el mercado): los últimos 12 meses o desde el alta. */
 const tramoGrafico = (ficha) => (ui.periodo === "inicio" ? [0, ficha.fechas.length - 1] : rangoPredefinido(ficha.fechas, "anio12"));
 
@@ -159,7 +180,7 @@ function bloqueEvolucion(ficha, moneda, [i0, i1], lote) {
   });
   const periodos = segmentado({
     etiqueta: t("ficha.evolucion"), activo: ui.periodo, idBase: "ficha-periodo", onCambio: (p) => { ui.periodo = p; repintar(); },
-    opciones: [{ valor: "anio12", texto: t("ficha.p12") }, { valor: "inicio", texto: t("ficha.palta") }],
+    opciones: periodosFicha(ficha).map((p) => ({ valor: p, texto: t(p === "inicio" ? "ficha.palta" : "ficha.p12") })),
   });
   const nota = mercado ? t("ficha.evolucion_nota_base100", { desde: fecha(ficha.fechas[i0]) })
     : t(ficha.origen === "planilla" ? "ficha.evolucion_nota_planilla" : "ficha.evolucion_nota");
@@ -334,8 +355,10 @@ export const membrete = (ficha) => h("div", { class: "ficha-membrete" }, logoRep
 export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false } = {}) {
   const grilla = grillaAnual(ficha.fechas, ficha.cuota[moneda]);
   if (!grilla.length) return [h("p", { class: "vacio" }, t("ficha.sin_datos"))];
+  if (!periodosFicha(ficha).includes(ui.periodo)) [ui.periodo] = periodosFicha(ficha);
   const tramo = tramoGrafico(ficha);
   return [
+    asesor && !lote && ficha.origen === "portal" ? tarjetaLoQueVe(ficha) : null,
     asesor && !lote ? tarjetaRevision(ficha) : null,
     numerosPrincipales(ficha, moneda, grilla[grilla.length - 1]),
     lote ? null : bloquePreguntas(ficha, moneda, grilla[grilla.length - 1]),

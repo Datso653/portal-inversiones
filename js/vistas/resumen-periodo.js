@@ -4,9 +4,11 @@ import { t } from "../i18n.js";
 import { fecha } from "../formato.js";
 import { PERIODOS, rangoPredefinido, periodoDe } from "../historia.js";
 
-export function selectorPeriodo({ fechas, tope, onCambio }) {
+/** `permitidos`: los períodos que ve este cliente (los elige el asesor); con todos, además va la barra libre. */
+export function selectorPeriodo({ fechas, tope, onCambio, permitidos = PERIODOS }) {
   let actual = [0, tope];
-  const chips = PERIODOS.map((id) => h("button", {
+  const libre = permitidos.length === PERIODOS.length;
+  const chips = permitidos.map((id) => h("button", {
     type: "button", class: "foto-chip", id: `periodo-${id}`,
     onclick: () => onCambio(...rangoPredefinido(fechas, id, tope)),
   }, t(`foto.periodo.${id}`)));
@@ -22,7 +24,7 @@ export function selectorPeriodo({ fechas, tope, onCambio }) {
 
   const nodo = h("section", { class: "foto-periodo", "aria-label": t("foto.periodo") },
     h("div", { class: "foto-chips", role: "group", "aria-label": t("foto.periodo") }, chips),
-    h("div", { class: "rango" }, h("span", { class: "rango-pista", "aria-hidden": "true" }, tramo), desde, hasta),
+    libre ? h("div", { class: "rango" }, h("span", { class: "rango-pista", "aria-hidden": "true" }, tramo), desde, hasta) : null,
     h("div", { class: "rango-fechas num" }, textoDesde, textoHasta));
 
   function actualizar(i0, i1) {
@@ -35,7 +37,7 @@ export function selectorPeriodo({ fechas, tope, onCambio }) {
     tramo.style.left = `${(100 * i0) / tope}%`;
     tramo.style.width = `${(100 * (i1 - i0)) / tope}%`;
     const elegido = periodoDe(fechas.slice(0, tope + 1), i0, i1);
-    PERIODOS.forEach((id, k) => chips[k].setAttribute("aria-pressed", String(id === elegido)));
+    permitidos.forEach((id, k) => chips[k].setAttribute("aria-pressed", String(id === elegido)));
   }
   return { nodo, actualizar };
 }

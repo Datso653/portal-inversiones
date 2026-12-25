@@ -6,7 +6,8 @@ import { pct, dinero, fecha, mesAnio } from "../formato.js";
 import { obtenerCliente, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
 import { lineaDolar, notaCepo, conCepo } from "./selector-dolar.js";
 import { comparacionInicial } from "./resumen-series.js";
-import { resumenPeriodo } from "../historia.js";
+import { PERIODOS, rangoPredefinido, resumenPeriodo } from "../historia.js";
+import { periodosDe } from "../periodos-cliente.js";
 import { boton, icono, segmentado, conPunto, logoReporte } from "../componentes.js";
 import { selectorIdioma, selectorTema } from "../encabezado.js";
 import { imprimirComoPdf } from "../imprimir.js";
@@ -61,15 +62,18 @@ export function fotoCliente({ id, enlace = null, rango = null, detalle = false }
   const c = obtenerCliente(id);
   usarDolarDe(c);
   const hc = obtenerHistoriaCliente(c);
-  const elegido = rango ? rango(hc.fechas) : null;
-  const tope = elegido ? elegido[1] : hc.fechas.length - 1; // el enlace no muestra nada posterior al trimestre
+  // El cliente ve solo los períodos que eligió su asesor; si no ve «desde el alta», arranca en el primero que ve.
+  const permitidos = estado.usuario?.rol === "cliente" ? periodosDe(c.id) : PERIODOS;
+  const tope0 = hc.fechas.length - 1;
+  const elegido = rango ? rango(hc.fechas) : (permitidos.includes("inicio") ? null : rangoPredefinido(hc.fechas, permitidos[0], tope0));
+  const tope = rango && elegido ? elegido[1] : tope0; // el enlace no muestra nada posterior al trimestre
   const st = estadoDe(`${id}|${enlace ? enlace.clave : "propio"}`, tope, elegido, comparacionInicial(c));
 
   const valor = h("span", { class: "foto-valor num", id: "foto-valor" });
   const frase = h("p", { class: "foto-relato", id: "foto-relato" });
   const cepo = h("div", {});
   const tarjetas = h("div", { class: "grid foto-kpis" });
-  const periodo = selectorPeriodo({ fechas: hc.fechas, tope, onCambio: (i0, i1) => { Object.assign(st, { i0, i1 }); pintar(); } });
+  const periodo = selectorPeriodo({ fechas: hc.fechas, tope, permitidos, onCambio: (i0, i1) => { Object.assign(st, { i0, i1 }); pintar(); } });
   const grafico = graficoResumen({ estadoVista: st, onCambio: () => pintar() });
   const preguntas = preguntasResumen({ estadoVista: st });
   const barra = controles({

@@ -2,6 +2,8 @@
 // La elige el asesor por cliente (preferencia de la demo); si no eligió, va la de su perfil.
 // Una vara puede ser compuesta, como la de un fondo dedicado: 50 % bonos en dólares + 50 % S&P 500.
 
+import { preferenciaPorCliente } from "./preferencias.js";
+
 const CLAVE = "portal-asesor:vara";
 /** Las que se ofrecen en el selector ("perfil" = la que trae su perfil). */
 export const VARAS = ["perfil", "inflacion", "dolar_mep", "plazo_fijo", "bonos_usd", "sp500", "mixto_usd"];
@@ -14,28 +16,10 @@ export const NOMBRES_VARA = {
 
 export const componentesDe = (id) => COMPOSICION[id] || [{ id, peso: 1 }];
 
-let memoria = null;
-function preferencias() {
-  if (memoria) return memoria;
-  try {
-    memoria = JSON.parse(localStorage.getItem(CLAVE)) || {};
-  } catch (e) {
-    memoria = {}; // sin almacenamiento: se recuerda mientras dure la sesión
-  }
-  return memoria;
-}
+const preferencia = preferenciaPorCliente(CLAVE);
 
-export const varaElegida = (clienteId) => preferencias()[clienteId] || null;
-
-export function elegirVara(clienteId, vara) {
-  if (vara === "perfil") delete preferencias()[clienteId];
-  else preferencias()[clienteId] = vara;
-  try {
-    localStorage.setItem(CLAVE, JSON.stringify(memoria));
-  } catch (e) {
-    /* queda en memoria */
-  }
-}
+export const varaElegida = (clienteId) => preferencia.leer(clienteId);
+export const elegirVara = (clienteId, vara) => preferencia.fijar(clienteId, vara === "perfil" ? null : vara);
 
 /**
  * Valor de una vara en j relativo a j0 (1 = igual), comprando sus componentes en j0 con sus pesos

@@ -238,3 +238,9 @@
 .ficha-vara { display: grid; gap: 3px; font-size: 12.5px; color: var(--text-mute); }
 .ficha-vara .control { min-width: 0; max-width: 260px; font-size: 13.5px; padding-block: 6px; }
 @media print { .ficha-chips, .ficha-vara { display: none !important; } }
+
+/* Preguntas rápidas */
+.preg5-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.preg5-respuesta { margin-top: 14px; max-width: 80ch; font-size: 16px; line-height: 1.5; color: var(--text); }
+@media (max-width: 640px) { .preg5-botones .chip-alternar { font-size: 13.5px; } .preg5-respuesta { font-size: 15px; } }
+@media print { .ficha-preguntas { display: none !important; } }

@@ -207,3 +207,22 @@ test("vara compuesta (50 % bonos en dólares + 50 % S&P 500): va primera, el ver
   cerca(b.mixto_usd[1], 100 * (0.5 * 1.04 + 0.5 * 0.9));
   cerca(b.nasdaq[2], 130);
 });
+
+test("preguntas: qué movió el mes (estimado por clase) y qué sumó más en el año", async () => {
+  const { motivosDelTramo, extremosDelAnio, pesosPorClase } = await import("../js/preguntas.js");
+  const tenencias = [
+    { nombre: "GGAL", clase: "acciones_arg", peso: 0.2, contrib: -0.02 },
+    { nombre: "YPFD", clase: "acciones_arg", peso: 0.1, contrib: 0.01 },
+    { nombre: "GD35", clase: "bonos_usd", peso: 0.5, contrib: 0.03 },
+    { nombre: "FCI", clase: "liquidez", peso: 0.2, contrib: 0.005 },
+  ];
+  assert.deepEqual(pesosPorClase(tenencias).map((x) => x.clase), ["bonos_usd", "acciones_arg", "liquidez"]);
+  const mercado = { fechas: ["2026-10-30", "2026-11-27"], benchmarks: { acciones_arg: { ars: [100, 88] }, bonos_usd: { ars: [100, 102] }, plazo_fijo: { ars: [100, 101.5] } } };
+  const m = motivosDelTramo(tenencias, mercado, "2026-10-31", "2026-11-30");
+  assert.equal(m[0].clase, "acciones_arg");           // lo que más restó: 30 % de la cartera en acciones que cayeron 12 %
+  cerca(m[0].aporte, 0.3 * -0.12);
+  assert.equal(m[m.length - 1].clase, "bonos_usd");   // lo que más sumó
+  const e = extremosDelAnio(tenencias);
+  assert.equal(e.mas.nombre, "GD35");
+  assert.equal(e.menos.nombre, "GGAL");
+});

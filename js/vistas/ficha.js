@@ -16,6 +16,7 @@ import { tabla } from "../tabla.js";
 import { base100Mercado, calculadora, fichaDePortal, finDeMes, grillaAnual, movimientosDelAnio, valoresCuota } from "../ficha.js";
 import { anillo, claseSector } from "./ficha-graficos.js";
 import { bloqueComparar, varaDeFicha } from "./ficha-comparar.js";
+import { bloquePreguntas } from "./ficha-preguntas.js";
 import {
   abrirDeLaMarca, bandejaPlanillas, elegirPlanilla, planillaCargada, planillasCargadas, tarjetaRevision, tarjetaSubida,
 } from "./ficha-planilla.js";
@@ -310,6 +311,7 @@ export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false } = {}
   return [
     asesor && !lote ? tarjetaRevision(ficha) : null,
     numerosPrincipales(ficha, moneda, grilla[grilla.length - 1]),
+    lote ? null : bloquePreguntas(ficha, moneda, grilla[grilla.length - 1]),
     h("div", { class: "ficha-fila" },
       h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote })),
       h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), lote ? null : bloqueCalculadora(ficha, moneda))),

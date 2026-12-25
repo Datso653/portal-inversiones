@@ -21,6 +21,7 @@ import { bloqueComparar, varaDeFicha } from "./ficha-comparar.js";
 import { bloquePreguntas } from "./ficha-preguntas.js";
 import { tarjetaDolares } from "./ficha-dolares.js";
 import { bloqueSumoResto } from "./ficha-sumo.js";
+import { lineaUltimoEnlace } from "./accesos-lista.js";
 import {
   abrirDeLaMarca, bandejaPlanillas, elegirPlanilla, planillaCargada, planillasCargadas, tarjetaRevision, tarjetaSubida,
 } from "./ficha-planilla.js";
@@ -142,7 +143,8 @@ function tarjetaLoQueVe(ficha) {
       PERIODOS.map((id) => h("button", {
         type: "button", class: "chip-alternar", id: `ficha-ve-${id}`, "aria-pressed": ve.includes(id) ? "true" : "false",
         onclick: () => { alternarPeriodo(ficha.id, id); repintar(); },
-      }, t(`foto.periodo.${id}`)))));
+      }, t(`foto.periodo.${id}`)))),
+    lineaUltimoEnlace(ficha.id));
 }
 
 /** Tramo del gráfico (y del bloque contra el mercado): los últimos 12 meses o desde el alta. */

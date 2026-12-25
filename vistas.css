@@ -192,3 +192,18 @@ a.tarea:hover { border-color: var(--text-mute); color: var(--text); }
 .instrucciones-instalar h3 { margin: 14px 0 6px; }
 @media (max-width: 700px) { .portada-barra .btn-instalar span { display: none; } .portada-barra .btn-instalar { padding: 0 11px; } }
 .chip-caso { margin-left: 8px; min-height: 22px; padding: 1px 8px; font-size: 12px; vertical-align: 1px; }
+
+/* Alertas del libro y vista previa del mail automático */
+.libro-bloque h3 { display: flex; gap: 8px; align-items: baseline; }
+.libro-cuenta { font-size: 1.3em; color: var(--c-cartera); }
+.libro-lista { list-style: none; margin: 0; padding: 0; }
+.libro-lista li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.libro-lista li:last-child { border-bottom: 0; }
+.libro-lista p, .libro-bloque details p { margin: 2px 0 0; }
+.envauto-dia { width: 5.5em; }
+.mail-previo { margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.mail-previo dl { margin: 0 0 10px; }
+.mail-fila { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; }
+.mail-fila dd { margin: 0; overflow-wrap: anywhere; }
+.mail-cuerpo { border-top: 1px solid var(--border); padding-top: 6px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.mail-previo textarea { width: 100%; margin-top: 4px; }

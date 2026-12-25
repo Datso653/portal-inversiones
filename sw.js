@@ -5,7 +5,7 @@
 // VERSION y PRECACHE los escribe herramientas/generar_precache.py: no se editan a mano.
 
 // <generado>
-const VERSION = "portal-7667f154b1";
+const VERSION = "portal-a6612e6d94";
 const PRECACHE = [
   "./",
   "cuenta.css",
@@ -17,6 +17,8 @@ const PRECACHE = [
   "importar.css",
   "impresion.css",
   "index.html",
+  "js/accesos.js",
+  "js/alertas-libro.js",
   "js/app.js",
   "js/arte.js",
   "js/calculos-cobros.js",
@@ -31,6 +33,7 @@ const PRECACHE = [
   "js/dom.js",
   "js/encabezado.js",
   "js/enlaces.js",
+  "js/envios-programados.js",
   "js/envios.js",
   "js/estado.js",
   "js/ficha.js",
@@ -70,6 +73,7 @@ const PRECACHE = [
   "js/textos/ficha.js",
   "js/textos/guion.js",
   "js/textos/importar.js",
+  "js/textos/libro.js",
   "js/textos/pizarra.js",
   "js/textos/portada.js",
   "js/textos/pwa.js",
@@ -77,6 +81,7 @@ const PRECACHE = [
   "js/textos/revisar.js",
   "js/usuarios-store.js",
   "js/vara.js",
+  "js/vistas/accesos-lista.js",
   "js/vistas/cliente-cobros.js",
   "js/vistas/cliente-grafico.js",
   "js/vistas/cliente-renta-fija.js",
@@ -88,6 +93,7 @@ const PRECACHE = [
   "js/vistas/cuenta.js",
   "js/vistas/enlace-ficha.js",
   "js/vistas/enlace-publico.js",
+  "js/vistas/envio-automatico.js",
   "js/vistas/ficha-comparar.js",
   "js/vistas/ficha-dolares.js",
   "js/vistas/ficha-graficos.js",
@@ -103,6 +109,7 @@ const PRECACHE = [
   "js/vistas/ingreso.js",
   "js/vistas/inicio.js",
   "js/vistas/limites.js",
+  "js/vistas/panel-libro.js",
   "js/vistas/panel-listas.js",
   "js/vistas/panel-mercado.js",
   "js/vistas/panel-parte.js",

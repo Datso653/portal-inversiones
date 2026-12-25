@@ -11,6 +11,7 @@ import { copiarTexto } from "../portapapeles.js";
 import { boton, campo, cabeceraVista, chip, segmentado, tarjeta, icono } from "../componentes.js";
 import { tabla } from "../tabla.js";
 import { nombreTrimestre } from "./enlace-publico.js";
+import { tarjetaEnvios } from "./envio-automatico.js";
 
 const elegido = { id: null, moneda: "USD" };
 const TONO = { no: "neutro", enviado: "warn", abierto: "pos" };
@@ -130,6 +131,7 @@ export function renderTrimestre() {
     tarjeta({ id: "tri-lista" }, zona),
     cepo,
     h("p", { class: "nota" }, t("tri.moneda_nota", { moneda: elegido.moneda })),
+    tarjetaEnvios(),
     tarjeta({ titulo: t("tri.seguridad_t"), id: "tri-seguridad" }, h("p", {}, t("tri.seguridad", { dias: DIAS_VIGENCIA }))));
   selector.querySelector("select").addEventListener("change", (ev) => {
     elegido.id = ev.target.value;

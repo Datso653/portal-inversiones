@@ -2,7 +2,8 @@
 import { h, montar } from "./dom.js";
 import { estado, suscribir, setUsuario, cargarPreferencias } from "./estado.js";
 import { t } from "./i18n.js";
-import { cargarDatos, usarDolarDe } from "./datos.js";
+import { cargarDatos, usarDolarDe, obtenerCliente } from "./datos.js";
+import { registrarAcceso } from "./accesos.js";
 import { cargarMarca } from "./marca.js";
 import { fijarTextos } from "./i18n.js";
 import { iniciarUsuarios } from "./usuarios-store.js";
@@ -43,6 +44,8 @@ const $ = (id) => document.getElementById(id);
 // Estas vistas ocupan toda la pantalla: no llevan menú lateral ni barra.
 const SIN_MARCO = ["inicio", "ingreso", "enlace"];
 let ruta = { vista: "inicio", id: null };
+// Abrir cualquiera de estas con un cliente queda anotado en el registro de accesos.
+const VISTAS_DE_CARTERA = ["cliente", "resumen", "ficha", "guion"];
 
 // ---------- Dibujo ----------
 
@@ -100,6 +103,10 @@ function resolverRuta() {
   } else if (!puedeVista(usuario, pedida.vista) || (["cliente", "resumen", "revisar", "ficha", "guion"].includes(pedida.vista) && pedida.id && !puedeVerCliente(usuario, pedida.id))) {
     toast(t("app.sin_acceso"), "neg");
     return irA(inicioDe(usuario));
+  }
+
+  if (usuario && pedida.id && VISTAS_DE_CARTERA.includes(pedida.vista) && obtenerCliente(pedida.id)) {
+    registrarAcceso({ quien: usuario.nombre, rol: usuario.rol, cliente: pedida.id, via: "portal" });
   }
 
   ruta = pedida;

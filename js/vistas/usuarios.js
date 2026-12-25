@@ -12,6 +12,7 @@ import {
   listarUsuarios, listarActividad, cambiarRol, alternarSuspension, reenviarInvitacion, restablecerUsuarios,
 } from "../usuarios-store.js";
 import { abrirInvitacion } from "./usuarios-invitar.js";
+import { tarjetaAccesos } from "./accesos-lista.js";
 
 /** Texto de los clientes asignados a un usuario. */
 function clientesTxt(u) {
@@ -114,5 +115,6 @@ export function renderUsuarios() {
     tarjeta({ titulo: t("usuarios.lista"), nota: t("usuarios.cuenta", { n: usuarios.length }), id: "usuarios-lista" },
       tabla({ columnas: columnasUsuarios(admin), filas: usuarios, clase: "tabla-usuarios", caption: t("usuarios.lista") })),
     matrizPermisos(),
+    tarjetaAccesos(),
     registroActividad());
 }

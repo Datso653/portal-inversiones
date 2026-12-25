@@ -13,6 +13,7 @@ import {
 } from "../calculos.js";
 import { mercadoHoy } from "./panel-mercado.js";
 import { parteDelDia } from "./panel-parte.js";
+import { tarjetaLibro } from "./panel-libro.js";
 import { listaAlertas, listaAgenda, listaMovimientos } from "./panel-listas.js";
 
 // El orden de la tabla se conserva si se cambia de idioma o de moneda.
@@ -73,6 +74,7 @@ export function renderPanel() {
       })),
     hayOtrosDolares() ? h("p", { class: "nota", id: "panel-dolar" }, t("dolar.nota_agregados")) : null,
     parteDelDia(clientes, lista),
+    tarjetaLibro(clientes),
     mercadoHoy(),
     tarjeta({ titulo: t("panel.evolucion"), nota: t("panel.evolucion_nota", { desde: fecha(obtenerFechas()[0]), hasta: fecha(obtenerMeta().asof) }), id: "panel-evolucion" },
       graficoAUM(clientes), leyendaMarcas()),

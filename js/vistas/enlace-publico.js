@@ -8,6 +8,7 @@ import { obtenerCliente } from "../datos.js";
 import { leerToken } from "../enlaces.js";
 import { finDeTrimestre, parsearTrimestre, rangoTrimestre } from "../historia.js";
 import { marcarEnvio } from "../envios.js";
+import { registrarAcceso } from "../accesos.js";
 import { logoMarca, conPunto, icono, segmentado } from "../componentes.js";
 import { selectorIdioma } from "../encabezado.js";
 import { fotoCliente } from "./resumen.js";
@@ -28,7 +29,10 @@ function foto(datos, token, redibujar) {
   const trimestre = parsearTrimestre(datos.trimestre);
   const c = obtenerCliente(datos.cliente);
   if (!c) return rechazo("alterado");
-  if (!estado.usuario) marcarEnvio(datos.cliente, datos.trimestre, "abierto");
+  if (!estado.usuario) {
+    marcarEnvio(datos.cliente, datos.trimestre, "abierto");
+    registrarAcceso({ quien: c.nombre, rol: "cliente", cliente: datos.cliente, via: "enlace" });
+  }
   if (!vistas.has(token)) vistas.set(token, { pestana: "foto", moneda: "USD" });
   const st = vistas.get(token);
   const aviso = t("enlace.aviso", { trimestre: nombreTrimestre(trimestre), fecha: fecha(datos.vence) });

@@ -20,7 +20,7 @@ const NEUTRA = {
 };
 
 /** Marcas de muestra que se publican: firma y datos ficticios. */
-const MARCAS_PUBLICAS = ["verde"];
+const MARCAS_PUBLICAS = ["verde", "simple"]; // «simple» es la misma firma, con el acceso simple
 
 let marca = NEUTRA;
 export const obtenerMarca = () => marca;

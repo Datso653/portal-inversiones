@@ -1,0 +1,83 @@
+/* Portal de inversiones · acceso simple: la entrada con el logo, los pasajes entre pantallas, el tutorial
+   y un acabado más limpio para lo que ve el cliente (body[data-pulido]). */
+
+/* ---------- La entrada ---------- */
+.entrada { --k: 3.4; position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; cursor: pointer; }
+@media (max-width: 1023px) { .entrada { --k: 2.6; } }
+@media (max-width: 640px) { .entrada { --k: 1.9; } }
+.entrada-fondo { position: absolute; inset: 0; background: radial-gradient(52% 44% at 50% 46%, color-mix(in srgb, var(--amber) 14%, transparent), transparent 72%), var(--bg); }
+.entrada-centro { position: relative; display: grid; justify-items: stretch; gap: 34px; }
+.entrada-marca { transform-origin: 0 0; }
+.entrada-logo { zoom: var(--k); display: flex; opacity: 0; }
+.entrada-linea { display: block; height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--amber), transparent); transform: scaleX(0); transform-origin: 0 50%; }
+.entrada[data-lista] .entrada-logo { animation: entrada-logo 1s cubic-bezier(.22, 1, .36, 1) 80ms both; }
+.entrada[data-lista] .entrada-linea { animation: entrada-linea .9s cubic-bezier(.65, 0, .35, 1) .55s both; }
+.entrada[data-lista] .punto-firma { display: inline-block; animation: entrada-latido 1.1s ease-in-out 1s infinite; }
+@keyframes entrada-logo { from { opacity: 0; clip-path: inset(-20% 100% -20% 0); translate: 0 6px; } to { opacity: 1; clip-path: inset(-20% -6% -20% 0); translate: none; } }
+@keyframes entrada-linea { to { transform: scaleX(1); } }
+@keyframes entrada-latido { 50% { scale: 1.35; } }
+
+/* ---------- Pasajes ---------- */
+body[data-pulido] :is(.acceso-logo, .barra-logo) .logo-marca { view-transition-name: logo-firma; }
+::view-transition-group(logo-firma) { animation-duration: .5s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; animation-timing-function: ease; }
+
+/* Al abrir una pantalla, los bloques entran de a uno; abajo de todo, a medida que se baja. */
+body[data-pulido][data-recien] :is(.banner-simple h1, .ficha-acciones-simple, .ficha-numeros > *, .ficha-fila, .acceso-form, .acceso-legal, .enlace-ficha-cab) { animation: pulido-subir .7s cubic-bezier(.22, 1, .36, 1) both; }
+body[data-pulido][data-recien] .ficha-acciones-simple { animation-delay: .08s; }
+body[data-pulido][data-recien] .ficha-numeros > :first-child { animation-delay: .14s; }
+body[data-pulido][data-recien] .ficha-numeros > :last-child { animation-delay: .22s; }
+body[data-pulido][data-recien] .ficha-fila { animation-delay: .3s; }
+:root[data-entrada] body[data-pulido] * { animation-play-state: paused !important; }
+:root[data-entrada] body[data-pulido] .entrada, :root[data-entrada] body[data-pulido] .entrada * { animation-play-state: running !important; }
+@keyframes pulido-subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@supports (animation-timeline: view()) {
+  @media screen {
+    body[data-pulido] .vista-ficha > .tarjeta { animation: pulido-subir linear both; animation-timeline: view(); animation-range: entry 0% entry 28%; }
+  }
+}
+body[data-pulido] .ficha-evolucion .grafico-host path.serie { clip-path: inset(-10% 0 -10% 0); animation: pulido-trazo 1.1s cubic-bezier(.4, 0, .2, 1); }
+@keyframes pulido-trazo { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+#vista > .cargando { animation: entrar .3s ease .5s both; }
+
+/* ---------- Acabado ---------- */
+body[data-pulido] { --radio: 20px; --suave: cubic-bezier(.32, .72, 0, 1); }
+body[data-pulido] .barra { min-height: 60px; border-bottom-color: transparent; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+body[data-pulido] :is(.tarjeta, .kpi) { border-color: transparent; background: var(--bg-elev-2); border-radius: 20px; }
+:root[data-theme="light"] body[data-pulido] :is(.tarjeta, .kpi) { background: var(--bg-elev); box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 12px 32px rgb(0 0 0 / .05); }
+body[data-pulido] .tarjeta { padding: clamp(20px, 2.6vw, 32px); margin-bottom: 20px; }
+body[data-pulido] .kpi { padding: clamp(20px, 2.6vw, 30px); }
+body[data-pulido] .kpi-valor { font-size: clamp(36px, 4.6vw, 56px); font-weight: 650; }
+body[data-pulido] :is(.kpi-valor, .evol-resumen strong, table) { font-variant-numeric: tabular-nums; }
+body[data-pulido] .segmentado { border-color: transparent; background: color-mix(in srgb, var(--text) 8%, transparent); }
+body[data-pulido] :is(button, .btn, a.btn) { transition: transform .25s var(--suave), background-color .2s ease, color .2s ease, filter .2s ease; }
+body[data-pulido] :is(button, .btn):active { transform: scale(.96); }
+body[data-pulido] .vista-acceso { background: radial-gradient(60% 50% at 50% 38%, color-mix(in srgb, var(--amber) 12%, transparent), transparent 70%), var(--bg); }
+body[data-pulido] .acceso-form { padding: 0; border: 0; background: none; text-align: center; justify-items: center; gap: 28px; }
+body[data-pulido] .acceso-form h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 640; letter-spacing: -.04em; line-height: 1.05; }
+body[data-pulido] .btn-acceso { min-width: 220px; min-height: 54px; padding: 0 32px; border-radius: 999px; font-size: 17px; }
+.btn-tutorial { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: inherit; font-size: 14px; font-weight: 550; cursor: pointer; }
+.btn-tutorial:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
+.enlace-marca:has(.btn-tutorial) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ---------- Tutorial ---------- */
+.tutorial { position: fixed; inset: 0; z-index: 900; }
+.tutorial-foco { position: fixed; border-radius: 26px; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .62), 0 0 0 2px color-mix(in srgb, var(--amber) 80%, transparent); pointer-events: none; }
+.tutorial-tarjeta { position: fixed; width: min(380px, calc(100vw - 32px)); padding: 22px 24px 20px; border-radius: 22px; background: color-mix(in srgb, var(--bg-elev) 88%, transparent); backdrop-filter: saturate(180%) blur(24px); -webkit-backdrop-filter: saturate(180%) blur(24px); box-shadow: 0 24px 70px rgb(0 0 0 / .45), inset 0 0 0 1px var(--border); animation: pulido-subir .45s cubic-bezier(.22, 1, .36, 1) both; }
+.tutorial-tarjeta h2 { font-size: 21px; font-weight: 640; line-height: 1.2; letter-spacing: -.03em; }
+.tutorial-tarjeta p:not(.sr) { margin-top: 8px; font-size: 16px; line-height: 1.5; color: var(--text-dim); }
+.tutorial-puntos { display: flex; gap: 6px; margin-bottom: 14px; }
+.tutorial-puntos i { width: 6px; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 24%, transparent); }
+.tutorial-puntos .activo { width: 20px; background: var(--amber); }
+.tutorial-pie, .tutorial-botones { display: flex; align-items: center; gap: 10px; }
+.tutorial-pie { justify-content: space-between; margin-top: 20px; }
+.tutorial .btn { border-radius: 999px; }
+.tutorial-saltar { min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 15px; cursor: pointer; }
+.tutorial .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body:has(.tutorial) #app :is(#ficha-tenencia, .tarjeta, .segmentado) { scroll-margin-top: 90px; }
+
+@media screen and (max-width: 640px) {
+  .btn-tutorial { padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .entrada { display: none; } }
+@media print { .entrada, .tutorial, .btn-tutorial { display: none !important; } body[data-pulido] :is(.tarjeta, .kpi) { background: none; } }

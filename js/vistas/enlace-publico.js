@@ -14,6 +14,8 @@ import { logoMarca, conPunto, icono, segmentado } from "../componentes.js";
 import { selectorIdioma } from "../encabezado.js";
 import { fotoCliente } from "./resumen.js";
 import { fichaDelEnlace } from "./enlace-ficha.js";
+import { accesoSimple } from "../marca.js";
+import { botonTutorial, ofrecerTutorial } from "../tutorial.js";
 import { fichaDelCliente, leerEnlaceCliente } from "./enlace-cliente.js";
 
 const vistas = new Map(); // por enlace: { pestana: "foto" | "ficha", moneda } (se recuerda al redibujar)
@@ -51,12 +53,14 @@ function foto(datos, token, redibujar) {
 
 export function renderEnlace({ id: token, tipo }) {
   const [leer, dibujar] = tipo === "cliente" ? [leerEnlaceCliente, fichaDelCliente] : [leerToken, foto];
+  const guia = tipo === "cliente" && accesoSimple();
   const cuerpo = h("div", {}, h("p", { class: "cargando", role: "status" }, t("enlace.validando")));
   leer(token)
     .then((datos) => {
       const redibujar = () => montar(cuerpo, dibujar(datos, token, redibujar));
+      if (datos.ok && guia) ofrecerTutorial();
       return datos.ok ? redibujar() : montar(cuerpo, rechazo(datos.motivo, datos.vence));
     })
     .catch((error) => { console.error(error); montar(cuerpo, rechazo("alterado")); });
-  return h("div", { class: "vista-enlace" }, h("div", { class: "enlace-marca" }, logoMarca(34)), cuerpo);
+  return h("div", { class: "vista-enlace" }, h("div", { class: "enlace-marca" }, logoMarca(34), guia ? botonTutorial() : null), cuerpo);
 }

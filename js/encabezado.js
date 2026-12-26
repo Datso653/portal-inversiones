@@ -1,4 +1,5 @@
 // Marco del portal: menú lateral (marca, secciones, usuario), barra superior y pie.
+import { botonTutorial } from "./tutorial.js";
 import { h, montar } from "./dom.js";
 import { estado, setIdioma, setMoneda, setTema, temaActual } from "./estado.js";
 import { t } from "./i18n.js";
@@ -110,6 +111,7 @@ export function dibujarEncabezadoSimple(raiz) {
   conservarFoco(raiz, () => montar(raiz,
     h("span", { class: "barra-logo" }, logoMarca(26)),
     h("div", { class: "barra-controles" },
+      botonTutorial(),
       selectorTema(),
       h("button", { type: "button", id: "salir-simple", class: "btn-icono", title: t("encabezado.cambiar"), "aria-label": t("encabezado.cambiar"), onclick: () => irA("ingreso") }, icono("salir", 18)))));
 }

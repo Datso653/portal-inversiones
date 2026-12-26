@@ -5,6 +5,9 @@ import { t } from "./i18n.js";
 import { cargarDatos, usarDolarDe, obtenerCliente } from "./datos.js";
 import { registrarAcceso } from "./accesos.js";
 import { accesoSimple, cargarMarca } from "./marca.js";
+import { mostrarEntrada } from "./entrada.js";
+import { conTransicion } from "./transiciones.js";
+import { ofrecerTutorial } from "./tutorial.js";
 import { fijarTextos } from "./i18n.js";
 import { iniciarUsuarios } from "./usuarios-store.js";
 import { parsearHash, irA } from "./ruteo.js";
@@ -57,6 +60,7 @@ function dibujarCromo() {
   // Acceso simple: el cliente ve su ficha con una barra mínima y sin menú lateral.
   const simple = conMarco && accesoSimple() && estado.usuario?.rol === "cliente";
   document.body.dataset.acceso = simple ? "simple" : "";
+  document.body.toggleAttribute("data-pulido", accesoSimple() && (simple || !conMarco)); // el acabado de simple.css
   if (simple) {
     $("lateral").hidden = true;
     montar($("lateral"));
@@ -117,9 +121,12 @@ function resolverRuta() {
     registrarAcceso({ quien: usuario.nombre, rol: usuario.rol, cliente: pedida.id, via: "portal" });
   }
 
-  ruta = pedida;
-  dibujarCromo();
-  dibujarVista(true);
+  conTransicion(() => {
+    ruta = pedida;
+    dibujarCromo();
+    dibujarVista(true);
+    if (ruta.vista === "ficha" && document.body.dataset.acceso === "simple") ofrecerTutorial();
+  }, { nueva: true });
 }
 
 // ---------- Arranque ----------
@@ -137,6 +144,7 @@ async function iniciar() {
   const marca = await cargarMarca();
   fijarTextos({ "marca.nombre": marca.nombre });
   cargarPreferencias(marca.id);
+  mostrarEntrada();
   montar($("vista"), h("p", { class: "cargando", role: "status" }, t("app.cargando")));
   try {
     await cargarDatos(marca);
@@ -152,8 +160,10 @@ async function iniciar() {
       if (!estado.usuario) resolverRuta(); // se cerró la sesión
       return;
     }
-    dibujarCromo();
-    if (que !== "tema" || ruta.vista === "enlace") dibujarVista(false); // el tema es solo CSS, salvo que el control esté en la vista
+    conTransicion(() => {
+      dibujarCromo();
+      if (que !== "tema" || ruta.vista === "enlace") dibujarVista(false); // el tema es solo CSS, salvo que el control esté en la vista
+    });
   });
   window.addEventListener("hashchange", resolverRuta);
   resolverRuta();

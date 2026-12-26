@@ -19,6 +19,7 @@ import { renderPanel } from "./vistas/panel.js";
 import { renderClientes } from "./vistas/clientes.js";
 import { renderCliente } from "./vistas/cliente.js";
 import { renderResumen } from "./vistas/resumen.js";
+import { renderEnlaces } from "./vistas/enlaces.js";
 import { renderTrimestre } from "./vistas/trimestre.js";
 import { renderRevisar } from "./vistas/revisar.js";
 import { renderFicha } from "./vistas/ficha.js";
@@ -36,7 +37,7 @@ import { renderCuenta } from "./vistas/cuenta.js";
 
 const VISTAS = {
   inicio: renderInicio, ingreso: renderIngreso, panel: renderPanel, clientes: renderClientes, cliente: renderCliente,
-  resumen: renderResumen, trimestre: renderTrimestre, revisar: renderRevisar, ficha: renderFicha, fichas: renderFichasLote, guion: renderGuion, pizarra: renderPizarra, enlace: renderEnlace,
+  resumen: renderResumen, trimestre: renderTrimestre, enlaces: renderEnlaces, revisar: renderRevisar, ficha: renderFicha, fichas: renderFichasLote, guion: renderGuion, pizarra: renderPizarra, enlace: renderEnlace,
   cruces: renderCruces, limites: renderLimites, usuarios: renderUsuarios, reportes: renderReportes, fuentes: renderFuentes, importar: renderImportar, cuenta: renderCuenta,
 };
 

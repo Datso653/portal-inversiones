@@ -133,6 +133,14 @@ const DIBUJOS = {
     s("rect", { class: "placa", width: 122, height: 148, rx: 7 }), tiza(16, 42, `T${q}`, -3, 34),
     s("path", { class: `arte-linea ${k === 3 ? "fuerte" : "media"}`, d: trazo(obtenerCliente(["c04", "c03", "c02", "c09"][k]).twr_ars, { x0: 16, x1: 106, y0: 66, y1: 122, min: 90, max: 138 }) })))),
 
+  // Un enlace por cliente: de la mesa del asesor salen hilos, y cada uno llega a su propia curva.
+  enlaces: () => lienzo(
+    s("circle", { class: "nodo-halo", cx: 250, cy: 150, r: 44 }), s("circle", { class: "nodo-centro", cx: 250, cy: 150, r: 14 }),
+    ["c04", "c03", "c02"].map((id, k) => [
+      s("path", { class: "arte-hilo", d: `M266 150Q400 ${150 + (k - 1) * 20} 520 ${66 + k * 84}` }),
+      s("g", { transform: `translate(520 ${30 + k * 84})` }, s("rect", { class: "placa", width: 150, height: 72, rx: 7 }),
+        s("path", { class: `arte-linea ${k === 1 ? "fuerte" : "media"}`, d: trazo(obtenerCliente(id).twr_ars, { x0: 14, x1: 136, y0: 14, y1: 58, min: 90, max: 138 }) }))])),
+
   // La ficha: la curva de la cuotaparte sobre una hoja y la fila de los doce meses.
   ficha: () => lienzo(
     s("rect", { class: "hoja-arte", x: 196, y: 34, width: 500, height: 236, rx: 4 }),

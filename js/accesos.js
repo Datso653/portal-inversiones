@@ -31,3 +31,10 @@ export function registrarAcceso({ quien, rol, cliente, via }, ahora = Date.now()
 }
 
 export const ultimoAccesoPorEnlace = (cliente) => leer().find((a) => a.cliente === cliente && a.via === "enlace") || null;
+
+const dos = (n) => String(n).padStart(2, "0");
+/** Milisegundos → "AAAA-MM-DDTHH:MM" en hora local, que es lo que lee fechaHora. */
+export function fechaLocal(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
+}

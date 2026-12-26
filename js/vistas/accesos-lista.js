@@ -4,16 +4,9 @@ import { t } from "../i18n.js";
 import { fechaHora } from "../formato.js";
 import { obtenerCliente } from "../datos.js";
 import { tarjeta } from "../componentes.js";
-import { listarAccesos, ultimoAccesoPorEnlace } from "../accesos.js";
+import { fechaLocal, listarAccesos, ultimoAccesoPorEnlace } from "../accesos.js";
 
 const MAX_FILAS = 50;
-const dos = (n) => String(n).padStart(2, "0");
-
-/** Milisegundos → "AAAA-MM-DDTHH:MM" en hora local, que es lo que lee fechaHora. */
-function local(ms) {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
-}
 
 export function tarjetaAccesos() {
   const items = listarAccesos().filter((a) => obtenerCliente(a.cliente)).slice(0, MAX_FILAS);
@@ -21,7 +14,7 @@ export function tarjetaAccesos() {
     items.length
       ? h("ul", { class: "lista-actividad" }, items.map((a) =>
         h("li", {},
-          h("span", { class: "agenda-fecha num" }, fechaHora(local(a.ms))),
+          h("span", { class: "agenda-fecha num" }, fechaHora(fechaLocal(a.ms))),
           h("span", {}, t(a.via === "enlace" ? "accesos.enlace" : "accesos.portal", { quien: a.quien, cliente: obtenerCliente(a.cliente).nombre })))))
       : h("p", { class: "vacio" }, t("accesos.vacio")));
 }
@@ -29,5 +22,5 @@ export function tarjetaAccesos() {
 export function lineaUltimoEnlace(clienteId) {
   const a = ultimoAccesoPorEnlace(clienteId);
   return h("p", { class: "nota", id: "ficha-ultimo-acceso" },
-    a ? t("accesos.ultimo_enlace", { fecha: fechaHora(local(a.ms)) }) : t("accesos.sin_enlace"));
+    a ? t("accesos.ultimo_enlace", { fecha: fechaHora(fechaLocal(a.ms)) }) : t("accesos.sin_enlace"));
 }

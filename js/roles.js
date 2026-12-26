@@ -15,8 +15,8 @@ export const MATRIZ = {
 
 /** Vistas que puede abrir cada rol. */
 const VISTAS_POR_ROL = {
-  admin: ["panel", "clientes", "cliente", "resumen", "trimestre", "revisar", "ficha", "fichas", "guion", "pizarra", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
-  operador: ["panel", "clientes", "cliente", "resumen", "trimestre", "revisar", "ficha", "fichas", "guion", "pizarra", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  admin: ["panel", "clientes", "cliente", "resumen", "trimestre", "enlaces", "revisar", "ficha", "fichas", "guion", "pizarra", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
+  operador: ["panel", "clientes", "cliente", "resumen", "trimestre", "enlaces", "revisar", "ficha", "fichas", "guion", "pizarra", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"],
   contador: ["panel", "clientes", "cliente", "resumen", "ficha", "fichas", "cruces", "reportes", "fuentes", "cuenta"],
   cliente: ["resumen", "ficha", "reportes", "cuenta"],
 };
@@ -50,7 +50,7 @@ export function inicioDe(usuario) {
 
 /** Ítems del menú para el rol (el cliente ve "Mi cartera" apuntando a su ficha). */
 export function itemsMenu(usuario) {
-  const base = ["panel", "clientes", "ficha", "pizarra", "trimestre", "revisar", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"];
+  const base = ["panel", "clientes", "ficha", "pizarra", "enlaces", "trimestre", "revisar", "cruces", "limites", "usuarios", "importar", "reportes", "fuentes", "cuenta"];
   if (usuario.rol === "cliente") {
     return [
       { id: "cartera", ruta: `resumen-${usuario.clientes[0]}`, clave: "nav.micartera", activo: "resumen" },

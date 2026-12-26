@@ -13,8 +13,9 @@ import { FICHA_ES, FICHA_EN } from "./textos/ficha.js";
 import { PIZARRA_ES, PIZARRA_EN } from "./textos/pizarra.js";
 import { GUION_ES, GUION_EN } from "./textos/guion.js";
 import { LIBRO_ES, LIBRO_EN } from "./textos/libro.js";
+import { ENLACES_ES, ENLACES_EN } from "./textos/enlaces.js";
 
-const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES, ...REVISAR_ES, ...FICHA_ES, ...PIZARRA_ES, ...GUION_ES, ...LIBRO_ES }, en: { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN, ...REVISAR_EN, ...FICHA_EN, ...PIZARRA_EN, ...GUION_EN, ...LIBRO_EN } };
+const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES, ...REVISAR_ES, ...FICHA_ES, ...PIZARRA_ES, ...GUION_ES, ...LIBRO_ES, ...ENLACES_ES }, en: { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN, ...REVISAR_EN, ...FICHA_EN, ...PIZARRA_EN, ...GUION_EN, ...LIBRO_EN, ...ENLACES_EN } };
 const avisadas = new Set();
 
 /** Textos que dependen de la configuración (por ejemplo, el nombre de la marca): pisan a los dos idiomas. */

@@ -1,6 +1,6 @@
 // Roles, permisos y secciones visibles. Toda la lógica de "quién ve qué" vive acá.
 import { obtenerClientes, obtenerCarterasImportadas, esCarteraImportada } from "./datos.js";
-import { obtenerMarca } from "./marca.js";
+import { accesoSimple, obtenerMarca } from "./marca.js";
 
 export const ROLES = ["admin", "operador", "contador", "cliente"];
 export const PERMISOS = ["verTodas", "verAsignadas", "editarClientes", "gestionarUsuarios", "armarReportes"];
@@ -43,7 +43,7 @@ export const puedeVerCliente = (usuario, id) =>
 
 /** Ruta de inicio según el rol. */
 export function inicioDe(usuario) {
-  if (usuario.rol === "cliente") return `resumen-${usuario.clientes[0]}`;
+  if (usuario.rol === "cliente") return `${accesoSimple() ? "ficha" : "resumen"}-${usuario.clientes[0]}`;
   const { inicio } = obtenerMarca();
   return inicio && puedeVista(usuario, inicio) ? inicio : "panel";
 }

@@ -140,3 +140,13 @@ button.rol:hover .icono { color: var(--amber); }
 :root[data-portada="marca"] .placa-idea { border-radius: 4px; }
 :root[data-portada="marca"] .placa-idea p { font-family: var(--titulos, var(--sans)); font-weight: 300; font-style: normal; letter-spacing: -.01em; }
 :root[data-portada="marca"] .portada-titulo h1:not(.titulo-logo) { font-weight: 600; letter-spacing: -.05em; }
+
+/* ---------- Acceso simple (marca con portada.simple): logo, usuario y contraseña, tono de ficha de fondo ---------- */
+.vista-acceso { min-height: calc(100dvh - 54px); display: flex; flex-direction: column; padding: 0 16px 28px; background: var(--bg); }
+.acceso-centro { flex: 1; display: grid; align-content: center; justify-items: center; gap: 32px; width: min(100%, 400px); margin: 0 auto; }
+.acceso-form { display: grid; gap: 16px; width: 100%; padding: 28px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev, var(--bg)); text-align: left; }
+.acceso-form h1 { margin: 0 0 4px; font-family: var(--titulos, var(--sans)); font-size: 20px; font-weight: 600; letter-spacing: 0; }
+.btn-acceso { min-height: 46px; border: 0; border-radius: 8px; background: var(--amber); color: var(--on-amber, #111); font-size: 16px; font-weight: 600; cursor: pointer; }
+.btn-acceso:hover { filter: brightness(1.08); }
+.btn-acceso:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.acceso-legal { width: min(100%, 640px); margin: 0 auto; font-size: 12px; line-height: 1.5; color: var(--text-mute); text-align: center; }

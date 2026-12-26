@@ -4,7 +4,7 @@ import { estado, suscribir, setUsuario, cargarPreferencias } from "./estado.js";
 import { t } from "./i18n.js";
 import { cargarDatos, usarDolarDe, obtenerCliente } from "./datos.js";
 import { registrarAcceso } from "./accesos.js";
-import { cargarMarca } from "./marca.js";
+import { accesoSimple, cargarMarca } from "./marca.js";
 import { fijarTextos } from "./i18n.js";
 import { iniciarUsuarios } from "./usuarios-store.js";
 import { parsearHash, irA } from "./ruteo.js";
@@ -12,7 +12,7 @@ import { puedeVista, puedeVerCliente, inicioDe } from "./roles.js";
 import { liberarGraficos } from "./graficos.js";
 import { toast } from "./overlay.js";
 import { iniciarPwa } from "./pwa.js";
-import { dibujarEncabezado, dibujarMenu, dibujarPie, iniciarMarco } from "./encabezado.js";
+import { dibujarEncabezado, dibujarEncabezadoSimple, dibujarMenu, dibujarPie, iniciarMarco } from "./encabezado.js";
 import { renderInicio } from "./vistas/inicio.js";
 import { renderIngreso } from "./vistas/ingreso.js";
 import { renderPanel } from "./vistas/panel.js";
@@ -54,7 +54,14 @@ function dibujarCromo() {
   const conMarco = !SIN_MARCO.includes(ruta.vista);
   document.body.dataset.modo = conMarco ? "portal" : ruta.vista;
   $("lateral").hidden = $("encabezado").hidden = !conMarco;
-  if (conMarco) { // en la portada puede haber un usuario con sesión: igual va sin marco
+  // Acceso simple: el cliente ve su ficha con una barra mínima y sin menú lateral.
+  const simple = conMarco && accesoSimple() && estado.usuario?.rol === "cliente";
+  document.body.dataset.acceso = simple ? "simple" : "";
+  if (simple) {
+    $("lateral").hidden = true;
+    montar($("lateral"));
+    dibujarEncabezadoSimple($("encabezado"));
+  } else if (conMarco) { // en la portada puede haber un usuario con sesión: igual va sin marco
     dibujarEncabezado($("encabezado"), ruta.vista);
     dibujarMenu($("lateral"), ruta.vista);
   } else {

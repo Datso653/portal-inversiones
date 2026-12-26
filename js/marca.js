@@ -7,6 +7,7 @@
 // `secciones`: qué ve el asesor en el menú (null = todas). Las demás siguen accesibles por su dirección.
 // `portada`: { titulo: "logo" } pone el logo en lugar del nombre escrito; { estilo: "marca" } suma
 // la estética de la firma a la apertura (lavado del color, títulos y botones con su tipografía).
+// { simple: true } reemplaza la portada y el ingreso por una sola pantalla sobria: el logo y un botón.
 // `planilla`: { json, xlsx, archivo } — la ficha abre esa planilla «Detalle de resultados».
 // `clientes` (solo marcas locales): archivo { clientes, usuarios } que se suma adelante de los simulados.
 // `powered`: false saca el «Powered by La Pizarra» (por defecto se muestra).
@@ -23,6 +24,8 @@ const MARCAS_PUBLICAS = ["verde"];
 
 let marca = NEUTRA;
 export const obtenerMarca = () => marca;
+/** La marca pidió el acceso simple: una pantalla de ingreso y el cliente directo a su ficha, sin menú. */
+export const accesoSimple = () => marca.portada?.simple === true;
 
 /** Id de la marca local pedida por la dirección (solo en la computadora propia). */
 export function marcaLocalPedida(ubicacion) {

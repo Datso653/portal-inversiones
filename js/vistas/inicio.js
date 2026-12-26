@@ -11,6 +11,7 @@ import { obtenerMarca } from "../marca.js";
 import { selectorIdioma } from "../encabezado.js";
 import { graficoLineas } from "../graficos.js";
 import { botonInstalar } from "../pwa.js";
+import { renderAccesoSimple } from "./ingreso.js";
 
 const EJEMPLO = "c02"; // el caso donde un aporte grande infla la cuenta rápida
 const FUENTES = ["BCRA", "INDEC", "ArgentinaDatos", "data912", "Yahoo Finance"];
@@ -104,6 +105,7 @@ const cierre = () => h("section", { class: "portada-cierre" },
   h("h2", {}, conPunto(t("portada.cierre"))), h("p", {}, t("portada.cierre_t")), botonEntrar("entrar-cierre"));
 
 export function renderInicio() {
+  if (obtenerMarca().portada?.simple) return renderAccesoSimple(); // la marca pidió entrar directo al ingreso
   return h("div", { class: "vista-inicio", lang: estado.idioma },
     barra(), apertura(), producto(), paraQuien(), fuentes(), cierre(),
     h("p", { class: "portada-legal" }, t("portada.legal")));

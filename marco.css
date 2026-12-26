@@ -133,3 +133,7 @@ body[data-menu="cerrado"] .btn-menu .icono:last-child { display: block; }
 .powered-marca { font: 500 19px/1 var(--tiza); color: var(--text-dim); letter-spacing: .01em; }
 .powered:hover .powered-marca { color: var(--text); }
 .powered.en-lateral { margin: auto 18px 10px; opacity: .85; }
+
+/* Acceso simple: barra mínima con el logo (sin botón de menú ni sección). */
+body[data-acceso="simple"] .barra-logo { display: inline-flex; align-items: center; }
+body[data-acceso="simple"] .barra-logo .logo-imagen { max-height: 40px; }

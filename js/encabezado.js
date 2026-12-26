@@ -105,6 +105,15 @@ export function dibujarEncabezado(raiz, vista) {
   ponerMenu(menuAbierto);
 }
 
+/** Barra del acceso simple: el logo, claro/oscuro y salir. Sin menú. */
+export function dibujarEncabezadoSimple(raiz) {
+  conservarFoco(raiz, () => montar(raiz,
+    h("span", { class: "barra-logo" }, logoMarca(26)),
+    h("div", { class: "barra-controles" },
+      selectorTema(),
+      h("button", { type: "button", id: "salir-simple", class: "btn-icono", title: t("encabezado.cambiar"), "aria-label": t("encabezado.cambiar"), onclick: () => irA("ingreso") }, icono("salir", 18)))));
+}
+
 export function dibujarPie(raiz) {
   montar(raiz, h("p", {}, t("pie.linea", { fecha: fecha(obtenerMeta().asof) })), poweredBy());
 }

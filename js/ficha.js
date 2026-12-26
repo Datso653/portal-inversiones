@@ -256,6 +256,11 @@ export function serieMensual(anios) {
     alta: inicio, fechas: [inicio, ...meses.map((x) => x.fecha_fin || finDeMes(x.periodo))],
     cuota: { ARS: encadenar("ars"), USD: conDolar ? encadenar("usd") : null },
     valor: { ARS: ultimo.ars.final, USD: conDolar ? ultimo.usd.final : null },
+    // Lo que valió la cuenta en cada punto, con lo que entró y salió (para ver el rendimiento bruto).
+    tenencia: {
+      ARS: [primero.ars.inicial, ...meses.map((x) => x.ars.final)],
+      USD: conDolar ? [primero.usd.inicial, ...meses.map((x) => x.usd.final)] : null,
+    },
   };
 }
 
@@ -280,7 +285,7 @@ export function fichaDePortal(c, hc, anios = c.detalle?.anios || []) {
   const mensual = anios.length ? conCuotaDeLaHistoria(serieMensual(anios), hc) : null;
   return {
     origen: "portal", id: c.id, nombre: c.nombre, perfil: c.perfil, alta: hc.alta || hc.fechas[0], dolar: hc.dolar,
-    ...(mensual || { fechas: hc.fechas, cuota: hc.cuota, valor: { ARS: hc.valor.ARS[n], USD: hc.valor.USD[n] } }),
+    ...(mensual || { fechas: hc.fechas, cuota: hc.cuota, valor: { ARS: hc.valor.ARS[n], USD: hc.valor.USD[n] }, tenencia: hc.valor }),
     anios, tenencias: c.tenencias || [], financiamiento: c.financiamiento || null,
     avisos: anios.flatMap((x) => x.avisos.map((av) => ({ ...av, anio: x.anio }))), revision: [],
     dietz: anios.length ? controlDietz(anios, flujosDe(c)) : [],
@@ -317,6 +322,7 @@ export function fichaHasta(ficha, iso) {
   return {
     ...ficha, anios, fechas: ficha.fechas.slice(0, k + 1),
     cuota: { ARS: ficha.cuota.ARS.slice(0, k + 1), USD: ficha.cuota.USD ? ficha.cuota.USD.slice(0, k + 1) : null },
+    tenencia: ficha.tenencia ? { ARS: ficha.tenencia.ARS?.slice(0, k + 1) || null, USD: ficha.tenencia.USD?.slice(0, k + 1) || null } : null,
     valor: ultimo ? { ARS: ultimo.ars.final, USD: ultimo.usd ? ultimo.usd.final : null } : ficha.valor,
     avisos: ficha.avisos.filter((av) => !av.periodo || av.periodo <= periodo),
     dietz: (ficha.dietz || []).filter((d) => d.periodo <= periodo),

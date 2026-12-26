@@ -61,6 +61,9 @@ export const PORTADA_ES = {
   "ingreso.intro": "Es una demostración: elegí con qué ojos mirar el portal. No hay contraseñas.",
   "ingreso.o_como": "O entrá como",
   "ingreso.final": "En la versión final se entra con Google.",
+  "acceso.titulo": "Portal de inversiones",
+  "acceso.boton": "Ingresar",
+  "acceso.legal": "La información de este portal es solo informativa y no constituye una recomendación de inversión. Los rendimientos pasados no garantizan rendimientos futuros.",
 };
 
 export const PORTADA_EN = {
@@ -125,4 +128,7 @@ export const PORTADA_EN = {
   "ingreso.intro": "This is a demo: choose whose eyes to look through. There are no passwords.",
   "ingreso.o_como": "Or enter as",
   "ingreso.final": "In the final version you sign in with Google.",
+  "acceso.titulo": "Investment portal",
+  "acceso.boton": "Sign in",
+  "acceso.legal": "The information in this portal is for information only and is not investment advice. Past performance does not guarantee future results.",
 };

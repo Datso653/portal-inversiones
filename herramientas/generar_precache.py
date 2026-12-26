@@ -20,7 +20,7 @@ SW = RAIZ / "sw.js"
 # Se guarda para andar sin conexión. Los .py del motor, los ejemplos y datos.json no van acá:
 # datos.json lo maneja el service worker aparte y lo demás se guarda al usarse.
 # marcas-locales/ queda afuera a propósito: no se publica.
-PATRONES = ("index.html", "manifest.webmanifest", "marca.json", "*.css", "js/**/*.js", "iconos/*.png")
+PATRONES = ("index.html", "manifest.webmanifest", "marca.json", "marcas/*/marca.json", "*.css", "js/**/*.js", "iconos/*.png")
 MARCAS = re.compile(r"// <generado>\n.*?// </generado>", re.S)
 
 

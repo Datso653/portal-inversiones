@@ -1,12 +1,19 @@
 // Marca blanca: las marcas locales solo se activan en la computadora propia.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { marcaLocalPedida, textoSobre, parDeColor } from "../js/marca.js";
+import { marcaLocalPedida, marcaPublicaPedida, textoSobre, parDeColor } from "../js/marca.js";
 
 test("?marca= solo vale en localhost y con un id simple", () => {
   assert.equal(marcaLocalPedida({ hostname: "localhost", search: "?marca=demo" }), "demo");
   assert.equal(marcaLocalPedida({ hostname: "datso653.github.io", search: "?marca=demo" }), null);
   assert.equal(marcaLocalPedida({ hostname: "127.0.0.1", search: "?marca=../x" }), null);
+});
+
+test("en la web solo se abren las marcas de muestra, no las locales", () => {
+  const web = (marca) => ({ hostname: "datso653.github.io", search: `?marca=${marca}` });
+  assert.equal(marcaPublicaPedida(web("verde")), "verde");
+  assert.equal(marcaPublicaPedida(web("otra")), null);
+  assert.equal(marcaPublicaPedida({ hostname: "localhost", search: "" }), null);
 });
 
 test("el texto sobre el color de la marca se lee", () => {

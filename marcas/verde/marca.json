@@ -1,0 +1,38 @@
+{
+  "nombre": "Firma Demo",
+  "nombreCorto": "Demo",
+  "logo": null,
+  "logoOscuro": null,
+  "colorAcento": {
+    "claro": "#2E7D32",
+    "oscuro": "#48B933"
+  },
+  "tema": "dark",
+  "secciones": [
+    "panel",
+    "clientes",
+    "ficha",
+    "pizarra",
+    "trimestre",
+    "revisar",
+    "reportes",
+    "importar",
+    "cuenta"
+  ],
+  "tipografiaTitulos": "Poppins",
+  "colores": {
+    "fondo": "#FAFAFA",
+    "texto": "#262626",
+    "gris": "#5F6670"
+  },
+  "portada": {
+    "estilo": "marca"
+  },
+  "planilla": {
+    "json": "../../ejemplos/planilla_detalle_ejemplo.json",
+    "xlsx": "../../ejemplos/planilla_detalle_ejemplo.xlsx",
+    "archivo": "planilla_detalle_ejemplo.xlsx"
+  },
+  "inicio": "clientes",
+  "abrirCliente": "ficha"
+}

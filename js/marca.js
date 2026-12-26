@@ -1,12 +1,13 @@
 // MARCA BLANCA: nombre, logo, colores, tipografía y tema salen de un archivo marca.json.
 // Si el archivo falta o viene incompleto queda el neutro. En localhost, `?marca=<id>` usa
 // marcas-locales/<id>/marca.json (carpeta que no se publica) para mostrarle a una firma su portal.
+// Las de MARCAS_PUBLICAS son firmas inventadas (carpeta marcas/) y se abren desde cualquier lado.
 
 // Los colores aceptan "#rrggbb" o { "claro": "#…", "oscuro": "#…" } (uno por tema, para que haya contraste).
 // `secciones`: qué ve el asesor en el menú (null = todas). Las demás siguen accesibles por su dirección.
 // `portada`: { titulo: "logo" } pone el logo en lugar del nombre escrito; { estilo: "marca" } suma
 // la estética de la firma a la apertura (lavado del color, títulos y botones con su tipografía).
-// `planilla` (solo marcas locales): { json, xlsx, archivo } — la ficha abre esa planilla «Detalle de resultados».
+// `planilla`: { json, xlsx, archivo } — la ficha abre esa planilla «Detalle de resultados».
 // `clientes` (solo marcas locales): archivo { clientes, usuarios } que se suma adelante de los simulados.
 // `powered`: false saca el «Powered by La Pizarra» (por defecto se muestra).
 // `inicio`: la sección donde arranca el asesor (por defecto, el panel).
@@ -17,6 +18,9 @@ const NEUTRA = {
   portada: null, planilla: null, clientes: null, powered: true, inicio: null, abrirCliente: null,
 };
 
+/** Marcas de muestra que se publican: firma y datos ficticios. */
+const MARCAS_PUBLICAS = ["verde"];
+
 let marca = NEUTRA;
 export const obtenerMarca = () => marca;
 
@@ -25,6 +29,12 @@ export function marcaLocalPedida(ubicacion) {
   if (!["localhost", "127.0.0.1"].includes(ubicacion.hostname)) return null;
   const id = new URLSearchParams(ubicacion.search).get("marca");
   return /^[a-z0-9-]+$/.test(id || "") ? id : null;
+}
+
+/** Id de la marca de muestra pedida por la dirección, o null. */
+export function marcaPublicaPedida(ubicacion) {
+  const id = new URLSearchParams(ubicacion.search).get("marca");
+  return MARCAS_PUBLICAS.includes(id) ? id : null;
 }
 
 async function leer(ruta) {
@@ -37,15 +47,17 @@ async function leer(ruta) {
 }
 
 export async function cargarMarca() {
-  const id = marcaLocalPedida(location);
-  const carpeta = `marcas-locales/${id}/`;
-  const local = id ? await leer(`${carpeta}marca.json`) : null;
-  const datos = local || (await leer("marca.json")) || {};
-  marca = { ...NEUTRA, ...datos, id: local ? id : null };
-  if (local) ["logo", "logoOscuro"].forEach((k) => { if (marca[k]) marca[k] = carpeta + marca[k]; });
-  if (local && marca.planilla) marca.planilla = { ...marca.planilla, json: carpeta + marca.planilla.json, xlsx: carpeta + marca.planilla.xlsx };
-  else marca.planilla = null; // una planilla con datos reales solo se abre desde la carpeta local
-  marca.clientes = local && marca.clientes ? carpeta + marca.clientes : null; // ídem para clientes reales
+  const publica = marcaPublicaPedida(location);
+  const id = publica || marcaLocalPedida(location);
+  const carpeta = publica ? `marcas/${id}/` : `marcas-locales/${id}/`;
+  const propia = id ? await leer(`${carpeta}marca.json`) : null;
+  const datos = propia || (await leer("marca.json")) || {};
+  marca = { ...NEUTRA, ...datos, id: propia ? id : null };
+  if (propia) ["logo", "logoOscuro"].forEach((k) => { if (marca[k]) marca[k] = carpeta + marca[k]; });
+  // Planilla y clientes propios: solo desde la carpeta de la marca, nunca desde el marca.json general.
+  if (propia && marca.planilla) marca.planilla = { ...marca.planilla, json: carpeta + marca.planilla.json, xlsx: carpeta + marca.planilla.xlsx };
+  else marca.planilla = null;
+  marca.clientes = propia && !publica && marca.clientes ? carpeta + marca.clientes : null;
   aplicar(marca);
   return marca;
 }

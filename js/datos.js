@@ -5,7 +5,7 @@
 // El objeto cliente tiene la forma exacta de datos.json (ver datos/armar_datos.py).
 import { estado } from "./estado.js";
 import { CATALOGO_BONOS } from "./catalogo-bonos.js";
-import { dolarDe, TIPOS_DOLAR } from "./dolar.js";
+import { dolarDe, dolarDelAsesor, TIPOS_DOLAR } from "./dolar.js";
 import { aplicarReclasificaciones, conClaves, esExterno, movimientosDeSeries } from "./movimientos.js";
 import { cambiosDe } from "./reclasificaciones.js";
 import { detalleEnDolar, primeraFechaDelDetalle, serieMensual } from "./ficha.js";
@@ -129,6 +129,8 @@ export function dolaresDisponibles(c) {
 }
 /** Con qué dólar se valúa a este cliente: "oficial" | "mep" | "blue" | … (ver dolar.js). */
 export const dolarDeCliente = (c) => dolarDe(c, dolaresDisponibles(c));
+/** El dólar que eligió el asesor para el cliente, aunque el cliente haya elegido otro en su ficha. */
+export const dolarDelAsesorDe = (c) => dolarDelAsesor(c, dolaresDisponibles(c));
 /** La aplicación lo fija al dibujar una vista de un solo cliente. */
 export const usarDolarDe = (c) => { enPantalla = c; };
 export const dolarEnPantalla = () => (enPantalla ? dolarDeCliente(enPantalla) : "mep");

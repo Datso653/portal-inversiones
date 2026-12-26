@@ -58,7 +58,7 @@ export function bloqueComparar(ficha, moneda, [i0, i1], { lote = false } = {}) {
   const dif = comp.cartera - vara.rend;
   const veredicto = t(dif >= 0 ? "ficha.comp_gano" : "ficha.comp_perdio", {
     ref: t(`ficha.comp_ref.${vara.id}`, { dolar: t(`ficha.dolar.${comp.dolar}`) }), pp: puntosAbs(dif),
-  });
+  }).replace(/\b(a|de) el\b/g, (_, p) => (p === "a" ? "al" : "del")); // «le ganó al plazo fijo», «abajo del dólar»
   const asesor = estado.usuario?.rol !== "cliente";
   return tarjeta({
     titulo: t("ficha.comparar"), id: "ficha-comparar", clase: "ficha-comparar",

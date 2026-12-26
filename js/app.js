@@ -5,6 +5,7 @@ import { t } from "./i18n.js";
 import { cargarDatos, usarDolarDe, obtenerCliente } from "./datos.js";
 import { registrarAcceso } from "./accesos.js";
 import { accesoSimple, cargarMarca } from "./marca.js";
+import { usarVistaCliente } from "./dolar.js";
 import { fijarTextos } from "./i18n.js";
 import { iniciarUsuarios } from "./usuarios-store.js";
 import { parsearHash, irA } from "./ruteo.js";
@@ -75,6 +76,7 @@ function dibujarVista(desdeCero) {
   const scroll = window.scrollY;
   liberarGraficos();
   usarDolarDe(null); // las vistas de un solo cliente lo vuelven a fijar
+  usarVistaCliente(estado.usuario?.rol === "cliente" || ruta.vista === "enlace"); // ahí vale el dólar que eligió el cliente
   const main = $("vista");
   try {
     montar(main, VISTAS[ruta.vista](ruta));

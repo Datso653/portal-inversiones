@@ -82,7 +82,9 @@ export function renderAccesoSimple() {
       h("div", { class: "acceso-form" },
         h("h1", {}, t("acceso.titulo")),
         aviso,
-        h("button", { type: "button", class: "btn-acceso", id: "acceso-entrar", onclick: () => entrarComoCliente(aviso) }, t("acceso.boton")))),
+        h("button", { type: "button", class: "btn-acceso", id: "acceso-entrar", onclick: () => entrarComoCliente(aviso) }, t("acceso.boton")),
+        // El asesor entra al portal completo (todas sus carteras, la planilla, los enlaces).
+        h("button", { type: "button", class: "acceso-asesor", id: "acceso-asesor", onclick: () => entrar(obtenerUsuario("u01"), aviso) }, t("acceso.asesor")))),
     h("p", { class: "acceso-legal" }, t("acceso.legal")));
 }
 

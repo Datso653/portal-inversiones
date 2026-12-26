@@ -41,9 +41,9 @@ export const carterasAccesibles = (usuario) => [...clientesVisibles(usuario), ..
 export const puedeVerCliente = (usuario, id) =>
   clientesVisibles(usuario).some((c) => c.id === id) || (esCarteraImportada(id) && puede(usuario, "verTodas"));
 
-/** Ruta de inicio según el rol. */
-export function inicioDe(usuario) {
-  if (usuario.rol === "cliente") return `${accesoSimple() ? "ficha" : "resumen"}-${usuario.clientes[0]}`;
+/** Dónde arranca cada uno. Con acceso simple (`simple`, por defecto el de la marca) el cliente va directo a su ficha. */
+export function inicioDe(usuario, simple = accesoSimple()) {
+  if (usuario.rol === "cliente") return `${simple ? "ficha" : "resumen"}-${usuario.clientes[0]}`;
   const { inicio } = obtenerMarca();
   return inicio && puedeVista(usuario, inicio) ? inicio : "panel";
 }

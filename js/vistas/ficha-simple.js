@@ -1,0 +1,140 @@
+// La ficha del cliente con acceso simple (marca con `portada.simple`): el banner con su nombre, la moneda
+// (pesos, el dólar de su asesor, oficial y MEP) y el rendimiento en dos solapas, más lo que tenía, puso, sacó
+// y ganó en plata. El tramo lo eligen las fechas de la calculadora. Vale para la sesión del cliente y para el
+// enlace del trimestre: lo decide `ui.comoCliente`, no quién está adentro.
+import { h } from "../dom.js";
+import { repintar, setMoneda } from "../estado.js";
+import { t } from "../i18n.js";
+import { dinero, fecha, numero, pct } from "../formato.js";
+import { dolarDeCliente, dolarDelAsesorDe, dolaresDisponibles, obtenerCliente, obtenerHistoria } from "../datos.js";
+import { dolaresParaCliente, elegirDolarCliente } from "../dolar.js";
+import { rangoPredefinido } from "../historia.js";
+import { accesoSimple } from "../marca.js";
+import { boton, segmentado, tarjeta } from "../componentes.js";
+import { graficoLineas } from "../graficos.js";
+import { base100Mercado, tramoEnPlata } from "../ficha.js";
+import { bloqueComparar, varaDeFicha } from "./ficha-comparar.js";
+import { chipsComparar, COLOR_COMPARAR, lineaCaida, ui } from "./ficha.js";
+
+/** La ficha se muestra como la ve el cliente con acceso simple (su sesión o el enlace del trimestre). */
+export const vistaSimple = () => accesoSimple() && ui.comoCliente;
+
+// Fondo del banner: barras que suben, con el color de la marca.
+const BARRAS = [38, 46, 41, 55, 50, 62, 58, 66, 61, 72, 68, 77, 73, 70, 80, 76, 85, 82, 88, 84, 91, 87, 94, 90, 97];
+const barrasDeFondo = () => h("div", { class: "banner-barras", "aria-hidden": "true" },
+  BARRAS.map((alto, i) => h("span", { style: { height: `${alto}%`, animationDelay: `${i * 28}ms` } })));
+
+const textoDolar = (tipo) => (tipo === "oficial" || tipo === "mep" ? t(`ficha.op_${tipo}`) : t("ficha.op_dolar", { tipo: t(`ficha.dolar.${tipo}`) }));
+
+/**
+ * Pesos y los dólares del cliente en un solo control: el que eligió su asesor (aunque sea CCL o blue), el oficial
+ * y el MEP. Lo que elige el cliente se guarda aparte y no cambia lo que eligió el asesor.
+ */
+export function selectorMonedaCliente(ficha, moneda) {
+  const c = ficha.origen === "portal" ? obtenerCliente(ficha.id) : null;
+  if (!c || !ficha.cuota.USD) return null;
+  const dolares = dolaresParaCliente(dolarDelAsesorDe(c), dolaresDisponibles(c));
+  const activo = moneda === "ARS" ? "ARS" : dolarDeCliente(c);
+  return segmentado({
+    etiqueta: t("ficha.c_moneda"), activo, idBase: "ficha-moneda",
+    onCambio: (v) => {
+      if (v === "ARS") return setMoneda("ARS");
+      elegirDolarCliente(c.id, v);
+      if (moneda === "USD") repintar(); else setMoneda("USD");
+    },
+    opciones: [{ valor: "ARS", texto: t("ficha.op_pesos") }, ...dolares.map((d) => ({ valor: d, texto: textoDolar(d) }))],
+  });
+}
+
+/** Banner con el nombre del cliente sobre las barras, y debajo la moneda y el PDF. `monedas`: el control común, si no hay dólares por cliente. */
+export function encabezadoSimple(ficha, moneda, monedas) {
+  return [
+    h("header", { class: "banner banner-ficha banner-simple" }, barrasDeFondo(),
+      h("div", { class: "banner-textos" }, h("h1", { class: ficha.nombre.length > 16 ? "largo" : null }, ficha.nombre))),
+    h("div", { class: "ficha-acciones-simple" }, selectorMonedaCliente(ficha, moneda) || monedas,
+      boton(t("ficha.pdf"), { id: "ficha-pdf", icon: "imprimir", onclick: () => window.print() })),
+  ];
+}
+
+/** Tramo elegido con las fechas de la calculadora, si sigue siendo válido para esta ficha; si no, los últimos 12 meses. */
+export function tramoSimple(ficha) {
+  const n = ficha.fechas.length - 1;
+  const [a, b] = ui.tramo?.id === ficha.id ? ui.tramo.rango : rangoPredefinido(ficha.fechas, "anio12");
+  return a >= 0 && b <= n && a < b ? [a, b] : [0, n];
+}
+
+/** Tenías, pusiste, sacaste, ganaste y tenés, en plata; y el rendimiento del tramo. */
+function cifrasDelTramo(ficha, moneda, i0, i1, rend) {
+  const plata = tramoEnPlata(ficha, moneda, i0, i1);
+  const cifra = (etiqueta, valor, clase = null, id = null) => h("div", { class: clase, id }, h("span", {}, etiqueta), h("strong", {}, valor));
+  const rendimiento = cifra(t("ficha.plata.rend"), pct(rend, 1, true), rend >= 0 ? "pos" : "neg", "evol-rend");
+  if (!plata) return [rendimiento];
+  return [
+    cifra(t("ficha.plata.tenias", { fecha: fecha(ficha.fechas[i0]) }), dinero(plata.tenias, moneda)),
+    plata.pusiste ? cifra(t("ficha.plata.pusiste"), dinero(plata.pusiste, moneda)) : null,
+    plata.sacaste ? cifra(t("ficha.plata.sacaste"), dinero(plata.sacaste, moneda)) : null,
+    cifra(t(plata.ganancia >= 0 ? "ficha.plata.ganaste" : "ficha.plata.perdiste"), dinero(Math.abs(plata.ganancia), moneda), plata.ganancia >= 0 ? "pos" : "neg", "evol-ganancia"),
+    cifra(t("ficha.plata.hoy", { fecha: fecha(ficha.fechas[i1]) }), dinero(plata.hoy, moneda), null, "evol-hoy"),
+    rendimiento,
+  ].filter(Boolean);
+}
+
+/**
+ * Gráfico del rendimiento en dos solapas: el de la plata invertida (la cuotaparte, sin contar lo que entró y
+ * salió) y la cartera contra el mercado en base 100. Al cambiar las fechas de la calculadora se redibuja solo esto.
+ */
+export function bloqueEvolucionSimple(ficha, moneda) {
+  if (!["neto", "mercado"].includes(ui.vistaEvol)) ui.vistaEvol = "neto";
+  const vista = ui.vistaEvol;
+  const vara = varaDeFicha(ficha);
+  const opciones = ["sp500", "nasdaq", ...(vara && vara !== "sp500" ? ["vara"] : [])];
+  if (vista === "mercado" && !ui.comparar.some((id) => opciones.includes(id))) ui.comparar = ["sp500"];
+
+  const lienzo = h("div");
+  const resumen = h("div", { class: "evol-resumen", id: "evol-resumen" });
+  const nota = h("p", { class: "nota evol-nota" });
+  const caida = h("div");
+
+  function pintar(i0, i1) {
+    ui.tramo = { id: ficha.id, rango: [i0, i1] };
+    const fechas = ficha.fechas.slice(i0, i1 + 1);
+    const cuota = ficha.cuota[moneda].slice(i0, i1 + 1);
+    const host = h("div", { class: "grafico-host" });
+    lienzo.replaceChildren(host);
+    if (vista === "mercado") {
+      const pedidas = ui.comparar.filter((id) => opciones.includes(id));
+      const ids = pedidas.map((id) => (id === "vara" ? vara : id));
+      const mercado = base100Mercado(ficha, moneda, i0, i1, obtenerHistoria(), ids);
+      graficoLineas(host, {
+        fechas, altura: 300, ariaLabel: t("ficha.grafico_aria"),
+        series: [
+          { id: "cuota", etiqueta: t("ficha.comp.cartera"), valores: cuota.map((v) => (100 * v) / cuota[0]), color: "var(--c-cartera)", ancho: 2.5, principal: true },
+          ...pedidas.map((id, k) => ({ id, etiqueta: id === "vara" ? t("ficha.vara_corta") : t(`ficha.comp.${id}`), valores: mercado[ids[k]], color: COLOR_COMPARAR[id], ancho: 1.8 })),
+        ],
+        formatoEje: (v) => numero(v, 0), formatoPunto: (v) => numero(v, 1),
+      });
+    } else {
+      graficoLineas(host, {
+        fechas, altura: 300, sinEtiquetasFin: true, ariaLabel: t("ficha.grafico_aria"),
+        series: [{ id: "neto", etiqueta: t("ficha.evol.neto"), valores: cuota.map((v) => (100 * v) / cuota[0] - 100), color: "var(--c-cartera)", ancho: 2.5, principal: true }],
+        formatoEje: (v) => `${numero(v, 0)} %`, formatoPunto: (v) => `${numero(v, 1)} %`,
+      });
+    }
+    resumen.replaceChildren(...cifrasDelTramo(ficha, moneda, i0, i1, cuota[cuota.length - 1] / cuota[0] - 1));
+    nota.textContent = t(`ficha.evol.nota_${vista}`, { desde: fecha(fechas[0]) });
+    caida.replaceChildren(lineaCaida(ficha, ficha.cuota[moneda], i0, i1));
+    // «La cartera contra el mercado» mide el mismo tramo: se rehace con él (la primera vez todavía no está montado).
+    const comparar = document.getElementById("ficha-comparar");
+    const nuevo = comparar ? bloqueComparar(ficha, moneda, [i0, i1]) : null;
+    if (nuevo) comparar.replaceWith(nuevo);
+  }
+  ui.pintarEvol = pintar; // la calculadora lo llama al cambiar sus fechas
+  const pestanas = segmentado({
+    etiqueta: t("ficha.evolucion"), activo: vista, idBase: "ficha-evol", onCambio: (v) => { ui.vistaEvol = v; repintar(); },
+    opciones: ["neto", "mercado"].map((v) => ({ valor: v, texto: t(`ficha.evol.${v}`) })),
+  });
+  pintar(...tramoSimple(ficha));
+  return tarjeta({ titulo: t("ficha.evol.titulo"), id: "ficha-evolucion", clase: "ficha-evolucion ficha-evolucion-simple" },
+    resumen, h("div", { class: "evol-solapas" }, pestanas), nota,
+    vista === "mercado" ? chipsComparar(opciones) : null, lienzo, caida);
+}

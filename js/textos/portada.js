@@ -63,6 +63,7 @@ export const PORTADA_ES = {
   "ingreso.final": "En la versión final se entra con Google.",
   "acceso.titulo": "Portal de inversiones",
   "acceso.boton": "Ingresar",
+  "acceso.asesor": "Soy asesor",
   "acceso.legal": "La información de este portal es solo informativa y no constituye una recomendación de inversión. Los rendimientos pasados no garantizan rendimientos futuros.",
 };
 
@@ -130,5 +131,6 @@ export const PORTADA_EN = {
   "ingreso.final": "In the final version you sign in with Google.",
   "acceso.titulo": "Investment portal",
   "acceso.boton": "Sign in",
+  "acceso.asesor": "I'm an advisor",
   "acceso.legal": "The information in this portal is for information only and is not investment advice. Past performance does not guarantee future results.",
 };

@@ -5,14 +5,14 @@ import { h } from "../dom.js";
 import { estado, repintar, setMoneda } from "../estado.js";
 import { localeIntl, t } from "../i18n.js";
 import { dinero, fecha, mesAnio, mesCorto, numero, pct } from "../formato.js";
-import { detalleDeCliente, dolarDeCliente, dolaresDisponibles, obtenerCliente, obtenerHistoria, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
+import { detalleDeCliente, obtenerCliente, obtenerHistoria, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
 import { selectorDolar } from "./selector-dolar.js";
 import { mayorCaida, PERIODOS, rangoPredefinido } from "../historia.js";
 import { alternarPeriodo, periodosDe } from "../periodos-cliente.js";
 import { clientesVisibles, puedeVista } from "../roles.js";
 import { irA } from "../ruteo.js";
 import { accesoSimple } from "../marca.js";
-import { elegirDolar } from "../dolar.js";
+import { bloqueEvolucionSimple, encabezadoSimple, tramoSimple, vistaSimple } from "./ficha-simple.js";
 import { resumenFinanciamiento } from "../financiamiento.js";
 import { boton, cabeceraVista, chip, kpi, logoReporte, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas } from "../graficos.js";
@@ -28,7 +28,7 @@ import {
   abrirDeLaMarca, bandejaPlanillas, elegirPlanilla, planillaCargada, planillasCargadas, tarjetaRevision, tarjetaSubida,
 } from "./ficha-planilla.js";
 
-const ui = { id: null, periodo: "anio12", anioMov: null, comparar: [], comoCliente: false, vistaEvol: "neto" };
+export const ui = { id: null, periodo: "anio12", anioMov: null, comparar: [], comoCliente: false, vistaEvol: "neto" };
 const capital = (txt) => txt.charAt(0).toUpperCase() + txt.slice(1);
 /** Fecha corta con números (14/03/26): entra en la columna angosta de los valores. */
 const fechaNum = (iso) => new Intl.DateTimeFormat(localeIntl(), { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -76,29 +76,6 @@ function selectorCartera(ficha, usuario) {
       t("ficha.planilla_opcion", { archivo: p.ficha.archivo })))));
 }
 
-// Fondo del banner del acceso simple: barras que suben, con el color de la marca.
-const BARRAS = [38, 46, 41, 55, 50, 62, 58, 66, 61, 72, 68, 77, 73, 70, 80, 76, 85, 82, 88, 84, 91, 87, 94, 90, 97];
-const barrasDeFondo = () => h("div", { class: "banner-barras", "aria-hidden": "true" },
-  BARRAS.map((alto, i) => h("span", { style: { height: `${alto}%`, animationDelay: `${i * 28}ms` } })));
-
-/** Pesos, dólar oficial o dólar MEP en un solo control (ficha del cliente con acceso simple). */
-function selectorMonedaCliente(ficha, moneda) {
-  const c = ficha.origen === "portal" ? obtenerCliente(ficha.id) : null;
-  const disponibles = c ? dolaresDisponibles(c) : [];
-  if (!c || !ficha.cuota.USD) return null;
-  const dolares = ["oficial", "mep"].filter((d) => disponibles.includes(d));
-  const activo = moneda === "ARS" ? "ARS" : dolarDeCliente(c);
-  return segmentado({
-    etiqueta: t("ficha.c_moneda"), activo, idBase: "ficha-moneda",
-    onCambio: (v) => {
-      if (v === "ARS") return setMoneda("ARS");
-      elegirDolar(c.id, v);
-      if (moneda === "USD") repintar(); else setMoneda("USD");
-    },
-    opciones: [{ valor: "ARS", texto: t("ficha.op_pesos") }, ...dolares.map((d) => ({ valor: d, texto: t(`ficha.op_${d}`) }))],
-  });
-}
-
 function encabezado(ficha, moneda, usuario) {
   const bajada = ficha.origen === "planilla"
     ? t("ficha.bajada_planilla", { archivo: ficha.archivo, comitente: ficha.comitente || "—" })
@@ -108,13 +85,7 @@ function encabezado(ficha, moneda, usuario) {
     opciones: [{ valor: "ARS", texto: t("ficha.moneda.ARS") }, ...(ficha.cuota.USD ? [{ valor: "USD", texto: t("ficha.moneda.USD") }] : [])],
   });
   const asesor = usuario.rol !== "cliente";
-  if (accesoSimple() && !asesor) {
-    return [
-      h("header", { class: "banner banner-ficha banner-simple" }, barrasDeFondo(),
-        h("div", { class: "banner-textos" }, h("h1", { class: ficha.nombre.length > 16 ? "largo" : null }, ficha.nombre))),
-      h("div", { class: "ficha-acciones-simple" }, selectorMonedaCliente(ficha, moneda) || monedas, boton(t("ficha.pdf"), { id: "ficha-pdf", icon: "imprimir", onclick: () => window.print() })),
-    ];
-  }
+  if (accesoSimple() && !asesor) return encabezadoSimple(ficha, moneda, monedas);
   return cabeceraVista({
     seccion: "ficha", titulo: ficha.nombre, bajada,
     acciones: [
@@ -161,7 +132,7 @@ function numerosPrincipales(ficha, moneda, actual) {
 /** Los períodos del gráfico que ve quien mira: el cliente, solo los que le eligió su asesor. */
 function periodosFicha(ficha) {
   const todos = ["anio12", "inicio"];
-  if (estado.usuario?.rol !== "cliente" && !ui.comoCliente) return todos;
+  if (!ui.comoCliente) return todos;
   const ve = todos.filter((p) => periodosDe(ficha.id).includes(p));
   return ve.length ? ve : ["anio12"];
 }
@@ -180,12 +151,12 @@ function tarjetaLoQueVe(ficha) {
 }
 
 /** Tramo del gráfico (y del bloque contra el mercado): los últimos 12 meses o desde el alta. */
-const tramoGrafico = (ficha) => (accesoSimple() && estado.usuario?.rol === "cliente" ? tramoSimple(ficha) : ui.periodo === "inicio" ? [0, ficha.fechas.length - 1] : rangoPredefinido(ficha.fechas, "anio12"));
+const tramoGrafico = (ficha) => (vistaSimple() ? tramoSimple(ficha) : ui.periodo === "inicio" ? [0, ficha.fechas.length - 1] : rangoPredefinido(ficha.fechas, "anio12"));
 
-const COLOR_COMPARAR = { sp500: "var(--c-sp500)", nasdaq: "var(--c-bonos_ars)", vara: "var(--c-inflacion)" };
+export const COLOR_COMPARAR = { sp500: "var(--c-sp500)", nasdaq: "var(--c-bonos_ars)", vara: "var(--c-inflacion)" };
 
 /** Botones para sumar al gráfico, en base 100, el S&P 500, el Nasdaq-100 y la vara del cliente. */
-function chipsComparar(opciones) {
+export function chipsComparar(opciones) {
   return h("div", { class: "ficha-chips", role: "group", "aria-label": t("ficha.comparar_con") },
     h("span", {}, t("ficha.comparar_con")),
     opciones.map((id) => {
@@ -197,80 +168,8 @@ function chipsComparar(opciones) {
     }));
 }
 
-/** Tramo elegido con la barra en el acceso simple, si sigue siendo válido para esta ficha. */
-function tramoSimple(ficha) {
-  const n = ficha.fechas.length - 1;
-  const [a, b] = ui.tramo?.id === ficha.id ? ui.tramo.rango : rangoPredefinido(ficha.fechas, "anio12");
-  return a >= 0 && b <= n && a < b ? [a, b] : [0, n];
-}
-
-/**
- * Gráfico del acceso simple, en tres solapas: el rendimiento bruto (con lo que entró y salió), el neto de
- * ingresos y egresos (la cuotaparte) y la cartera comparada con el mercado en base 100. El tramo lo eligen
- * las fechas de la calculadora de rendimiento: al cambiarlas se redibuja solo el gráfico.
- */
-function bloqueEvolucionSimple(ficha, moneda) {
-  const tenTodo = ficha.tenencia?.[moneda];
-  const conBruto = Boolean(tenTodo?.length === ficha.fechas.length && tenTodo.every((v) => Number.isFinite(v) && v > 0));
-  const solapas = [...(conBruto ? ["bruto"] : []), "neto", "mercado"];
-  if (!solapas.includes(ui.vistaEvol)) ui.vistaEvol = "neto";
-  const vista = ui.vistaEvol;
-  const vara = varaDeFicha(ficha);
-  const opciones = ["sp500", "nasdaq", ...(vara && vara !== "sp500" ? ["vara"] : [])];
-  if (vista === "mercado" && !ui.comparar.some((id) => opciones.includes(id))) ui.comparar = ["sp500"];
-
-  const lienzo = h("div");
-  const resumen = h("div", { class: "evol-resumen" });
-  const nota = h("p", { class: "nota evol-nota" });
-  const caida = h("div");
-  const acumulado = (serie) => serie.map((v) => (100 * v) / serie[0] - 100);
-  const cifra = (clave, valor, activo) => h("div", { class: activo ? "activo" : null }, h("span", {}, t(`ficha.evol.${clave}`)), h("strong", {}, pct(valor, 1, true)));
-
-  function pintar(i0, i1) {
-    ui.tramo = { id: ficha.id, rango: [i0, i1] };
-    const fechas = ficha.fechas.slice(i0, i1 + 1);
-    const cuota = ficha.cuota[moneda].slice(i0, i1 + 1);
-    const tenencia = conBruto ? tenTodo.slice(i0, i1 + 1) : null;
-    const host = h("div", { class: "grafico-host" });
-    lienzo.replaceChildren(host);
-    if (vista === "mercado") {
-      const pedidas = ui.comparar.filter((id) => opciones.includes(id));
-      const ids = pedidas.map((id) => (id === "vara" ? vara : id));
-      const mercado = base100Mercado(ficha, moneda, i0, i1, obtenerHistoria(), ids);
-      graficoLineas(host, {
-        fechas, altura: 300, ariaLabel: t("ficha.grafico_aria"),
-        series: [
-          { id: "cuota", etiqueta: t("ficha.comp.cartera"), valores: cuota.map((v) => (100 * v) / cuota[0]), color: "var(--c-cartera)", ancho: 2.5, principal: true },
-          ...pedidas.map((id, k) => ({ id, etiqueta: id === "vara" ? t("ficha.vara_corta") : t(`ficha.comp.${id}`), valores: mercado[ids[k]], color: COLOR_COMPARAR[id], ancho: 1.8 })),
-        ],
-        formatoEje: (v) => numero(v, 0), formatoPunto: (v) => numero(v, 1),
-      });
-    } else {
-      graficoLineas(host, {
-        fechas, altura: 300, sinEtiquetasFin: true, ariaLabel: t("ficha.grafico_aria"),
-        series: [{ id: vista, etiqueta: t(`ficha.evol.${vista}`), valores: acumulado(vista === "bruto" ? tenencia : cuota), color: "var(--c-cartera)", ancho: 2.5, principal: true }],
-        formatoEje: (v) => `${numero(v, 0)} %`, formatoPunto: (v) => `${numero(v, 1)} %`,
-      });
-    }
-    resumen.replaceChildren(
-      conBruto ? cifra("bruto", tenencia[tenencia.length - 1] / tenencia[0] - 1, vista === "bruto") : null,
-      cifra("neto", cuota[cuota.length - 1] / cuota[0] - 1, vista !== "bruto"));
-    nota.textContent = t(`ficha.evol.nota_${vista}`, { desde: fecha(fechas[0]) });
-    caida.replaceChildren(lineaCaida(ficha, ficha.cuota[moneda], i0, i1));
-  }
-  ui.pintarEvol = pintar; // la calculadora lo llama al cambiar sus fechas
-  const pestanas = segmentado({
-    etiqueta: t("ficha.evolucion"), activo: vista, idBase: "ficha-evol", onCambio: (v) => { ui.vistaEvol = v; repintar(); },
-    opciones: solapas.map((v) => ({ valor: v, texto: t(`ficha.evol.${v}`) })),
-  });
-  pintar(...tramoSimple(ficha));
-  return tarjeta({ titulo: t("ficha.evol.titulo"), id: "ficha-evolucion", clase: "ficha-evolucion ficha-evolucion-simple" },
-    h("div", { class: "evol-solapas" }, pestanas), nota, resumen,
-    vista === "mercado" ? chipsComparar(opciones) : null, lienzo, caida);
-}
-
 function bloqueEvolucion(ficha, moneda, [i0, i1], lote) {
-  if (accesoSimple() && (ui.comoCliente || estado.usuario?.rol === "cliente") && !lote) return bloqueEvolucionSimple(ficha, moneda);
+  if (vistaSimple() && !lote) return bloqueEvolucionSimple(ficha, moneda);
   const serie = ficha.cuota[moneda];
   const vara = varaDeFicha(ficha);
   const opciones = ["sp500", "nasdaq", ...(vara && vara !== "sp500" ? ["vara"] : [])];
@@ -300,7 +199,7 @@ function bloqueEvolucion(ficha, moneda, [i0, i1], lote) {
 }
 
 /** La peor caída del tramo, de pico a piso, con sus fechas (medida con los cierres de mes de la ficha). */
-function lineaCaida(ficha, serie, i0, i1) {
+export function lineaCaida(ficha, serie, i0, i1) {
   const caida = mayorCaida(serie, i0, i1);
   if (caida.valor > -0.0005) return h("p", { class: "ficha-caida", id: "ficha-caida" }, t("ficha.caida_no"));
   return h("p", { class: "ficha-caida", id: "ficha-caida" },
@@ -328,7 +227,7 @@ function bloqueCalculadora(ficha, moneda) {
   const detalle = h("span", { class: "calc-detalle", id: "ficha-calc-detalle" });
   const fechaInput = (id, valor) => h("input", { type: "date", id, class: "control", value: valor, min: fechas[0], max: fechas[fechas.length - 1], onchange: calcular, oninput: calcular });
   // En el acceso simple, las fechas de la calculadora son también el período del gráfico de rendimiento.
-  const enlazada = accesoSimple() && estado.usuario?.rol === "cliente";
+  const enlazada = vistaSimple();
   const [j0, j1] = enlazada ? tramoSimple(ficha) : [0, fechas.length - 1];
   const desde = fechaInput("ficha-calc-desde", fechas[j0]);
   const hasta = fechaInput("ficha-calc-hasta", fechas[j1]);
@@ -485,7 +384,7 @@ export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false, comoC
     asesor && !lote ? tarjetaRevision(ficha) : null,
     asesor && !lote && ficha.origen === "portal" ? tarjetaDolares(ficha) : null,
     numerosPrincipales(ficha, moneda, grilla[grilla.length - 1]),
-    lote || (accesoSimple() && !asesor) ? null : bloquePreguntas(ficha, moneda, grilla[grilla.length - 1]),
+    lote || vistaSimple() ? null : bloquePreguntas(ficha, moneda, grilla[grilla.length - 1]),
     bloqueFinanciamiento(ficha),
     h("div", { class: "ficha-fila" },
       h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote })),
@@ -513,6 +412,6 @@ export function renderFicha(ruta) {
     membrete(ficha),
     ...[encabezado(ficha, moneda, usuario)].flat(),
     asesor ? bandejaPlanillas(ficha, { alElegir: verPlanilla, alLote: puedeVista(usuario, "fichas") ? () => irA("fichas") : null }) : null,
-    ...cuerpoFicha(ficha, moneda, { asesor }),
+    ...cuerpoFicha(ficha, moneda, { asesor, comoCliente: !asesor }),
     asesor ? tarjeta({ id: "ficha-subida-bloque", clase: "ficha-subida-tarjeta" }, tarjetaSubida(alCargar)) : null);
 }

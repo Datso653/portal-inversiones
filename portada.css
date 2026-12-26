@@ -149,4 +149,7 @@ button.rol:hover .icono { color: var(--amber); }
 .btn-acceso { min-height: 46px; border: 0; border-radius: 8px; background: var(--amber); color: var(--on-amber, #111); font-size: 16px; font-weight: 600; cursor: pointer; }
 .btn-acceso:hover { filter: brightness(1.08); }
 .btn-acceso:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.acceso-asesor { justify-self: center; padding: 4px 8px; border: 0; background: none; color: var(--text-dim); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.acceso-asesor:hover { color: var(--text); }
+.acceso-asesor:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
 .acceso-legal { width: min(100%, 640px); margin: 0 auto; font-size: 12px; line-height: 1.5; color: var(--text-mute); text-align: center; }

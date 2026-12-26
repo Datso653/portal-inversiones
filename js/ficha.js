@@ -238,6 +238,26 @@ export function base100Mercado(ficha, moneda, i0, i1, mercado, ids) {
   })]));
 }
 
+/**
+ * El tramo [i0, i1] de la ficha en plata, para el cliente: cuánto tenía, cuánto puso y sacó, cuánto ganó y cuánto
+ * tiene. La ganancia descuenta lo que entró y salió (no es un rendimiento: son pesos o dólares).
+ * Null si la ficha no trae los movimientos de cada mes (cada punto después del primero es un cierre de mes).
+ */
+export function tramoEnPlata(ficha, moneda, i0, i1) {
+  const tenencia = ficha.tenencia?.[moneda];
+  const meses = [...(ficha.anios || [])].reverse().flatMap((a) => a.meses);
+  const clave = moneda === "USD" ? "usd" : "ars";
+  if (!tenencia || meses.length !== ficha.fechas.length - 1 || !(i1 > i0)) return null;
+  const tramo = meses.slice(i0, i1);
+  if (tramo.some((m) => !m[clave])) return null;
+  const suma = (campo) => tramo.reduce((acc, m) => acc + (m[clave][campo] || 0), 0);
+  const tenias = tenencia[i0];
+  const hoy = tenencia[i1];
+  const pusiste = suma("ingresos");
+  const sacaste = suma("egresos");
+  return { tenias, pusiste, sacaste, ganancia: hoy - tenias - pusiste + sacaste, hoy };
+}
+
 // ---------- Armado desde el portal o desde la planilla ----------
 
 /**

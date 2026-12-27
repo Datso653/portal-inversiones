@@ -12,7 +12,7 @@ import { rangoPredefinido } from "../historia.js";
 import { accesoSimple } from "../marca.js";
 import { boton, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas, leyendaMarcas } from "../graficos.js";
-import { base100Mercado, patrimonioEntre, tramoEnPlata } from "../ficha.js";
+import { base100Mercado, calculadora, patrimonioEntre, tramoEnPlata } from "../ficha.js";
 import { bloqueComparar, varaDeFicha } from "./ficha-comparar.js";
 import { chipsComparar, colorComparar, lineaCaida, nombreComparar, opcionesComparar, ui } from "./ficha.js";
 import { obtenerFondosMarca } from "../datos.js";
@@ -25,9 +25,13 @@ const BARRAS = [38, 46, 41, 55, 50, 62, 58, 66, 61, 72, 68, 77, 73, 70, 80, 76, 
 const barrasDeFondo = () => h("div", { class: "banner-barras", "aria-hidden": "true" },
   BARRAS.map((alto, i) => h("span", { style: { height: `${alto}%`, animationDelay: `${i * 28}ms` } })));
 
-// El gráfico es lo principal de la ficha del cliente: más alto que en la del asesor (en el celular, el de siempre).
-const ALTO_GRANDE = 440;
-const altoGrafico = () => (window.matchMedia?.("(max-width: 720px)").matches ? 300 : ALTO_GRANDE);
+// El gráfico es lo principal de la ficha del cliente: va a todo el ancho y tan alto como deje la pantalla, para que
+// la tarjeta entera (cifras, pestañas, fechas y gráfico) entre sin hacer scroll. En el celular, el alto de siempre.
+const RESERVA = 440; // encabezado fijo, cifras, pestañas, nota y pie de la tarjeta
+const altoGrafico = (extra = 0) => {
+  if (window.matchMedia?.("(max-width: 720px)").matches) return 300;
+  return Math.round(Math.min(640, Math.max(300, window.innerHeight - RESERVA - extra)));
+};
 
 const textoDolar = (tipo) => (tipo === "oficial" || tipo === "mep" ? t(`ficha.op_${tipo}`) : t("ficha.op_dolar", { tipo: t(`ficha.dolar.${tipo}`) }));
 
@@ -107,7 +111,7 @@ export function bloqueEvolucionSimple(ficha, moneda) {
   const leyenda = h("div");
 
   function pintar(i0, i1) {
-    const ALTO = altoGrafico();
+    const ALTO = altoGrafico(vista === "mercado" ? 50 : 0); // los botones de comparar ocupan una fila más
     ui.tramo = { id: ficha.id, rango: [i0, i1] };
     const fechas = ficha.fechas.slice(i0, i1 + 1);
     const cuota = ficha.cuota[moneda].slice(i0, i1 + 1);
@@ -166,13 +170,29 @@ export function bloqueEvolucionSimple(ficha, moneda) {
     const nuevo = comparar ? bloqueComparar(ficha, moneda, [i0, i1]) : null;
     if (nuevo) comparar.replaceWith(nuevo);
   }
-  ui.pintarEvol = pintar; // la calculadora lo llama al cambiar sus fechas
+  // Las fechas del tramo, al lado de las pestañas: se cambian mirando el gráfico. Se ajustan a los cierres de la ficha.
+  const [j0, j1] = tramoSimple(ficha);
+  const fechaInput = (id, valor) => h("input", {
+    type: "date", id, class: "control", value: valor, min: ficha.fechas[0], max: ficha.fechas[ficha.fechas.length - 1], onchange: cambiarFechas,
+  });
+  const desde = fechaInput("ficha-calc-desde", ficha.fechas[j0]);
+  const hasta = fechaInput("ficha-calc-hasta", ficha.fechas[j1]);
+  function cambiarFechas() {
+    if (!desde.value || !hasta.value) return;
+    const r = calculadora(ficha.fechas, ficha.cuota[moneda], desde.value, hasta.value);
+    const i0 = ficha.fechas.indexOf(r.desde);
+    const i1 = ficha.fechas.indexOf(r.hasta);
+    if (i1 > i0) pintar(i0, i1);
+  }
   const pestanas = segmentado({
     etiqueta: t("ficha.evolucion"), activo: vista, idBase: "ficha-evol", onCambio: (v) => { ui.vistaEvol = v; repintar(); },
     opciones: solapas.map((v) => ({ valor: v, texto: t(`ficha.evol.${v}`) })),
   });
   pintar(...tramoSimple(ficha));
+  const fechas = h("div", { class: "evol-fechas", role: "group", "aria-label": t("ficha.periodo") },
+    h("label", {}, h("span", {}, t("ficha.desde")), desde),
+    h("label", {}, h("span", {}, t("ficha.hasta")), hasta));
   return tarjeta({ titulo: t("ficha.evol.titulo"), id: "ficha-evolucion", clase: "ficha-evolucion ficha-evolucion-simple" },
-    resumen, h("div", { class: "evol-solapas" }, pestanas), nota,
+    resumen, h("div", { class: "evol-barra" }, h("div", { class: "evol-solapas" }, pestanas), fechas), nota,
     vista === "mercado" ? chipsComparar(opciones) : null, lienzo, leyenda, vista === "patrimonio" ? null : caida);
 }

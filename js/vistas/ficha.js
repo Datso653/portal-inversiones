@@ -232,21 +232,11 @@ function bloqueCalculadora(ficha, moneda) {
   const resultado = h("output", { class: "calc-resultado", id: "ficha-calc-resultado", "aria-live": "polite" });
   const detalle = h("span", { class: "calc-detalle", id: "ficha-calc-detalle" });
   const fechaInput = (id, valor) => h("input", { type: "date", id, class: "control", value: valor, min: fechas[0], max: fechas[fechas.length - 1], onchange: calcular, oninput: calcular });
-  // En el acceso simple, las fechas de la calculadora son también el período del gráfico de rendimiento.
-  const enlazada = vistaSimple();
-  const [j0, j1] = enlazada ? tramoSimple(ficha) : [0, fechas.length - 1];
-  const desde = fechaInput("ficha-calc-desde", fechas[j0]);
-  const hasta = fechaInput("ficha-calc-hasta", fechas[j1]);
-  let primera = true;
+  const desde = fechaInput("ficha-calc-desde", fechas[0]);
+  const hasta = fechaInput("ficha-calc-hasta", fechas[fechas.length - 1]);
   function calcular() {
     if (!desde.value || !hasta.value) return;
     const r = calculadora(fechas, serie, desde.value, hasta.value);
-    if (enlazada && !primera) {
-      const i0 = fechas.indexOf(r.desde);
-      const i1 = fechas.indexOf(r.hasta);
-      if (i1 > i0) ui.pintarEvol?.(i0, i1);
-    }
-    primera = false;
     resultado.textContent = pct(r.rend, 2, true);
     resultado.className = `calc-resultado ${r.rend >= 0 ? "pos" : "neg"}`;
     detalle.textContent = `${numero(r.inicio, 2)} → ${numero(r.fin, 2)}`;
@@ -392,9 +382,11 @@ export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false, comoC
     numerosPrincipales(ficha, moneda, grilla[grilla.length - 1]),
     lote || vistaSimple() ? null : bloquePreguntas(ficha, moneda, grilla[grilla.length - 1]),
     bloqueFinanciamiento(ficha),
+    // Para el cliente con acceso simple, el gráfico va a todo el ancho con sus fechas (no hace falta la calculadora).
+    vistaSimple() && !lote ? bloqueEvolucion(ficha, moneda, tramo, lote) : null,
     h("div", { class: "ficha-fila" },
-      h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote })),
-      h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), lote ? null : bloqueCalculadora(ficha, moneda))),
+      h("div", { class: "ficha-izquierda" }, vistaSimple() && !lote ? null : bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote })),
+      h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), lote || vistaSimple() ? null : bloqueCalculadora(ficha, moneda))),
     asesor && !lote ? bloqueSumoResto(ficha, moneda, tramo) : null,
     bloqueCartera(ficha),
     bloqueRendimientos(ficha, moneda, grilla),

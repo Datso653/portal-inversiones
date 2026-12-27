@@ -15,7 +15,13 @@
 .ficha-fila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
 .ficha-columna, .ficha-izquierda { display: grid; gap: 16px; }
 /* Acceso simple: el gráfico de rendimiento ocupa más ancho; valores y calculadora van en una columna angosta. */
-@media (min-width: 1001px) { .ficha-fila:has(.ficha-evolucion-simple) { grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr); } }
+/* Acceso simple: pestañas a la izquierda y las fechas del tramo a la derecha, en la misma fila. */
+.evol-barra { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin: 0 0 12px; }
+.evol-barra .evol-solapas { margin: 0; }
+.evol-fechas { display: flex; gap: 10px; }
+.evol-fechas label { display: grid; gap: 4px; font-size: 13px; color: var(--text-mute); }
+.evol-fechas .control { width: 168px; min-width: 0; }
+@media (max-width: 720px) { .evol-fechas { width: 100%; } .evol-fechas label { flex: 1; } .evol-fechas .control { width: 100%; } }
 
 /* La cartera contra el mercado: veredicto en una línea y barras con el cero en su lugar */
 .comp-veredicto { margin: 2px 0 14px; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }

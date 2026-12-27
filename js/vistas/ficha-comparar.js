@@ -18,7 +18,7 @@ function barras(items) {
   const cero = (maxNeg / total) * 100;
   return h("div", { class: "comp-barras", role: "list" }, items.map((it) => {
     const ancho = (Math.abs(it.valor) / total) * 100;
-    return h("div", { class: `comp-fila${it.cartera ? " cartera" : ""}`, role: "listitem" },
+    return h("div", { class: `comp-fila${it.cartera ? " cartera" : ""}`, role: "listitem", style: it.color ? { "--color": it.color } : null },
       h("span", { class: "comp-etiqueta" }, it.etiqueta),
       h("span", { class: "comp-pista", "aria-hidden": "true" },
         h("span", { class: "comp-cero", style: { left: `${cero}%` } }),
@@ -47,12 +47,13 @@ function selectorVara(ficha) {
 }
 
 /** La tarjeta para el tramo [i0, i1] de la ficha, o nada si el mercado no llega a cubrirlo. */
-export function bloqueComparar(ficha, moneda, [i0, i1], { lote = false, comoCliente = false } = {}) {
+export function bloqueComparar(ficha, moneda, [i0, i1], { lote = false, comoCliente = false, colores = null, extras = [], pie = null } = {}) {
   const comp = comparacion(ficha, moneda, i0, i1, obtenerHistoria(), varaDeFicha(ficha));
   if (!comp || !comp.filas.length) return null;
   const items = [
-    { etiqueta: t("ficha.comp.cartera"), valor: comp.cartera, cartera: true },
-    ...comp.filas.map((x) => ({ etiqueta: nombre(x.id, comp.dolar), valor: x.rend })),
+    { etiqueta: t("ficha.comp.cartera"), valor: comp.cartera, cartera: true, color: colores?.cuota },
+    ...comp.filas.map((x) => ({ etiqueta: nombre(x.id, comp.dolar), valor: x.rend, color: colores?.[x.id] })),
+    ...extras.filter((x) => !comp.filas.some((f) => f.id === x.id)),
   ];
   const vara = comp.filas[0];
   const dif = comp.cartera - vara.rend;
@@ -66,5 +67,6 @@ export function bloqueComparar(ficha, moneda, [i0, i1], { lote = false, comoClie
   },
   h("p", { class: `comp-veredicto ${dif >= 0 ? "pos" : "neg"}`, id: "ficha-comp-veredicto" }, veredicto),
   barras(items),
-  h("p", { class: "fuente-linea" }, t(moneda === "USD" ? "ficha.comp_fuente_usd" : "ficha.comp_fuente", { dolar: t(`ficha.dolar.${comp.dolar}`) })));
+  h("p", { class: "fuente-linea" }, t(moneda === "USD" ? "ficha.comp_fuente_usd" : "ficha.comp_fuente", { dolar: t(`ficha.dolar.${comp.dolar}`) })),
+  pie);
 }

@@ -18,6 +18,36 @@ from playwright.sync_api import sync_playwright
 from e2e_revision import APP, Servidor, abrir, errores, fallas, verificar
 
 
+def fondos_y_menu(pg, ancho):
+    """Comparar contra fondos reales y moverse con el menú lateral."""
+    pg.click("#ficha-elegir-fondos"); pg.wait_for_selector("#ficha-referencias")
+    fondos = pg.locator("#ficha-referencias [id^='ref-fci']")
+    verificar(fondos.count() >= 10, f"se puede comparar contra {fondos.count()} fondos")
+    for _ in range(3):
+        pg.locator("#ficha-referencias [id^='ref-fci'][aria-pressed='false']:not(:disabled)").first.click(); pg.wait_for_timeout(500)
+    verificar(pg.locator("#ficha-leyenda [style*='--c-fondo']").count() == 3, "tres fondos en la leyenda, cada uno con su color")
+    verificar(pg.locator("#ficha-referencias [id^='ref-fci'][aria-pressed='false']:not(:disabled)").count() == 0, "no deja sumar un cuarto")
+    celular = ancho < 800
+    lateral = "document.getElementById('lateral').offsetWidth"
+    pg.click("#alternar-menu"); pg.wait_for_timeout(500)
+    verificar(pg.evaluate(lateral) > 200 if celular else pg.evaluate(lateral) < 90, "el menú se abre como cajón" if celular else "el menú se achica a íconos")
+    pg.click("#ir-mercado"); pg.wait_for_timeout(1200)
+    arriba = pg.evaluate("document.getElementById('ficha-comparar').getBoundingClientRect().top")
+    verificar(40 <= arriba <= 140, f"«Contra el mercado» lleva a su bloque ({arriba:.0f}px)")
+    verificar(pg.get_attribute("#ir-mercado", "aria-current") == "true", "y queda marcado en el menú")
+    if celular:
+        verificar(pg.evaluate(lateral) == 0, "el cajón se cierra solo")
+        pg.click("#alternar-menu"); pg.wait_for_timeout(300)
+    pg.click("#nav-reportes"); pg.wait_for_selector(".hoja-kpis")
+    verificar("sin netear" not in pg.inner_text("#vista"), "el reporte del cliente no muestra los aportes como ganancia")
+    if celular:
+        pg.click("#alternar-menu"); pg.wait_for_timeout(300)
+    pg.click("#ir-movimientos"); pg.wait_for_selector("#ficha-movimientos"); pg.wait_for_timeout(1300)
+    verificar(pg.evaluate("scrollY") > 500, "desde otra página vuelve a la ficha y va al bloque")
+    medidas = pg.evaluate("[document.documentElement.scrollWidth, innerWidth]")
+    verificar(medidas[0] <= medidas[1] + 1, f"sigue sin scroll horizontal {medidas}")
+
+
 def recorrer(nav, base, ancho, capturas):
     donde = "celular" if ancho < 800 else "compu"
     pg = abrir(nav, base, ancho)
@@ -57,6 +87,7 @@ def recorrer(nav, base, ancho, capturas):
     antes = pg.inner_text("#ficha-tenencia")
     pg.locator("[id^='ficha-moneda-']").nth(1).click(); pg.wait_for_timeout(600)
     verificar(pg.inner_text("#ficha-tenencia") != antes, "cambiar de moneda cambia los números")
+    fondos_y_menu(pg, ancho)
     texto = pg.inner_text("body")
     verificar(not any(x in texto for x in ("NaN", "undefined", "tuto.")), "sin textos rotos")
 

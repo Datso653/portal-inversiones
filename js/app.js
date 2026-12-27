@@ -17,6 +17,7 @@ import { liberarGraficos } from "./graficos.js";
 import { toast } from "./overlay.js";
 import { iniciarPwa } from "./pwa.js";
 import { dibujarEncabezado, dibujarEncabezadoSimple, dibujarMenu, dibujarPie, iniciarMarco } from "./encabezado.js";
+import { dibujarMenuSimple } from "./menu-simple.js";
 import { renderInicio } from "./vistas/inicio.js";
 import { renderIngreso } from "./vistas/ingreso.js";
 import { renderPanel } from "./vistas/panel.js";
@@ -58,14 +59,14 @@ function dibujarCromo() {
   const conMarco = !SIN_MARCO.includes(ruta.vista);
   document.body.dataset.modo = conMarco ? "portal" : ruta.vista;
   $("lateral").hidden = $("encabezado").hidden = !conMarco;
-  // Acceso simple: el cliente ve su ficha con una barra mínima y sin menú lateral.
+  // Acceso simple: el cliente ve su ficha con una barra mínima y un menú propio, que se achica a íconos.
   const simple = conMarco && accesoSimple() && estado.usuario?.rol === "cliente";
   document.body.dataset.acceso = simple ? "simple" : "";
+  document.body.toggleAttribute("data-claro-nitido", accesoSimple()); // el tema claro con más contraste
   document.body.toggleAttribute("data-pulido", accesoSimple() && (simple || !conMarco)); // el acabado de simple.css
   if (simple) {
-    $("lateral").hidden = true;
-    montar($("lateral"));
-    dibujarEncabezadoSimple($("encabezado"));
+    dibujarEncabezadoSimple($("encabezado"), ruta.vista);
+    dibujarMenuSimple($("lateral"), ruta.vista);
   } else if (conMarco) { // en la portada puede haber un usuario con sesión: igual va sin marco
     dibujarEncabezado($("encabezado"), ruta.vista);
     dibujarMenu($("lateral"), ruta.vista);

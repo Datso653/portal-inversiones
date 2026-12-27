@@ -12,11 +12,15 @@ import { iconoSeccion, seccionDeVista, tintaSeccion } from "./secciones.js";
 import { botonInstalar } from "./pwa.js";
 
 const PANTALLA_ANGOSTA = matchMedia("(max-width: 900px)");
-let menuAbierto = !PANTALLA_ANGOSTA.matches;
+const CLAVE_MENU = "portal-asesor:menu";
+const recordarMenu = (abierto) => { try { localStorage.setItem(CLAVE_MENU, abierto ? "1" : "0"); } catch (e) { /* vuelve a abrirse */ } };
+const menuGuardado = () => { try { return localStorage.getItem(CLAVE_MENU) !== "0"; } catch (e) { return true; } };
+let menuAbierto = !PANTALLA_ANGOSTA.matches && menuGuardado();
 
 /** Abre o cierra el menú lateral (en el celular es un cajón que tapa la página). */
 function ponerMenu(abierto) {
   menuAbierto = abierto;
+  if (!PANTALLA_ANGOSTA.matches) recordarMenu(abierto);
   document.body.dataset.menu = abierto ? "abierto" : "cerrado";
   const control = document.getElementById("alternar-menu");
   if (!control) return;
@@ -26,7 +30,7 @@ function ponerMenu(abierto) {
 
 /** Prepara los eventos del menú que se escuchan una sola vez. */
 export function iniciarMarco() {
-  PANTALLA_ANGOSTA.addEventListener("change", (ev) => ponerMenu(!ev.matches));
+  PANTALLA_ANGOSTA.addEventListener("change", (ev) => ponerMenu(!ev.matches && menuGuardado()));
   document.getElementById("velo").addEventListener("click", () => ponerMenu(false));
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && PANTALLA_ANGOSTA.matches && menuAbierto) ponerMenu(false);
@@ -88,12 +92,14 @@ export function dibujarMenu(raiz, vista) {
 
 // ---------- Barra superior ----------
 
+const botonMenu = () => h("button", { type: "button", id: "alternar-menu", class: "btn-menu", "aria-controls": "lateral", onclick: () => ponerMenu(!menuAbierto) }, icono("lado", 17), icono("menu", 17));
+
 export function dibujarEncabezado(raiz, vista) {
   const usuario = estado.usuario;
   if (!usuario) return montar(raiz);
   const seccion = seccionDeVista(vista, usuario);
   conservarFoco(raiz, () => montar(raiz,
-    h("button", { type: "button", id: "alternar-menu", class: "btn-menu", "aria-controls": "lateral", onclick: () => ponerMenu(!menuAbierto) }, icono("lado", 17), icono("menu", 17)),
+    botonMenu(),
     h("span", { class: `barra-seccion ${tintaSeccion(seccion)}` }, iconoSeccion(seccion, 20), h("strong", {}, t(seccion === "cartera" ? "nav.micartera" : `nav.${seccion}`))),
     h("div", { class: "barra-controles" },
       selectorIdioma(),
@@ -106,14 +112,16 @@ export function dibujarEncabezado(raiz, vista) {
   ponerMenu(menuAbierto);
 }
 
-/** Barra del acceso simple: el logo, claro/oscuro y salir. Sin menú. */
-export function dibujarEncabezadoSimple(raiz) {
+/** Barra del acceso simple: abrir o achicar el menú, el logo, claro/oscuro y salir. */
+export function dibujarEncabezadoSimple(raiz, vista) {
   conservarFoco(raiz, () => montar(raiz,
+    botonMenu(),
     h("span", { class: "barra-logo" }, logoMarca(26)),
     h("div", { class: "barra-controles" },
-      botonTutorial(),
+      vista === "ficha" ? botonTutorial() : null, // explica los bloques de la ficha
       selectorTema(),
       h("button", { type: "button", id: "salir-simple", class: "btn-icono", title: t("encabezado.cambiar"), "aria-label": t("encabezado.cambiar"), onclick: () => irA("ingreso") }, icono("salir", 18)))));
+  ponerMenu(menuAbierto);
 }
 
 export function dibujarPie(raiz) {

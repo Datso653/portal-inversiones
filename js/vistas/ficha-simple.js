@@ -6,15 +6,16 @@ import { h } from "../dom.js";
 import { estado, repintar, setMoneda } from "../estado.js";
 import { t } from "../i18n.js";
 import { dinero, fecha, numero, pct } from "../formato.js";
-import { dolarDeCliente, dolarDelAsesorDe, dolaresDisponibles, obtenerCliente, obtenerHistoria } from "../datos.js";
+import { dolarDeCliente, dolarDelAsesorDe, dolaresDisponibles, obtenerCliente } from "../datos.js";
 import { dolaresParaCliente, elegirDolarCliente } from "../dolar.js";
 import { rangoPredefinido } from "../historia.js";
 import { accesoSimple } from "../marca.js";
 import { boton, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas } from "../graficos.js";
-import { base100Mercado, tramoEnPlata } from "../ficha.js";
-import { bloqueComparar, varaDeFicha } from "./ficha-comparar.js";
-import { chipsComparar, COLOR_COMPARAR, lineaCaida, ui } from "./ficha.js";
+import { tramoEnPlata } from "../ficha.js";
+import { bloqueComparar } from "./ficha-comparar.js";
+import { COLORES, elegidasDe, leyendaReferencias, paraLasBarras, referenciasDe, selectorReferencias } from "./ficha-fondos.js";
+import { lineaCaida, ui } from "./ficha.js";
 
 /** La ficha se muestra como la ve el cliente con acceso simple (su sesión o el enlace del trimestre). */
 export const vistaSimple = () => accesoSimple() && ui.comoCliente;
@@ -81,6 +82,21 @@ function cifrasDelTramo(ficha, moneda, i0, i1, rend) {
   ].filter(Boolean);
 }
 
+/** «La cartera contra el mercado», con los fondos elegidos y un botón para cambiarlos. */
+export function compararSimple(ficha, moneda, i0, i1, refs = referenciasDe(ficha, moneda, i0, i1)) {
+  return bloqueComparar(ficha, moneda, [i0, i1], {
+    comoCliente: true, colores: COLORES, extras: paraLasBarras(ficha, refs),
+    pie: boton(t("simple.elegir_fondos"), {
+      id: "ficha-elegir-fondos",
+      onclick: () => {
+        ui.vistaEvol = "mercado";
+        repintar();
+        requestAnimationFrame(() => document.getElementById("ficha-referencias")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      },
+    }),
+  });
+}
+
 /**
  * Gráfico del rendimiento en dos solapas: el de la plata invertida (la cuotaparte, sin contar lo que entró y
  * salió) y la cartera contra el mercado en base 100. Al cambiar las fechas de la calculadora se redibuja solo esto.
@@ -88,30 +104,30 @@ function cifrasDelTramo(ficha, moneda, i0, i1, rend) {
 export function bloqueEvolucionSimple(ficha, moneda) {
   if (!["neto", "mercado"].includes(ui.vistaEvol)) ui.vistaEvol = "neto";
   const vista = ui.vistaEvol;
-  const vara = varaDeFicha(ficha);
-  const opciones = ["sp500", "nasdaq", ...(vara && vara !== "sp500" ? ["vara"] : [])];
-  if (vista === "mercado" && !ui.comparar.some((id) => opciones.includes(id))) ui.comparar = ["sp500"];
 
   const lienzo = h("div");
   const resumen = h("div", { class: "evol-resumen", id: "evol-resumen" });
   const nota = h("p", { class: "nota evol-nota" });
   const caida = h("div");
+  const leyenda = h("div");
+  const selector = h("div");
 
   function pintar(i0, i1) {
     ui.tramo = { id: ficha.id, rango: [i0, i1] };
     const fechas = ficha.fechas.slice(i0, i1 + 1);
     const cuota = ficha.cuota[moneda].slice(i0, i1 + 1);
+    const refs = referenciasDe(ficha, moneda, i0, i1);
     const host = h("div", { class: "grafico-host" });
     lienzo.replaceChildren(host);
     if (vista === "mercado") {
-      const pedidas = ui.comparar.filter((id) => opciones.includes(id));
-      const ids = pedidas.map((id) => (id === "vara" ? vara : id));
-      const mercado = base100Mercado(ficha, moneda, i0, i1, obtenerHistoria(), ids);
+      const propio = cuota.map((v) => (100 * v) / cuota[0]);
+      leyenda.replaceChildren(leyendaReferencias(ficha, refs, propio));
+      selector.replaceChildren(selectorReferencias(ficha, refs));
       graficoLineas(host, {
-        fechas, altura: 300, ariaLabel: t("ficha.grafico_aria"),
+        fechas, altura: 320, sinEtiquetasFin: true, ariaLabel: t("ficha.grafico_aria"),
         series: [
-          { id: "cuota", etiqueta: t("ficha.comp.cartera"), valores: cuota.map((v) => (100 * v) / cuota[0]), color: "var(--c-cartera)", ancho: 2.5, principal: true },
-          ...pedidas.map((id, k) => ({ id, etiqueta: id === "vara" ? t("ficha.vara_corta") : t(`ficha.comp.${id}`), valores: mercado[ids[k]], color: COLOR_COMPARAR[id], ancho: 1.8 })),
+          { id: "cuota", etiqueta: t("ficha.comp.cartera"), valores: propio, color: "var(--c-cartera)", ancho: 3.4, principal: true },
+          ...elegidasDe(ficha, refs).map((o) => ({ id: o.id, etiqueta: o.etiqueta, valores: o.serie, color: o.color, ancho: 2 })),
         ],
         formatoEje: (v) => numero(v, 0), formatoPunto: (v) => numero(v, 1),
       });
@@ -127,7 +143,7 @@ export function bloqueEvolucionSimple(ficha, moneda) {
     caida.replaceChildren(lineaCaida(ficha, ficha.cuota[moneda], i0, i1));
     // «La cartera contra el mercado» mide el mismo tramo: se rehace con él (la primera vez todavía no está montado).
     const comparar = document.getElementById("ficha-comparar");
-    const nuevo = comparar ? bloqueComparar(ficha, moneda, [i0, i1], { comoCliente: true }) : null;
+    const nuevo = comparar ? compararSimple(ficha, moneda, i0, i1, refs) : null;
     if (nuevo) comparar.replaceWith(nuevo);
   }
   ui.pintarEvol = pintar; // la calculadora lo llama al cambiar sus fechas
@@ -138,5 +154,5 @@ export function bloqueEvolucionSimple(ficha, moneda) {
   pintar(...tramoSimple(ficha));
   return tarjeta({ titulo: t("ficha.evol.titulo"), id: "ficha-evolucion", clase: "ficha-evolucion ficha-evolucion-simple" },
     resumen, h("div", { class: "evol-solapas" }, pestanas), nota,
-    vista === "mercado" ? chipsComparar(opciones) : null, lienzo, caida);
+    leyenda, lienzo, caida, selector);
 }

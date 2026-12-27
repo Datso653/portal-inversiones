@@ -15,8 +15,9 @@ import { GUION_ES, GUION_EN } from "./textos/guion.js";
 import { LIBRO_ES, LIBRO_EN } from "./textos/libro.js";
 import { ENLACES_ES, ENLACES_EN } from "./textos/enlaces.js";
 import { TUTORIAL_ES, TUTORIAL_EN } from "./textos/tutorial.js";
+import { SIMPLE_ES, SIMPLE_EN } from "./textos/simple.js";
 
-const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES, ...REVISAR_ES, ...FICHA_ES, ...PIZARRA_ES, ...GUION_ES, ...LIBRO_ES, ...ENLACES_ES, ...TUTORIAL_ES }, en: { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN, ...REVISAR_EN, ...FICHA_EN, ...PIZARRA_EN, ...GUION_EN, ...LIBRO_EN, ...ENLACES_EN, ...TUTORIAL_EN } };
+const DICCIONARIOS = { es: { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES, ...REVISAR_ES, ...FICHA_ES, ...PIZARRA_ES, ...GUION_ES, ...LIBRO_ES, ...ENLACES_ES, ...TUTORIAL_ES, ...SIMPLE_ES }, en: { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN, ...REVISAR_EN, ...FICHA_EN, ...PIZARRA_EN, ...GUION_EN, ...LIBRO_EN, ...ENLACES_EN, ...TUTORIAL_EN, ...SIMPLE_EN } };
 const avisadas = new Set();
 
 /** Textos que dependen de la configuración (por ejemplo, el nombre de la marca): pisan a los dos idiomas. */

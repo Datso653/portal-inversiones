@@ -12,7 +12,7 @@ import { alternarPeriodo, periodosDe } from "../periodos-cliente.js";
 import { clientesVisibles, puedeVista } from "../roles.js";
 import { irA } from "../ruteo.js";
 import { accesoSimple } from "../marca.js";
-import { bloqueEvolucionSimple, encabezadoSimple, tramoSimple, vistaSimple } from "./ficha-simple.js";
+import { bloqueEvolucionSimple, compararSimple, encabezadoSimple, tramoSimple, vistaSimple } from "./ficha-simple.js";
 import { resumenFinanciamiento } from "../financiamiento.js";
 import { boton, cabeceraVista, chip, kpi, logoReporte, nombrePerfil, poweredBy, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas } from "../graficos.js";
@@ -153,10 +153,10 @@ function tarjetaLoQueVe(ficha) {
 /** Tramo del gráfico (y del bloque contra el mercado): los últimos 12 meses o desde el alta. */
 const tramoGrafico = (ficha) => (vistaSimple() ? tramoSimple(ficha) : ui.periodo === "inicio" ? [0, ficha.fechas.length - 1] : rangoPredefinido(ficha.fechas, "anio12"));
 
-export const COLOR_COMPARAR = { sp500: "var(--c-sp500)", nasdaq: "var(--c-bonos_ars)", vara: "var(--c-inflacion)" };
+const COLOR_COMPARAR = { sp500: "var(--c-sp500)", nasdaq: "var(--c-bonos_ars)", vara: "var(--c-inflacion)" };
 
 /** Botones para sumar al gráfico, en base 100, el S&P 500, el Nasdaq-100 y la vara del cliente. */
-export function chipsComparar(opciones) {
+function chipsComparar(opciones) {
   return h("div", { class: "ficha-chips", role: "group", "aria-label": t("ficha.comparar_con") },
     h("span", {}, t("ficha.comparar_con")),
     opciones.map((id) => {
@@ -387,7 +387,7 @@ export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false, comoC
     lote || vistaSimple() ? null : bloquePreguntas(ficha, moneda, grilla[grilla.length - 1]),
     bloqueFinanciamiento(ficha),
     h("div", { class: "ficha-fila" },
-      h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote, comoCliente: ui.comoCliente })),
+      h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), vistaSimple() && !lote ? compararSimple(ficha, moneda, ...tramo) : bloqueComparar(ficha, moneda, tramo, { lote, comoCliente: ui.comoCliente })),
       h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), lote ? null : bloqueCalculadora(ficha, moneda))),
     asesor && !lote ? bloqueSumoResto(ficha, moneda, tramo) : null,
     bloqueCartera(ficha),

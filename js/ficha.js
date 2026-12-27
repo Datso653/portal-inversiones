@@ -198,6 +198,14 @@ function lectorMercado(ficha, moneda, mercado) {
   return { serieDe, dolar };
 }
 
+/** Cuántos pesos valía el dólar de la ficha en cada una de sus fechas (null si no hay mercado que las cubra). */
+export function cambioDeFicha(ficha, mercado) {
+  const f = mercado?.fechas || [];
+  if (!f.length) return null;
+  const tc = mercado[lectorMercado(ficha, "ARS", mercado).dolar];
+  return ficha.fechas.map((iso) => (iso < f[0] ? null : tc[indiceDe(f, iso)]));
+}
+
 /**
  * La cartera contra el mercado en el mismo tramo de la ficha [i0, i1].
  * mercado: { fechas, mep, oficial?, blue?, …, benchmarks: { id: { ars } } } (la historia semanal del portal).

@@ -45,9 +45,11 @@ export const rendSerie = (serie) => serie[serie.length - 1] / serie.find((v) => 
 /** Un índice solo se compara si tiene dato en todo el período. */
 const completa = (serie, i0, i1) => serie.slice(i0, i1 + 1).every((v) => v !== null);
 
-/** Todas las opciones del período: [{ id, etiqueta, serie (o null), esFondo }]. */
-export function opcionesComparacion(hc, moneda, i0, i1) {
-  const sp = obtenerBenchmarkHistoria("sp500", moneda, hc);
+/**
+ * Los fondos reales del período y sus promedios: [{ id, etiqueta, serie (o null), esFondo, dolar, mixta, desde }].
+ * hc: { fechas, tc, cuota } (la historia del portal, o las fechas de cierre de una ficha).
+ */
+export function opcionesFondos(hc, moneda, i0, i1) {
   const propio = base100(hc.cuota[moneda], i0, i1);
   const fondos = obtenerComparablesFci()
     .map((f, i) => ({ f, id: idFondo(i) }))
@@ -59,10 +61,18 @@ export function opcionesComparacion(hc, moneda, i0, i1) {
     return serie ? { id, etiqueta: t(etiqueta), serie } : null;
   };
   return [
-    sp ? { id: "sp500", etiqueta: t("foto.sp500"), serie: completa(sp, i0, i1) ? base100(sp, i0, i1) : null } : null,
     promedioDe("mixta_usd", "foto.mixta_usd", (o) => o.mixta && o.dolar),
     promedioDe("mixta_ars", "foto.mixta_ars", (o) => o.mixta && !o.dolar),
     promedioDe("promedio", "foto.promedio", (o) => o.dolar && !o.mixta),
     ...fondos,
   ].filter(Boolean);
+}
+
+/** Todas las opciones del período: el S&P 500, los promedios y cada fondo. */
+export function opcionesComparacion(hc, moneda, i0, i1) {
+  const sp = obtenerBenchmarkHistoria("sp500", moneda, hc);
+  return [
+    ...(sp ? [{ id: "sp500", etiqueta: t("foto.sp500"), serie: completa(sp, i0, i1) ? base100(sp, i0, i1) : null }] : []),
+    ...opcionesFondos(hc, moneda, i0, i1),
+  ];
 }

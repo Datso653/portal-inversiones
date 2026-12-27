@@ -52,6 +52,8 @@ def recorrer(nav, base, ancho, capturas):
     pg.wait_for_timeout(500); foto("4-ficha")
     medidas = pg.evaluate("[document.documentElement.scrollWidth, innerWidth]")
     verificar(medidas[0] <= medidas[1] + 1, f"sin scroll horizontal {medidas}")
+    logo, guia = pg.locator(".barra-logo > *").first.bounding_box(), pg.locator("#abrir-tutorial").bounding_box()
+    verificar(logo["x"] + logo["width"] <= guia["x"] + 1, "el botón del tutorial no pisa el logo")
     antes = pg.inner_text("#ficha-tenencia")
     pg.locator("[id^='ficha-moneda-']").nth(1).click(); pg.wait_for_timeout(600)
     verificar(pg.inner_text("#ficha-tenencia") != antes, "cambiar de moneda cambia los números")
@@ -72,6 +74,8 @@ def recorrer(nav, base, ancho, capturas):
         raise
     otra.click("#abrir-tutorial"); otra.wait_for_selector("#tutorial"); otra.keyboard.press("Escape")
     verificar(True, "el enlace tiene la entrada y el tutorial")
+    verificar(otra.locator("[id^='enlace-ficha-moneda-']").count() >= 3, "en el enlace también elige pesos o qué dólar")
+    verificar(otra.locator("#ficha-vara").count() == 0, "en el enlace no está el selector de vara del asesor")
     otra.wait_for_timeout(700)
     if capturas:
         otra.screenshot(path=str(capturas / f"{donde}-5-enlace.png"))

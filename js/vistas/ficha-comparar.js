@@ -4,7 +4,7 @@ import { h } from "../dom.js";
 import { t } from "../i18n.js";
 import { fecha, pct, puntosAbs } from "../formato.js";
 import { BENCH_PERFIL, obtenerCliente, obtenerHistoria } from "../datos.js";
-import { estado, repintar } from "../estado.js";
+import { repintar } from "../estado.js";
 import { benchDe } from "../calculos.js";
 import { VARAS, elegirVara, varaElegida } from "../vara.js";
 import { tarjeta } from "../componentes.js";
@@ -47,7 +47,7 @@ function selectorVara(ficha) {
 }
 
 /** La tarjeta para el tramo [i0, i1] de la ficha, o nada si el mercado no llega a cubrirlo. */
-export function bloqueComparar(ficha, moneda, [i0, i1], { lote = false } = {}) {
+export function bloqueComparar(ficha, moneda, [i0, i1], { lote = false, comoCliente = false } = {}) {
   const comp = comparacion(ficha, moneda, i0, i1, obtenerHistoria(), varaDeFicha(ficha));
   if (!comp || !comp.filas.length) return null;
   const items = [
@@ -59,11 +59,10 @@ export function bloqueComparar(ficha, moneda, [i0, i1], { lote = false } = {}) {
   const veredicto = t(dif >= 0 ? "ficha.comp_gano" : "ficha.comp_perdio", {
     ref: t(`ficha.comp_ref.${vara.id}`, { dolar: t(`ficha.dolar.${comp.dolar}`) }), pp: puntosAbs(dif),
   }).replace(/\b(a|de) el\b/g, (_, p) => (p === "a" ? "al" : "del")); // «le ganó al plazo fijo», «abajo del dólar»
-  const asesor = estado.usuario?.rol !== "cliente";
   return tarjeta({
     titulo: t("ficha.comparar"), id: "ficha-comparar", clase: "ficha-comparar",
     nota: t("ficha.comparar_nota", { desde: fecha(comp.desde), hasta: fecha(comp.hasta) }),
-    acciones: asesor && !lote && ficha.origen === "portal" ? selectorVara(ficha) : null,
+    acciones: !comoCliente && !lote && ficha.origen === "portal" ? selectorVara(ficha) : null,
   },
   h("p", { class: `comp-veredicto ${dif >= 0 ? "pos" : "neg"}`, id: "ficha-comp-veredicto" }, veredicto),
   barras(items),

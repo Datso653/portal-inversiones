@@ -33,7 +33,8 @@ def version_de(archivos: list[Path]) -> str:
     resumen = hashlib.sha256()
     for ruta in archivos:
         resumen.update(ruta.relative_to(RAIZ).as_posix().encode())
-        resumen.update(ruta.read_bytes())
+        # Los fines de línea no cuentan: Windows y Mac tienen que dar la misma versión.
+        resumen.update(ruta.read_bytes().replace(b"\r\n", b"\n"))
     return f"portal-{resumen.hexdigest()[:10]}"
 
 

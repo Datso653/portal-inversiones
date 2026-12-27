@@ -387,7 +387,7 @@ export function cuerpoFicha(ficha, moneda, { asesor = false, lote = false, comoC
     lote || vistaSimple() ? null : bloquePreguntas(ficha, moneda, grilla[grilla.length - 1]),
     bloqueFinanciamiento(ficha),
     h("div", { class: "ficha-fila" },
-      h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote })),
+      h("div", { class: "ficha-izquierda" }, bloqueEvolucion(ficha, moneda, tramo, lote), bloqueComparar(ficha, moneda, tramo, { lote, comoCliente: ui.comoCliente })),
       h("div", { class: "ficha-columna" }, bloqueValores(ficha, moneda), lote ? null : bloqueCalculadora(ficha, moneda))),
     asesor && !lote ? bloqueSumoResto(ficha, moneda, tramo) : null,
     bloqueCartera(ficha),

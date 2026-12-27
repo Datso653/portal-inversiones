@@ -3,7 +3,7 @@
 // y ganó en plata. El tramo lo eligen las fechas de la calculadora. Vale para la sesión del cliente y para el
 // enlace del trimestre: lo decide `ui.comoCliente`, no quién está adentro.
 import { h } from "../dom.js";
-import { repintar, setMoneda } from "../estado.js";
+import { estado, repintar, setMoneda } from "../estado.js";
 import { t } from "../i18n.js";
 import { dinero, fecha, numero, pct } from "../formato.js";
 import { dolarDeCliente, dolarDelAsesorDe, dolaresDisponibles, obtenerCliente, obtenerHistoria } from "../datos.js";
@@ -26,21 +26,23 @@ const barrasDeFondo = () => h("div", { class: "banner-barras", "aria-hidden": "t
 
 const textoDolar = (tipo) => (tipo === "oficial" || tipo === "mep" ? t(`ficha.op_${tipo}`) : t("ficha.op_dolar", { tipo: t(`ficha.dolar.${tipo}`) }));
 
+const enLaSesion = (moneda) => (estado.moneda === moneda ? repintar() : setMoneda(moneda));
+
 /**
  * Pesos y los dólares del cliente en un solo control: el que eligió su asesor (aunque sea CCL o blue), el oficial
  * y el MEP. Lo que elige el cliente se guarda aparte y no cambia lo que eligió el asesor.
+ * `alElegir(moneda)`: el enlace recuerda su propia moneda; sin eso, cambia la de toda la sesión.
  */
-export function selectorMonedaCliente(ficha, moneda) {
+export function selectorMonedaCliente(ficha, moneda, { idBase = "ficha-moneda", alElegir = enLaSesion } = {}) {
   const c = ficha.origen === "portal" ? obtenerCliente(ficha.id) : null;
   if (!c || !ficha.cuota.USD) return null;
   const dolares = dolaresParaCliente(dolarDelAsesorDe(c), dolaresDisponibles(c));
   const activo = moneda === "ARS" ? "ARS" : dolarDeCliente(c);
   return segmentado({
-    etiqueta: t("ficha.c_moneda"), activo, idBase: "ficha-moneda",
+    etiqueta: t("ficha.c_moneda"), activo, idBase,
     onCambio: (v) => {
-      if (v === "ARS") return setMoneda("ARS");
-      elegirDolarCliente(c.id, v);
-      if (moneda === "USD") repintar(); else setMoneda("USD");
+      if (v !== "ARS") elegirDolarCliente(c.id, v);
+      alElegir(v === "ARS" ? "ARS" : "USD");
     },
     opciones: [{ valor: "ARS", texto: t("ficha.op_pesos") }, ...dolares.map((d) => ({ valor: d, texto: textoDolar(d) }))],
   });
@@ -125,7 +127,7 @@ export function bloqueEvolucionSimple(ficha, moneda) {
     caida.replaceChildren(lineaCaida(ficha, ficha.cuota[moneda], i0, i1));
     // «La cartera contra el mercado» mide el mismo tramo: se rehace con él (la primera vez todavía no está montado).
     const comparar = document.getElementById("ficha-comparar");
-    const nuevo = comparar ? bloqueComparar(ficha, moneda, [i0, i1]) : null;
+    const nuevo = comparar ? bloqueComparar(ficha, moneda, [i0, i1], { comoCliente: true }) : null;
     if (nuevo) comparar.replaceWith(nuevo);
   }
   ui.pintarEvol = pintar; // la calculadora lo llama al cambiar sus fechas

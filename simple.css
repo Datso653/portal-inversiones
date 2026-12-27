@@ -77,7 +77,9 @@ body[data-pulido] .btn-acceso { min-width: 220px; min-height: 54px; padding: 0 3
 body:has(.tutorial) #app :is(#ficha-tenencia, .tarjeta, .segmentado) { scroll-margin-top: 90px; }
 
 @media screen and (max-width: 640px) {
-  .btn-tutorial { padding: 0 12px; }
+  /* En el celular queda solo el ícono: con el texto pisaba el logo. El nombre sigue para el lector de pantalla. */
+  .btn-tutorial { flex: none; justify-content: center; width: 40px; padding: 0; }
+  .btn-tutorial span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (prefers-reduced-motion: reduce) { .entrada { display: none; } }
 @media print { .entrada, .tutorial, .btn-tutorial { display: none !important; } body[data-pulido] :is(.tarjeta, .kpi) { background: none; } }

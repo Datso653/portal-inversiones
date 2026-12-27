@@ -1,5 +1,6 @@
 /* Portal de inversiones · la foto simple ("Mi cartera"), el enlace del trimestre y la vista Trimestre. */
 .tinta-revisar { --tinta: light-dark(#9A4A12, #F0A868); }
+.tinta-enlaces { --tinta: light-dark(#1F6A6A, #7FD1D1); }
 .tinta-trimestre { --tinta: light-dark(#8A3F8F, #D79BDD); }
 :root {
   --c-promedio: light-dark(#8A6A00, #E8C96E);
@@ -75,8 +76,9 @@ body[data-modo="enlace"] .vista { padding: 16px var(--canal) 40px; }
 .barra-trimestre { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
 .barra-trimestre .campo { min-width: 220px; }
 .barra-trimestre .vista-acciones { margin-left: auto; }
-.tri-enlace { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.tri-enlace .btn { min-height: 40px; padding: 0 12px; }
+.enl-fecha { white-space: nowrap; }
+.tri-enlace, .enl-acciones { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.tri-enlace .btn, .enl-acciones .btn { min-height: 40px; padding: 0 12px; }
 
 @media screen and (max-width: 760px) {
   .foto-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

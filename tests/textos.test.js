@@ -17,10 +17,12 @@ import { FICHA_ES, FICHA_EN } from "../js/textos/ficha.js";
 import { PIZARRA_ES, PIZARRA_EN } from "../js/textos/pizarra.js";
 import { GUION_ES, GUION_EN } from "../js/textos/guion.js";
 import { LIBRO_ES, LIBRO_EN } from "../js/textos/libro.js";
+import { ENLACES_ES, ENLACES_EN } from "../js/textos/enlaces.js";
+import { TUTORIAL_ES, TUTORIAL_EN } from "../js/textos/tutorial.js";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
-const es = { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES, ...REVISAR_ES, ...FICHA_ES, ...PIZARRA_ES, ...GUION_ES, ...LIBRO_ES };
-const en = { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN, ...REVISAR_EN, ...FICHA_EN, ...PIZARRA_EN, ...GUION_EN, ...LIBRO_EN };
+const es = { ...ES, ...PORTADA_ES, ...PWA_ES, ...IMPORTAR_ES, ...CUENTA_ES, ...COBROS_ES, ...RESUMEN_ES, ...REVISAR_ES, ...FICHA_ES, ...PIZARRA_ES, ...GUION_ES, ...LIBRO_ES, ...ENLACES_ES, ...TUTORIAL_ES };
+const en = { ...EN, ...PORTADA_EN, ...PWA_EN, ...IMPORTAR_EN, ...CUENTA_EN, ...COBROS_EN, ...RESUMEN_EN, ...REVISAR_EN, ...FICHA_EN, ...PIZARRA_EN, ...GUION_EN, ...LIBRO_EN, ...ENLACES_EN, ...TUTORIAL_EN };
 
 function archivosJs(carpeta) {
   return readdirSync(carpeta).flatMap((n) => {

@@ -7,8 +7,8 @@
 // `secciones`: qué ve el asesor en el menú (null = todas). Las demás siguen accesibles por su dirección.
 // `portada`: { titulo: "logo" } pone el logo en lugar del nombre escrito; { estilo: "marca" } suma
 // la estética de la firma a la apertura (lavado del color, títulos y botones con su tipografía).
-// { simple: true } reemplaza la portada y el ingreso por una sola pantalla sobria (logo y botón para entrar)
-// y el cliente ve su ficha sin menú.
+// { simple: true } reemplaza la portada y el ingreso por una sola pantalla sobria: el logo, un botón y «Soy asesor»;
+// el cliente ve su ficha sin menú.
 // `planilla`: { json, xlsx, archivo } — la ficha abre esa planilla «Detalle de resultados».
 // `clientes` (solo marcas locales): archivo { clientes, usuarios } que se suma adelante de los simulados.
 // `powered`: false saca el «Powered by La Pizarra» (por defecto se muestra).
@@ -21,7 +21,7 @@ const NEUTRA = {
 };
 
 /** Marcas de muestra que se publican: firma y datos ficticios. */
-const MARCAS_PUBLICAS = ["verde"];
+const MARCAS_PUBLICAS = ["verde", "simple"]; // «simple» es la misma firma, con el acceso simple
 
 let marca = NEUTRA;
 export const obtenerMarca = () => marca;

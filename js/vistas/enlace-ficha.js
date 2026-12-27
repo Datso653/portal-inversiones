@@ -7,10 +7,11 @@ import { fichaDePortal, fichaHasta } from "../ficha.js";
 import { segmentado } from "../componentes.js";
 import { cuerpoFicha } from "./ficha.js";
 
-/** `estado`: { moneda } que recuerda la página del enlace; `alCambiar` la redibuja. */
+/** Sin `hasta`, la ficha va al día. `estado`: { moneda } que recuerda la página del enlace; `alCambiar` la redibuja. */
 export function fichaDelEnlace(c, hasta, estado, alCambiar) {
   usarDolarDe(c);
-  const ficha = fichaHasta(fichaDePortal(c, obtenerHistoriaCliente(c), detalleDeCliente(c)), hasta);
+  const completa = fichaDePortal(c, obtenerHistoriaCliente(c), detalleDeCliente(c));
+  const ficha = hasta ? fichaHasta(completa, hasta) : completa;
   const moneda = estado.moneda === "USD" && ficha.cuota.USD ? "USD" : "ARS";
   const monedas = segmentado({
     etiqueta: t("ficha.c_moneda"), activo: moneda, idBase: "enlace-ficha-moneda",

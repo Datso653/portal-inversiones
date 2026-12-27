@@ -1,5 +1,6 @@
 // Ruta #t-<token>: la foto y la ficha de un cliente en solo lectura, sin menú ni ingreso. Valida firma y vencimiento.
 // Las dos cortadas al cierre del trimestre: el enlace no muestra nada posterior.
+// Con #c-<token> es el enlace propio del cliente (enlace-cliente.js): su ficha siempre al día.
 import { h, montar } from "../dom.js";
 import { estado } from "../estado.js";
 import { t } from "../i18n.js";
@@ -13,6 +14,9 @@ import { logoMarca, conPunto, icono, segmentado } from "../componentes.js";
 import { selectorIdioma } from "../encabezado.js";
 import { fotoCliente } from "./resumen.js";
 import { fichaDelEnlace } from "./enlace-ficha.js";
+import { accesoSimple } from "../marca.js";
+import { botonTutorial, ofrecerTutorial } from "../tutorial.js";
+import { fichaDelCliente, leerEnlaceCliente } from "./enlace-cliente.js";
 
 const vistas = new Map(); // por enlace: { pestana: "foto" | "ficha", moneda } (se recuerda al redibujar)
 
@@ -47,13 +51,16 @@ function foto(datos, token, redibujar) {
   return h("div", {}, h("div", { class: "enlace-pestanas" }, pestanas), contenido);
 }
 
-export function renderEnlace({ id: token }) {
+export function renderEnlace({ id: token, tipo }) {
+  const [leer, dibujar] = tipo === "cliente" ? [leerEnlaceCliente, fichaDelCliente] : [leerToken, foto];
+  const guia = tipo === "cliente" && accesoSimple();
   const cuerpo = h("div", {}, h("p", { class: "cargando", role: "status" }, t("enlace.validando")));
-  leerToken(token)
+  leer(token)
     .then((datos) => {
-      const redibujar = () => montar(cuerpo, foto(datos, token, redibujar));
+      const redibujar = () => montar(cuerpo, dibujar(datos, token, redibujar));
+      if (datos.ok && guia) ofrecerTutorial();
       return datos.ok ? redibujar() : montar(cuerpo, rechazo(datos.motivo, datos.vence));
     })
     .catch((error) => { console.error(error); montar(cuerpo, rechazo("alterado")); });
-  return h("div", { class: "vista-enlace" }, h("div", { class: "enlace-marca" }, logoMarca(34)), cuerpo);
+  return h("div", { class: "vista-enlace" }, h("div", { class: "enlace-marca" }, logoMarca(34), guia ? botonTutorial() : null), cuerpo);
 }

@@ -6,6 +6,9 @@ import { cargarDatos, usarDolarDe, obtenerCliente } from "./datos.js";
 import { registrarAcceso } from "./accesos.js";
 import { accesoSimple, cargarMarca } from "./marca.js";
 import { usarVistaCliente } from "./dolar.js";
+import { mostrarEntrada } from "./entrada.js";
+import { conTransicion } from "./transiciones.js";
+import { ofrecerTutorial } from "./tutorial.js";
 import { fijarTextos } from "./i18n.js";
 import { iniciarUsuarios } from "./usuarios-store.js";
 import { parsearHash, irA } from "./ruteo.js";
@@ -20,6 +23,7 @@ import { renderPanel } from "./vistas/panel.js";
 import { renderClientes } from "./vistas/clientes.js";
 import { renderCliente } from "./vistas/cliente.js";
 import { renderResumen } from "./vistas/resumen.js";
+import { renderEnlaces } from "./vistas/enlaces.js";
 import { renderTrimestre } from "./vistas/trimestre.js";
 import { renderRevisar } from "./vistas/revisar.js";
 import { renderFicha } from "./vistas/ficha.js";
@@ -37,7 +41,7 @@ import { renderCuenta } from "./vistas/cuenta.js";
 
 const VISTAS = {
   inicio: renderInicio, ingreso: renderIngreso, panel: renderPanel, clientes: renderClientes, cliente: renderCliente,
-  resumen: renderResumen, trimestre: renderTrimestre, revisar: renderRevisar, ficha: renderFicha, fichas: renderFichasLote, guion: renderGuion, pizarra: renderPizarra, enlace: renderEnlace,
+  resumen: renderResumen, trimestre: renderTrimestre, enlaces: renderEnlaces, revisar: renderRevisar, ficha: renderFicha, fichas: renderFichasLote, guion: renderGuion, pizarra: renderPizarra, enlace: renderEnlace,
   cruces: renderCruces, limites: renderLimites, usuarios: renderUsuarios, reportes: renderReportes, fuentes: renderFuentes, importar: renderImportar, cuenta: renderCuenta,
 };
 
@@ -57,6 +61,7 @@ function dibujarCromo() {
   // Acceso simple: el cliente ve su ficha con una barra mínima y sin menú lateral.
   const simple = conMarco && accesoSimple() && estado.usuario?.rol === "cliente";
   document.body.dataset.acceso = simple ? "simple" : "";
+  document.body.toggleAttribute("data-pulido", accesoSimple() && (simple || !conMarco)); // el acabado de simple.css
   if (simple) {
     $("lateral").hidden = true;
     montar($("lateral"));
@@ -118,9 +123,12 @@ function resolverRuta() {
     registrarAcceso({ quien: usuario.nombre, rol: usuario.rol, cliente: pedida.id, via: "portal" });
   }
 
-  ruta = pedida;
-  dibujarCromo();
-  dibujarVista(true);
+  conTransicion(() => {
+    ruta = pedida;
+    dibujarCromo();
+    dibujarVista(true);
+    if (ruta.vista === "ficha" && document.body.dataset.acceso === "simple") ofrecerTutorial();
+  }, { nueva: true });
 }
 
 // ---------- Arranque ----------
@@ -138,6 +146,7 @@ async function iniciar() {
   const marca = await cargarMarca();
   fijarTextos({ "marca.nombre": marca.nombre });
   cargarPreferencias(marca.id);
+  mostrarEntrada();
   montar($("vista"), h("p", { class: "cargando", role: "status" }, t("app.cargando")));
   try {
     await cargarDatos(marca);
@@ -153,8 +162,10 @@ async function iniciar() {
       if (!estado.usuario) resolverRuta(); // se cerró la sesión
       return;
     }
-    dibujarCromo();
-    if (que !== "tema" || ruta.vista === "enlace") dibujarVista(false); // el tema es solo CSS, salvo que el control esté en la vista
+    conTransicion(() => {
+      dibujarCromo();
+      if (que !== "tema" || ruta.vista === "enlace") dibujarVista(false); // el tema es solo CSS, salvo que el control esté en la vista
+    });
   });
   window.addEventListener("hashchange", resolverRuta);
   resolverRuta();

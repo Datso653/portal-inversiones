@@ -11,13 +11,15 @@
 // el cliente ve su ficha sin menú.
 // `planilla`: { json, xlsx, archivo } — la ficha abre esa planilla «Detalle de resultados».
 // `clientes` (solo marcas locales): archivo { clientes, usuarios } que se suma adelante de los simulados.
+// `fondos` (solo marcas locales): archivo { fondos: [{ id, nombre, moneda, fuente, fechas, vcp }] } con los fondos
+// contra los que la firma compara las carteras; se suman a «Comparado con el mercado».
 // `powered`: false saca el «Powered by La Pizarra» (por defecto se muestra).
 // `inicio`: la sección donde arranca el asesor (por defecto, el panel).
 // `abrirCliente`: "ficha" hace que la lista de clientes abra la ficha simple (por defecto, la ficha completa).
 const NEUTRA = {
   id: null, nombre: "Tu marca", nombreCorto: "Portal", logo: null, logoOscuro: null, logoIncluyeNombre: false,
   colorPrimario: null, colorAcento: null, colores: null, tipografiaTitulos: null, tema: "dark", secciones: null,
-  portada: null, planilla: null, clientes: null, powered: true, inicio: null, abrirCliente: null,
+  portada: null, planilla: null, clientes: null, fondos: null, powered: true, inicio: null, abrirCliente: null,
 };
 
 /** Marcas de muestra que se publican: firma y datos ficticios. */
@@ -62,6 +64,7 @@ export async function cargarMarca() {
   if (propia && marca.planilla) marca.planilla = { ...marca.planilla, json: carpeta + marca.planilla.json, xlsx: carpeta + marca.planilla.xlsx };
   else marca.planilla = null;
   marca.clientes = propia && !publica && marca.clientes ? carpeta + marca.clientes : null;
+  marca.fondos = propia && !publica && marca.fondos ? carpeta + marca.fondos : null;
   aplicar(marca);
   return marca;
 }

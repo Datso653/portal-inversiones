@@ -192,7 +192,12 @@ function lectorMercado(ficha, moneda, mercado) {
   const cache = new Map();
   const serieDe = (id) => {
     if (id === "dolar" || id === "dolar_mep") return id === "dolar" ? tc : mercado.mep;
-    if (!cache.has(id)) cache.set(id, enMoneda(mercado.benchmarks?.[id]?.ars));
+    if (!cache.has(id)) {
+      // Un fondo en dólares: en dólares va tal cual y en pesos se pasa con el mismo dólar de la ficha.
+      const b = mercado.benchmarks?.[id];
+      const enDolares = b?.moneda === "USD" && b.usd;
+      cache.set(id, enDolares ? (moneda === "USD" ? b.usd : b.usd.map((v, k) => (v === null || !tc[k] ? null : v * tc[k]))) : enMoneda(b?.ars));
+    }
     return cache.get(id);
   };
   return { serieDe, dolar };

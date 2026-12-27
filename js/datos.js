@@ -34,6 +34,7 @@ export async function cargarDatos(marca = {}) {
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const json = await resp.json();
   if (marca.clientes) await sumarClientesDeLaMarca(json, marca.clientes);
+  if (marca.fondos) await sumarFondosDeLaMarca(json, marca.fondos);
   instalarDatos(json);
 }
 
@@ -57,6 +58,40 @@ async function sumarClientesDeLaMarca(json, ruta) {
   } catch (e) {
     /* sin la carpeta local quedan solo los simulados */
   }
+}
+
+/** Lee el archivo de fondos de una marca local y los suma a la historia del mercado (ver fondosEnLaHistoria). */
+async function sumarFondosDeLaMarca(json, ruta) {
+  try {
+    const resp = await fetch(ruta);
+    if (resp.ok) fondosEnLaHistoria(json, (await resp.json()).fondos || []);
+  } catch (e) {
+    /* sin el archivo, el gráfico compara solo con los índices */
+  }
+}
+
+/**
+ * Pasa cada fondo (cuotaparte diaria) a la grilla semanal de la historia: en cada fecha, el último valor al cierre
+ * de ese día o antes. Antes del primer dato y más de una semana después del último queda null (no se inventa).
+ * Un fondo en dólares guarda su serie en `usd`; uno en pesos, en `ars`. Exportada para probarla sin red.
+ */
+export function fondosEnLaHistoria(json, fondos) {
+  const h = json.historia;
+  if (!h?.fechas?.length) return;
+  const DIA = 864e5;
+  const ids = [];
+  for (const f of fondos) {
+    if (!f?.id || !f.fechas?.length || f.fechas.length !== f.vcp?.length) continue;
+    let k = -1;
+    const serie = h.fechas.map((iso) => {
+      while (k + 1 < f.fechas.length && f.fechas[k + 1] <= iso) k += 1;
+      const vieja = k >= 0 && (new Date(iso) - new Date(f.fechas[k])) / DIA > 7;
+      return k < 0 || vieja ? null : f.vcp[k];
+    });
+    h.benchmarks = { ...h.benchmarks, [f.id]: { es: f.nombre, en: f.nombre_en || f.nombre, corto: f.corto || null, hasta: f.fechas[f.fechas.length - 1], fuente: f.fuente, origen: "real", fondo: true, moneda: f.moneda, [f.moneda === "USD" ? "usd" : "ars"]: serie } };
+    ids.push(f.id);
+  }
+  json.fondos_marca = ids;
 }
 
 /** Deja listos los datos ya leídos. Va aparte de la lectura para poder probarlo sin red. */
@@ -349,6 +384,8 @@ export function dolaresParaCliente(c, iso) {
 }
 
 export const obtenerComparablesFci = () => lista(D.comparables_fci);
+/** Ids de los fondos que trajo la marca para comparar (en la historia, como un índice más). */
+export const obtenerFondosMarca = () => lista(D.fondos_marca);
 export const obtenerPromedioRentaDolar = () => D.promedios_fci?.renta_dolar || D.promedio_renta_dolar || null;
 /** Promedios de fondos de renta mixta por plazo: { renta_mixta_usd, renta_mixta_ars } (o nada si no vienen). */
 export const obtenerPromediosFci = () => D.promedios_fci || {};

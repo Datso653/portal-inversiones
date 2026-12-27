@@ -14,7 +14,8 @@ import { boton, segmentado, tarjeta } from "../componentes.js";
 import { graficoLineas } from "../graficos.js";
 import { base100Mercado, tramoEnPlata } from "../ficha.js";
 import { bloqueComparar, varaDeFicha } from "./ficha-comparar.js";
-import { chipsComparar, COLOR_COMPARAR, lineaCaida, ui } from "./ficha.js";
+import { chipsComparar, colorComparar, lineaCaida, nombreComparar, opcionesComparar, ui } from "./ficha.js";
+import { obtenerFondosMarca } from "../datos.js";
 
 /** La ficha se muestra como la ve el cliente con acceso simple (su sesión o el enlace del trimestre). */
 export const vistaSimple = () => accesoSimple() && ui.comoCliente;
@@ -23,6 +24,10 @@ export const vistaSimple = () => accesoSimple() && ui.comoCliente;
 const BARRAS = [38, 46, 41, 55, 50, 62, 58, 66, 61, 72, 68, 77, 73, 70, 80, 76, 85, 82, 88, 84, 91, 87, 94, 90, 97];
 const barrasDeFondo = () => h("div", { class: "banner-barras", "aria-hidden": "true" },
   BARRAS.map((alto, i) => h("span", { style: { height: `${alto}%`, animationDelay: `${i * 28}ms` } })));
+
+// El gráfico es lo principal de la ficha del cliente: más alto que en la del asesor (en el celular, el de siempre).
+const ALTO_GRANDE = 440;
+const altoGrafico = () => (window.matchMedia?.("(max-width: 720px)").matches ? 300 : ALTO_GRANDE);
 
 const textoDolar = (tipo) => (tipo === "oficial" || tipo === "mep" ? t(`ficha.op_${tipo}`) : t("ficha.op_dolar", { tipo: t(`ficha.dolar.${tipo}`) }));
 
@@ -87,8 +92,9 @@ export function bloqueEvolucionSimple(ficha, moneda) {
   if (!["neto", "mercado"].includes(ui.vistaEvol)) ui.vistaEvol = "neto";
   const vista = ui.vistaEvol;
   const vara = varaDeFicha(ficha);
-  const opciones = ["sp500", "nasdaq", ...(vara && vara !== "sp500" ? ["vara"] : [])];
-  if (vista === "mercado" && !ui.comparar.some((id) => opciones.includes(id))) ui.comparar = ["sp500"];
+  const opciones = opcionesComparar(vara);
+  // De entrada, la cartera contra el S&P 500 y los fondos que sigue la firma (como en la revisión con el cliente).
+  if (vista === "mercado" && !ui.comparar.some((id) => opciones.includes(id))) ui.comparar = ["sp500", ...obtenerFondosMarca()];
 
   const lienzo = h("div");
   const resumen = h("div", { class: "evol-resumen", id: "evol-resumen" });
@@ -96,32 +102,45 @@ export function bloqueEvolucionSimple(ficha, moneda) {
   const caida = h("div");
 
   function pintar(i0, i1) {
+    const ALTO = altoGrafico();
     ui.tramo = { id: ficha.id, rango: [i0, i1] };
     const fechas = ficha.fechas.slice(i0, i1 + 1);
     const cuota = ficha.cuota[moneda].slice(i0, i1 + 1);
     const host = h("div", { class: "grafico-host" });
     lienzo.replaceChildren(host);
+    let faltan = []; // fondos sin datos al empezar el tramo: no van al gráfico y la nota dice desde cuándo tienen
+    let cortados = []; // fondos que publican al cierre de mes: su línea termina en el último cierre publicado
     if (vista === "mercado") {
       const pedidas = ui.comparar.filter((id) => opciones.includes(id));
       const ids = pedidas.map((id) => (id === "vara" ? vara : id));
-      const mercado = base100Mercado(ficha, moneda, i0, i1, obtenerHistoria(), ids);
+      const mercado = base100Mercado(ficha, moneda, i0, i1, obtenerHistoria(), ids) || {};
+      const conDatos = pedidas.filter((id, k) => mercado[ids[k]]?.some((v) => v !== null));
+      faltan = pedidas.filter((id) => !conDatos.includes(id));
+      cortados = conDatos.filter((id) => mercado[ids[pedidas.indexOf(id)]].at(-1) === null);
       graficoLineas(host, {
-        fechas, altura: 300, ariaLabel: t("ficha.grafico_aria"),
+        fechas, altura: ALTO, ariaLabel: t("ficha.grafico_aria"),
         series: [
           { id: "cuota", etiqueta: t("ficha.comp.cartera"), valores: cuota.map((v) => (100 * v) / cuota[0]), color: "var(--c-cartera)", ancho: 2.5, principal: true },
-          ...pedidas.map((id, k) => ({ id, etiqueta: id === "vara" ? t("ficha.vara_corta") : t(`ficha.comp.${id}`), valores: mercado[ids[k]], color: COLOR_COMPARAR[id], ancho: 1.8 })),
+          ...conDatos.map((id) => ({ id, etiqueta: obtenerHistoria().benchmarks?.[id]?.corto || nombreComparar(id), valores: mercado[ids[pedidas.indexOf(id)]], color: colorComparar(id), ancho: 1.8 })),
         ],
         formatoEje: (v) => numero(v, 0), formatoPunto: (v) => numero(v, 1),
       });
     } else {
       graficoLineas(host, {
-        fechas, altura: 300, sinEtiquetasFin: true, ariaLabel: t("ficha.grafico_aria"),
+        fechas, altura: ALTO, sinEtiquetasFin: true, ariaLabel: t("ficha.grafico_aria"),
         series: [{ id: "neto", etiqueta: t("ficha.evol.neto"), valores: cuota.map((v) => (100 * v) / cuota[0] - 100), color: "var(--c-cartera)", ancho: 2.5, principal: true }],
         formatoEje: (v) => `${numero(v, 0)} %`, formatoPunto: (v) => `${numero(v, 1)} %`,
       });
     }
     resumen.replaceChildren(...cifrasDelTramo(ficha, moneda, i0, i1, cuota[cuota.length - 1] / cuota[0] - 1));
-    nota.textContent = t(`ficha.evol.nota_${vista}`, { desde: fecha(fechas[0]) });
+    const desdeCuando = (id) => {
+      const h = obtenerHistoria();
+      const serie = h.benchmarks?.[id]?.usd || h.benchmarks?.[id]?.ars || [];
+      const k = serie.findIndex((v) => v !== null);
+      return k >= 0 ? t("ficha.evol.falta", { fondo: nombreComparar(id), desde: fecha(h.fechas[k]) }) : "";
+    };
+    const hastaCuando = (id) => t("ficha.evol.hasta", { fondo: nombreComparar(id), hasta: fecha(obtenerHistoria().benchmarks[id].hasta) });
+    nota.textContent = [t(`ficha.evol.nota_${vista}`, { desde: fecha(fechas[0]) }), ...faltan.map(desdeCuando), ...cortados.map(hastaCuando)].filter(Boolean).join(" ");
     caida.replaceChildren(lineaCaida(ficha, ficha.cuota[moneda], i0, i1));
     // «La cartera contra el mercado» mide el mismo tramo: se rehace con él (la primera vez todavía no está montado).
     const comparar = document.getElementById("ficha-comparar");

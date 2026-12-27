@@ -3,9 +3,9 @@
 // El asesor además puede subir su planilla «Detalle de resultados» y ver qué revisar antes de mandarla.
 import { h } from "../dom.js";
 import { estado, repintar, setMoneda } from "../estado.js";
-import { localeIntl, t } from "../i18n.js";
+import { loc, localeIntl, t } from "../i18n.js";
 import { dinero, fecha, mesAnio, mesCorto, numero, pct } from "../formato.js";
-import { detalleDeCliente, obtenerCliente, obtenerHistoria, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
+import { detalleDeCliente, obtenerCliente, obtenerFondosMarca, obtenerHistoria, obtenerHistoriaCliente, usarDolarDe } from "../datos.js";
 import { selectorDolar } from "./selector-dolar.js";
 import { mayorCaida, PERIODOS, rangoPredefinido } from "../historia.js";
 import { alternarPeriodo, periodosDe } from "../periodos-cliente.js";
@@ -154,6 +154,12 @@ function tarjetaLoQueVe(ficha) {
 const tramoGrafico = (ficha) => (vistaSimple() ? tramoSimple(ficha) : ui.periodo === "inicio" ? [0, ficha.fechas.length - 1] : rangoPredefinido(ficha.fechas, "anio12"));
 
 export const COLOR_COMPARAR = { sp500: "var(--c-sp500)", nasdaq: "var(--c-bonos_ars)", vara: "var(--c-inflacion)" };
+// Los fondos que trae la marca (ver datos.js, fondosEnLaHistoria), en el orden del archivo.
+const COLORES_FONDO = ["var(--c-acciones_arg)", "var(--c-dolar_mep)", "var(--c-plazo_fijo)", "var(--c-bonos_usd)"];
+export const colorComparar = (id) => COLOR_COMPARAR[id] || COLORES_FONDO[Math.max(0, obtenerFondosMarca().indexOf(id)) % COLORES_FONDO.length];
+export const nombreComparar = (id) => (id === "vara" ? t("ficha.vara_corta") : COLOR_COMPARAR[id] ? t(`ficha.comp.${id}`) : loc(obtenerHistoria().benchmarks?.[id]) || id);
+/** Contra qué se puede sumar al gráfico: los índices, la vara del cliente y los fondos de la marca que cubren el tramo. */
+export const opcionesComparar = (vara) => ["sp500", "nasdaq", ...(vara && vara !== "sp500" ? ["vara"] : []), ...obtenerFondosMarca()];
 
 /** Botones para sumar al gráfico, en base 100, el S&P 500, el Nasdaq-100 y la vara del cliente. */
 export function chipsComparar(opciones) {
@@ -164,7 +170,7 @@ export function chipsComparar(opciones) {
       return h("button", {
         type: "button", class: "chip-alternar", id: `ficha-comp-${id}`, "aria-pressed": activo ? "true" : "false",
         onclick: () => { ui.comparar = activo ? ui.comparar.filter((x) => x !== id) : [...ui.comparar, id]; repintar(); },
-      }, h("span", { class: "punto-serie", style: { background: COLOR_COMPARAR[id] } }), id === "vara" ? t("ficha.vara_corta") : t(`ficha.comp.${id}`));
+      }, h("span", { class: "punto-serie", style: { background: colorComparar(id) } }), nombreComparar(id));
     }));
 }
 
@@ -172,7 +178,7 @@ function bloqueEvolucion(ficha, moneda, [i0, i1], lote) {
   if (vistaSimple() && !lote) return bloqueEvolucionSimple(ficha, moneda);
   const serie = ficha.cuota[moneda];
   const vara = varaDeFicha(ficha);
-  const opciones = ["sp500", "nasdaq", ...(vara && vara !== "sp500" ? ["vara"] : [])];
+  const opciones = opcionesComparar(vara);
   const pedidas = ui.comparar.filter((id) => opciones.includes(id));
   const ids = pedidas.map((id) => (id === "vara" ? vara : id));
   const mercado = ids.length ? base100Mercado(ficha, moneda, i0, i1, obtenerHistoria(), ids) : null;
@@ -183,7 +189,7 @@ function bloqueEvolucion(ficha, moneda, [i0, i1], lote) {
     series: [
       { id: "cuota", etiqueta: mercado ? t("ficha.comp.cartera") : t("ficha.cuota"), valores: mercado ? cuota.map((v) => (100 * v) / cuota[0]) : cuota, color: "var(--c-cartera)", ancho: 2.5, principal: true },
       ...(mercado ? pedidas.map((id, k) => ({
-        id, etiqueta: id === "vara" ? t("ficha.vara_corta") : t(`ficha.comp.${id}`), valores: mercado[ids[k]], color: COLOR_COMPARAR[id], ancho: 1.8,
+        id, etiqueta: nombreComparar(id), valores: mercado[ids[k]], color: colorComparar(id), ancho: 1.8,
       })) : []),
     ],
     formatoEje: (v) => numero(v, v >= 1000 ? 0 : 1), formatoPunto: (v) => numero(v, 2),

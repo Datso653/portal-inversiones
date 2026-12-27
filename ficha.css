@@ -14,6 +14,8 @@
 /* Evolución + columna de valores y calculadora */
 .ficha-fila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
 .ficha-columna, .ficha-izquierda { display: grid; gap: 16px; }
+/* Acceso simple: el gráfico de rendimiento ocupa más ancho; valores y calculadora van en una columna angosta. */
+@media (min-width: 1001px) { .ficha-fila:has(.ficha-evolucion-simple) { grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr); } }
 
 /* La cartera contra el mercado: veredicto en una línea y barras con el cero en su lugar */
 .comp-veredicto { margin: 2px 0 14px; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
@@ -40,7 +42,7 @@
 .ficha-valores tbody tr:last-child > * { border-bottom: 0; }
 .chip-var { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, currentColor 12%, transparent); }
 
-.calc-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.calc-fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .calc-fechas label { display: grid; gap: 4px; font-size: 13px; color: var(--text-mute); }
 .calc-fechas .control { min-width: 0; }
 .calc-salida { display: grid; justify-items: center; gap: 2px; margin-top: 12px; padding: 12px; border-radius: 8px; background: color-mix(in srgb, var(--pos) 13%, transparent); }

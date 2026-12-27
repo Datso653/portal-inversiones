@@ -6,13 +6,13 @@ import { h } from "../dom.js";
 import { repintar, setMoneda } from "../estado.js";
 import { t } from "../i18n.js";
 import { dinero, fecha, numero, pct } from "../formato.js";
-import { dolarDeCliente, dolarDelAsesorDe, dolaresDisponibles, obtenerCliente, obtenerHistoria } from "../datos.js";
+import { dolarDeCliente, dolarDelAsesorDe, dolaresDisponibles, obtenerCliente, obtenerHistoria, obtenerHistoriaCliente } from "../datos.js";
 import { dolaresParaCliente, elegirDolarCliente } from "../dolar.js";
 import { rangoPredefinido } from "../historia.js";
 import { accesoSimple } from "../marca.js";
 import { boton, segmentado, tarjeta } from "../componentes.js";
-import { graficoLineas } from "../graficos.js";
-import { base100Mercado, tramoEnPlata } from "../ficha.js";
+import { graficoLineas, leyendaMarcas } from "../graficos.js";
+import { base100Mercado, patrimonioEntre, tramoEnPlata } from "../ficha.js";
 import { bloqueComparar, varaDeFicha } from "./ficha-comparar.js";
 import { chipsComparar, colorComparar, lineaCaida, nombreComparar, opcionesComparar, ui } from "./ficha.js";
 import { obtenerFondosMarca } from "../datos.js";
@@ -89,7 +89,11 @@ function cifrasDelTramo(ficha, moneda, i0, i1, rend) {
  * salió) y la cartera contra el mercado en base 100. Al cambiar las fechas de la calculadora se redibuja solo esto.
  */
 export function bloqueEvolucionSimple(ficha, moneda) {
-  if (!["neto", "mercado"].includes(ui.vistaEvol)) ui.vistaEvol = "neto";
+  // La historia semanal del cliente (solo carteras del portal): da la pestaña del patrimonio con aportes y retiros.
+  const c = ficha.origen === "portal" ? obtenerCliente(ficha.id) : null;
+  const hc = c ? obtenerHistoriaCliente(c) : null;
+  const solapas = ["neto", ...(patrimonioEntre(hc, moneda, ficha.fechas[0], ficha.fechas.at(-1)) ? ["patrimonio"] : []), "mercado"];
+  if (!solapas.includes(ui.vistaEvol)) ui.vistaEvol = "neto";
   const vista = ui.vistaEvol;
   const vara = varaDeFicha(ficha);
   const opciones = opcionesComparar(vara);
@@ -100,6 +104,7 @@ export function bloqueEvolucionSimple(ficha, moneda) {
   const resumen = h("div", { class: "evol-resumen", id: "evol-resumen" });
   const nota = h("p", { class: "nota evol-nota" });
   const caida = h("div");
+  const leyenda = h("div");
 
   function pintar(i0, i1) {
     const ALTO = altoGrafico();
@@ -108,9 +113,23 @@ export function bloqueEvolucionSimple(ficha, moneda) {
     const cuota = ficha.cuota[moneda].slice(i0, i1 + 1);
     const host = h("div", { class: "grafico-host" });
     lienzo.replaceChildren(host);
+    leyenda.replaceChildren();
     let faltan = []; // fondos sin datos al empezar el tramo: no van al gráfico y la nota dice desde cuándo tienen
     let cortados = []; // fondos que publican al cierre de mes: su línea termina en el último cierre publicado
-    if (vista === "mercado") {
+    if (vista === "patrimonio") {
+      const p = patrimonioEntre(hc, moneda, fechas[0], fechas[fechas.length - 1]);
+      graficoLineas(host, {
+        fechas: p.fechas, altura: ALTO, sinEtiquetasFin: true, ariaLabel: t("ficha.evol.patrimonio_aria"),
+        series: [{ id: "patrimonio", etiqueta: t("ficha.evol.patrimonio"), valores: p.valores, color: "var(--c-cartera)", ancho: 3, principal: true }],
+        marcas: p.marcas,
+        formatoEje: (v) => dinero(v, moneda), formatoPunto: (v) => dinero(v, moneda),
+        extraTooltip: (i) => p.marcas.filter((m) => m.i === i).flatMap((m) => [
+          m.aporte ? t("graf.tip_aporte", { monto: dinero(m.aporte, moneda) }) : null,
+          m.retiro ? t("graf.tip_retiro", { monto: dinero(m.retiro, moneda) }) : null,
+        ].filter(Boolean)),
+      });
+      leyenda.replaceChildren(leyendaMarcas());
+    } else if (vista === "mercado") {
       const pedidas = ui.comparar.filter((id) => opciones.includes(id));
       const ids = pedidas.map((id) => (id === "vara" ? vara : id));
       const mercado = base100Mercado(ficha, moneda, i0, i1, obtenerHistoria(), ids) || {};
@@ -150,10 +169,10 @@ export function bloqueEvolucionSimple(ficha, moneda) {
   ui.pintarEvol = pintar; // la calculadora lo llama al cambiar sus fechas
   const pestanas = segmentado({
     etiqueta: t("ficha.evolucion"), activo: vista, idBase: "ficha-evol", onCambio: (v) => { ui.vistaEvol = v; repintar(); },
-    opciones: ["neto", "mercado"].map((v) => ({ valor: v, texto: t(`ficha.evol.${v}`) })),
+    opciones: solapas.map((v) => ({ valor: v, texto: t(`ficha.evol.${v}`) })),
   });
   pintar(...tramoSimple(ficha));
   return tarjeta({ titulo: t("ficha.evol.titulo"), id: "ficha-evolucion", clase: "ficha-evolucion ficha-evolucion-simple" },
     resumen, h("div", { class: "evol-solapas" }, pestanas), nota,
-    vista === "mercado" ? chipsComparar(opciones) : null, lienzo, caida);
+    vista === "mercado" ? chipsComparar(opciones) : null, lienzo, leyenda, vista === "patrimonio" ? null : caida);
 }

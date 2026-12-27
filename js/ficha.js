@@ -263,6 +263,28 @@ export function tramoEnPlata(ficha, moneda, i0, i1) {
   return { tenias, pusiste, sacaste, ganancia: hoy - tenias - pusiste + sacaste, hoy };
 }
 
+/**
+ * El patrimonio semana a semana entre dos fechas (inclusive), con los aportes y retiros marcados, para el gráfico
+ * «Evolución del patrimonio» del cliente. hc: la historia del cliente ({ fechas, valor, aportes, retiros } por moneda).
+ * Cada semana con plata que entró o salió lleva una marca: aporte si entró más de lo que salió, retiro si no.
+ * Null si la historia no trae el valor en esa moneda o el tramo tiene menos de dos semanas.
+ */
+export function patrimonioEntre(hc, moneda, desde, hasta) {
+  const valor = hc?.valor?.[moneda];
+  if (!valor || !hc.fechas?.length) return null;
+  const idx = hc.fechas.map((f, i) => (f >= desde && f <= hasta ? i : -1)).filter((i) => i >= 0);
+  if (idx.length < 2) return null;
+  const entra = hc.aportes?.[moneda] || [];
+  const sale = hc.retiros?.[moneda] || [];
+  const marcas = [];
+  idx.forEach((i, k) => {
+    const aporte = Math.abs(entra[i] || 0);
+    const retiro = Math.abs(sale[i] || 0);
+    if (k > 0 && (aporte || retiro)) marcas.push({ i: k, tipo: aporte >= retiro ? "aporte" : "retiro", aporte, retiro });
+  });
+  return { fechas: idx.map((i) => hc.fechas[i]), valores: idx.map((i) => valor[i]), marcas };
+}
+
 // ---------- Armado desde el portal o desde la planilla ----------
 
 /**

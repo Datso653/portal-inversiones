@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { inicioDe } from "../js/roles.js";
 import { dolarDe, dolarDelAsesor, dolaresParaCliente, elegirDolar, elegirDolarCliente, usarVistaCliente } from "../js/dolar.js";
-import { tramoEnPlata } from "../js/ficha.js";
+import { patrimonioEntre, tramoEnPlata } from "../js/ficha.js";
 
 test("con acceso simple el cliente entra directo a su ficha; el asesor, a su panel", () => {
   const cliente = { rol: "cliente", clientes: ["c01"] };
@@ -51,4 +51,23 @@ test("el tramo en plata: tenías, pusiste, sacaste, ganaste y tenés", () => {
   assert.equal(tramoEnPlata(ficha, "USD", 0, 3), null);  // sin tenencia en dólares
   assert.equal(tramoEnPlata(ficha, "ARS", 2, 2), null);  // tramo vacío
   assert.equal(tramoEnPlata({ ...ficha, anios: [] }, "ARS", 0, 3), null); // sin movimientos por mes
+});
+
+test("el patrimonio entre dos fechas marca las semanas con aportes y retiros", () => {
+  const hc = {
+    fechas: ["2026-01-02", "2026-01-09", "2026-01-16", "2026-01-23"],
+    valor: { ARS: [100, 150, 140, 145], USD: null },
+    aportes: { ARS: [100, 50, 0, 10] }, retiros: { ARS: [0, 0, 20, 30] },
+  };
+  const p = patrimonioEntre(hc, "ARS", "2026-01-02", "2026-01-23");
+  assert.deepEqual(p.valores, [100, 150, 140, 145]);
+  // La primera semana es el punto de partida: no se marca.
+  assert.deepEqual(p.marcas, [
+    { i: 1, tipo: "aporte", aporte: 50, retiro: 0 },
+    { i: 2, tipo: "retiro", aporte: 0, retiro: 20 },
+    { i: 3, tipo: "retiro", aporte: 10, retiro: 30 },
+  ]);
+  assert.deepEqual(patrimonioEntre(hc, "ARS", "2026-01-09", "2026-01-16").fechas, ["2026-01-09", "2026-01-16"]);
+  assert.equal(patrimonioEntre(hc, "USD", "2026-01-02", "2026-01-23"), null);
+  assert.equal(patrimonioEntre(hc, "ARS", "2026-01-09", "2026-01-09"), null);
 });

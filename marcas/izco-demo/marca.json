@@ -1,0 +1,42 @@
+{
+  "nombre": "Izco Capital",
+  "nombreCorto": "Izco",
+  "logo": "logo.png",
+  "logoOscuro": "logo-oscuro.png",
+  "colorAcento": {
+    "claro": "#2E7D32",
+    "oscuro": "#48B933"
+  },
+  "tema": "dark",
+  "secciones": [
+    "panel",
+    "clientes",
+    "ficha",
+    "pizarra",
+    "enlaces",
+    "trimestre",
+    "revisar",
+    "reportes",
+    "importar",
+    "cuenta"
+  ],
+  "tipografiaTitulos": "Poppins",
+  "colores": {
+    "fondo": "#FAFAFA",
+    "texto": "#262626",
+    "gris": "#5F6670"
+  },
+  "portada": {
+    "estilo": "marca",
+    "simple": true,
+    "titulo": "logo"
+  },
+  "planilla": {
+    "json": "../../ejemplos/planilla_detalle_ejemplo.json",
+    "xlsx": "../../ejemplos/planilla_detalle_ejemplo.xlsx",
+    "archivo": "planilla_detalle_ejemplo.xlsx"
+  },
+  "inicio": "clientes",
+  "abrirCliente": "ficha",
+  "logoIncluyeNombre": true
+}

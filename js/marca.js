@@ -22,8 +22,11 @@ const NEUTRA = {
   portada: null, planilla: null, clientes: null, fondos: null, powered: true, inicio: null, abrirCliente: null,
 };
 
-/** Marcas de muestra que se publican: firma y datos ficticios. */
-const MARCAS_PUBLICAS = ["verde", "simple"]; // «simple» es la misma firma, con el acceso simple
+/** Marcas que se publican, siempre con clientes ficticios. «simple» es la firma verde con el acceso simple. */
+const MARCAS_PUBLICAS = ["verde", "simple", "izco-demo"];
+// La que se ve al entrar a la web sin pedir ninguna. En localhost no hay marca de entrada, y ?marca=izco abre la local.
+const MARCA_DE_LA_WEB = "izco-demo";
+const enLocalhost = (ubicacion) => ["localhost", "127.0.0.1"].includes(ubicacion.hostname);
 
 let marca = NEUTRA;
 export const obtenerMarca = () => marca;
@@ -32,14 +35,15 @@ export const accesoSimple = () => marca.portada?.simple === true;
 
 /** Id de la marca local pedida por la dirección (solo en la computadora propia). */
 export function marcaLocalPedida(ubicacion) {
-  if (!["localhost", "127.0.0.1"].includes(ubicacion.hostname)) return null;
+  if (!enLocalhost(ubicacion)) return null;
   const id = new URLSearchParams(ubicacion.search).get("marca");
   return /^[a-z0-9-]+$/.test(id || "") ? id : null;
 }
 
-/** Id de la marca de muestra pedida por la dirección, o null. */
+/** Id de la marca publicada que corresponde a la dirección, o null. */
 export function marcaPublicaPedida(ubicacion) {
   const id = new URLSearchParams(ubicacion.search).get("marca");
+  if (!enLocalhost(ubicacion) && (!id || id === "izco")) return MARCA_DE_LA_WEB;
   return MARCAS_PUBLICAS.includes(id) ? id : null;
 }
 

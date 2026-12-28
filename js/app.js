@@ -62,6 +62,7 @@ function dibujarCromo() {
   const simple = conMarco && accesoSimple() && estado.usuario?.rol === "cliente";
   document.body.dataset.acceso = simple ? "simple" : "";
   document.body.toggleAttribute("data-pulido", accesoSimple() && (simple || !conMarco)); // el acabado de simple.css
+  document.body.toggleAttribute("data-claro-nitido", accesoSimple()); // el tema claro con más contraste
   if (simple) {
     $("lateral").hidden = true;
     montar($("lateral"));

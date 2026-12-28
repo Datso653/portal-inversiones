@@ -50,7 +50,7 @@ y abrir http://localhost:8000.
 ## Foto del cliente, trimestre y marca
 
 - `#resumen-<id>`: la vista simple del cliente (valor en dólares, período a elección, comparación y preguntas). `#trimestre`: enlaces para mandar; `#t-<token>`: lo que abre el cliente (en la demo la firma es de prueba y no protege nada).
-- `marca.json`: nombre, logo, color de acento, tipografía, tema y secciones del menú del asesor. Para probar otra marca sin publicarla: `marcas-locales/<id>/marca.json` y abrir en localhost con `?marca=<id>`.
+- `marca.json`: nombre, logo, color de acento, tipografía, tema y secciones del menú del asesor. Para probar otra marca sin publicarla: `marcas-locales/<id>/marca.json` y abrir en localhost con `?marca=<id>`. La web abre con `marcas/izco-demo` (Izco con clientes ficticios).
 
 ## Pruebas
 

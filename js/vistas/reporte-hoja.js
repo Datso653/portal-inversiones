@@ -5,6 +5,7 @@ import { t } from "../i18n.js";
 import { pct, dinero, numero, mesAnio, fecha } from "../formato.js";
 import { obtenerMeta, obtenerFechas, serieCartera, serieBench, rebasear } from "../datos.js";
 import { chipPerfil, kpi, logoReporte } from "../componentes.js";
+import { accesoSimple } from "../marca.js";
 import { tabla } from "../tabla.js";
 import { graficoLineas } from "../graficos.js";
 import { hallazgo, hallazgoMes } from "../hallazgo.js";
@@ -12,6 +13,8 @@ import { lineaDolar } from "./selector-dolar.js";
 import { rendNeto, rendSimple, ganancia, aportesNetos, montoTxt, rendTenencia } from "../calculos.js";
 
 const BENCH_REPORTE = ["inflacion", "sp500", "bonos_usd"];
+// Con acceso simple el cliente no ve el rendimiento sin netear: cuenta lo que puso como si fuera ganancia.
+const sinNetear = () => !(accesoSimple() && estado.usuario?.rol === "cliente");
 const signoClase = (v) => (v >= 0 ? "pos" : "neg");
 
 function miniGrafico(c) {
@@ -53,7 +56,7 @@ export function hojaReporte(c) {
     h("p", { class: "hoja-resumen" }, `${hallazgo(c)} ${hallazgoMes(c)}`),
     h("div", { class: "hoja-kpis" },
       kpi({ etiqueta: t("cliente.kpi_twr"), valor: pct(rendNeto(c), 1, true), tono: signoClase(rendNeto(c)) }),
-      kpi({ etiqueta: t("cliente.kpi_simple"), valor: pct(rendSimple(c), 1, true), tono: signoClase(rendSimple(c)) }),
+      sinNetear() ? kpi({ etiqueta: t("cliente.kpi_simple"), valor: pct(rendSimple(c), 1, true), tono: signoClase(rendSimple(c)) }) : null,
       kpi({ etiqueta: t("cliente.kpi_ganancia"), valor: dinero(ganancia(c), moneda, { signo: true }), tono: signoClase(ganancia(c)) }),
       kpi({ etiqueta: t("cliente.kpi_aportes"), valor: dinero(aportesNetos(c, moneda), moneda, { signo: true }) })),
     h("h3", {}, t("reportes.vs_ref")),
@@ -74,7 +77,7 @@ export function textoResumen(c) {
     hallazgoMes(c),
     "",
     `${t("cliente.kpi_twr")}: ${pct(rendNeto(c), 1, true)}`,
-    `${t("cliente.kpi_simple")}: ${pct(rendSimple(c), 1, true)}`,
+    ...(sinNetear() ? [`${t("cliente.kpi_simple")}: ${pct(rendSimple(c), 1, true)}`] : []),
     `${t("cliente.kpi_ganancia")}: ${dinero(ganancia(c), moneda, { signo: true })}`,
     `${t("cliente.kpi_aportes")}: ${dinero(aportesNetos(c, moneda), moneda, { signo: true })}`,
     "",

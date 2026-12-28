@@ -60,6 +60,22 @@ body[data-pulido] .btn-acceso { min-width: 220px; min-height: 54px; padding: 0 3
 .btn-tutorial:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
 .enlace-marca:has(.btn-tutorial) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
+/* ---------- Tema claro nítido: fondo gris verdoso, tarjetas blancas con borde y colores bien distintos ---------- */
+:root[data-theme="light"] body[data-claro-nitido] {
+  --bg: #E6EBE8; --bg-elev: #FFFFFF; --bg-elev-2: #F1F5F2; --border: #C3CDC7; --border-hi: #8E9C94; --trama: transparent;
+  --text: #101A15; --text-dim: #38453E; --text-mute: #4D5B53; --crema: #38453E; --banner-fondo: #F4F8F5;
+  --pos: #0B6B3A; --neg: #B42318; --warn: #8A4B00;
+  --c-sp500: #1D4ED8; --c-bonos_ars: #0E7490; --c-inflacion: #B45309; --c-dolar_mep: #BE185D; --c-plazo_fijo: #57534E;
+  --c-bonos_usd: #4D7C0F; --c-acciones_arg: #6D28D9; --c-promedio: #C2410C; --c-mixta-usd: #7E22CE; --c-mixta-ars: #7E22CE;
+  --c-fondo1: #DB2777; --c-fondo2: #0891B2; --c-fondo3: #92400E;
+}
+:root[data-theme="light"] body[data-pulido] :is(.tarjeta, .kpi) { background: #FFFFFF; border: 1px solid var(--border); box-shadow: 0 1px 2px rgb(16 26 21 / .06), 0 6px 18px rgb(16 26 21 / .05); }
+:root[data-theme="light"] body[data-pulido] .barra { background: rgb(255 255 255 / .9); border-bottom-color: var(--border); }
+:root[data-theme="light"] body[data-pulido] .segmentado { background: #FFFFFF; border-color: var(--border-hi); }
+:root[data-theme="light"] body[data-pulido] .seg-btn:not([aria-pressed="true"]) { color: var(--text-dim); }
+:root[data-theme="light"] body[data-pulido] .banner-simple { border: 1px solid var(--border); border-radius: 0 0 22px 22px; }
+:root[data-theme="light"] body[data-pulido] .comp-pista { background: #E3E9E5; }
+
 /* ---------- Tutorial ---------- */
 .tutorial { position: fixed; inset: 0; z-index: 900; }
 .tutorial-foco { position: fixed; border-radius: 26px; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .62), 0 0 0 2px color-mix(in srgb, var(--amber) 80%, transparent); pointer-events: none; }

@@ -16,6 +16,15 @@ test("en la web solo se abren las marcas de muestra, no las locales", () => {
   assert.equal(marcaPublicaPedida({ hostname: "localhost", search: "" }), null);
 });
 
+test("la web abre con Izco de muestra; en localhost ?marca=izco sigue siendo la marca local", () => {
+  const web = (search) => ({ hostname: "datso653.github.io", search });
+  assert.equal(marcaPublicaPedida(web("")), "izco-demo");
+  assert.equal(marcaPublicaPedida(web("?intro=force")), "izco-demo");
+  assert.equal(marcaPublicaPedida(web("?marca=izco")), "izco-demo");
+  assert.equal(marcaPublicaPedida({ hostname: "127.0.0.1", search: "?marca=izco" }), null);
+  assert.equal(marcaLocalPedida({ hostname: "127.0.0.1", search: "?marca=izco" }), "izco");
+});
+
 test("el texto sobre el color de la marca se lee", () => {
   assert.equal(textoSobre("#378F39"), "#FFFFFF");
   assert.equal(textoSobre("#ED913F"), "#111111");
